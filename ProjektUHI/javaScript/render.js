@@ -1,0 +1,712 @@
+// =====================================================================
+// render.js — rysowanie interfejsu na podstawie stanu
+//
+// Funkcje tutaj tylko czytają `stan` i aktualizują DOM — niczego nie liczą
+// (liczy simulation.js). Wcześniej obliczenia statystyk siedziały
+// w ui.js, a odświeżanie panelu przy okazji przełączało zakładki i nadpisywało
+// formularz pokrycia, co psuło pracę użytkownika po każdej turze.
+// =====================================================================
+
+let najechanePole = -1;
+let licznikKomunikatu = null;
+
+
+// ---------------------------------------------------------------------
+// Pomocnicze
+// ---------------------------------------------------------------------
+
+function kolorTemperatury(temperatura) {
+    for (const przedzial of SKALA_TEMPERATURY) {
+        if (temperatura < przedzial.do) {
+            return przedzial.kolor;
+        }
+    }
+
+    return SKALA_TEMPERATURY[SKALA_TEMPERATURY.length - 1].kolor;
+}
+
+// "☀️ Małe zachmurzenie (+2°C)" — liczba pochodzi z config.js, nie z tłumaczenia
+function etykietaKlimatu(grupa, klucz, tabela) {
+    return `${t(grupa + "." + klucz)} (${fmtMod(tabela[klucz].modyfikator)}°C)`;
+}
+
+// ["🌳 Park: 90%", "🛣️ Droga: 10%"] — od największego udziału
+function opisPokrycia(pole) {
+    return Object.entries(pole.pokrycie)
+        .sort((a, b) => b[1] - a[1])
+        .map(([id, procent]) => {
+            const teren = znajdzTeren(id);
+            return `${teren.ikona} ${nazwaTerenu(teren)}: ${procent}%`;
+        });
+}
+
+// Dzielnica pola jako zwykły tekst ("🏘️ Mieszkaniowa 2" albo "Brak").
+// Do innerHTML trzeba go przepuścić przez esc().
+function opisDzielnicyPola(pole) {
+    const dzielnica = dzielnicaPoId(pole.district);
+
+    return dzielnica ? etykietaDzielnicy(dzielnica) : t("noDistrict");
+}
+
+// Skrót do budowania węzłów bez innerHTML.
+function nowyWezel(tag, klasa, tekst) {
+    const element = document.createElement(tag);
+
+    if (klasa) {
+        element.className = klasa;
+    }
+
+    if (tekst !== undefined) {
+        element.textContent = tekst;
+    }
+
+    return element;
+}
+
+function wypelnijSelect(select, opcje) {
+    const poprzednia = select.value;
+
+    select.replaceChildren(...opcje.map(o => new Option(o.etykieta, o.wartosc)));
+
+    if (opcje.some(o => o.wartosc === poprzednia)) {
+        select.value = poprzednia;
+    }
+}
+
+function pokazKomunikat(tekst, rodzaj = "info") {
+    el.toast.textContent = tekst;
+    el.toast.className = "toast " + rodzaj;
+    el.toast.hidden = false;
+
+    clearTimeout(licznikKomunikatu);
+    licznikKomunikatu = setTimeout(() => { el.toast.hidden = true; }, 6000);
+}
+
+function pokazKomunikatPokrycia(tekst, rodzaj = "info") {
+    el.coverageMessage.textContent = tekst;
+    el.coverageMessage.className = "message " + rodzaj;
+}
+
+function pokazKomunikatGeneratora(tekst, rodzaj = "info") {
+    el.generatorMessage.textContent = tekst;
+    el.generatorMessage.className = "message " + rodzaj;
+}
+
+
+// ---------------------------------------------------------------------
+// Język i listy zależne od języka
+// ---------------------------------------------------------------------
+
+function zastosujJezyk() {
+    document.documentElement.lang = stan.lang;
+    document.title = t("title");
+
+    el.appTitle.textContent = "🌍 " + t("title");
+    el.langButton.textContent = t("button");
+
+    document.querySelectorAll("[data-i18n]").forEach((wezel) => {
+        wezel.textContent = t(wezel.dataset.i18n);
+    });
+
+    document.querySelectorAll("[data-i18n-title]").forEach((wezel) => {
+        wezel.title = t(wezel.dataset.i18nTitle);
+    });
+
+    [...el.coverageRows.querySelectorAll("label"), ...el.generatorRows.querySelectorAll("label")].forEach((etykieta) => {
+        const teren = znajdzTeren(etykieta.dataset.terrain);
+        etykieta.textContent = `${teren.ikona} ${nazwaTerenu(teren)}`;
+    });
+}
+
+// Listy wyboru powstają z danych (wcześniej: statyczne <option> w HTML bez
+// placu miejskiego i drugi, pusty <select id="terrainSelect"> z tym samym id).
+function renderujListy() {
+    wypelnijSelect(
+        el.terrainSelect,
+        typyTerenu.map(teren => ({ wartosc: teren.id, etykieta: nazwaTerenu(teren) }))
+    );
+
+    // lista typów do tworzenia nowej dzielnicy
+    // (lista utworzonych dzielnic: renderujListeDzielnic())
+    wypelnijSelect(
+        el.districtTypeSelect,
+        typyDzielnic.map(id => ({ wartosc: id, etykieta: `${IKONY_DZIELNIC[id]} ${t("districts." + id)}` }))
+    );
+
+    el.districtName.placeholder = t("districtNamePlaceholder");
+
+    wypelnijSelect(
+    el.weatherSelect,
+    Object.keys(ZACHMURZENIE).map(id => ({wartosc: id,etykieta: t("clouds." + id)}))
+    );
+
+    wypelnijSelect(
+    el.windSelect,
+    Object.keys(WIATR).map(id => ({wartosc: id,etykieta: t("winds." + id)}))
+    );
+}
+
+function renderujLegende() {
+    const linie = typyTerenu.map(
+        teren => `<p>${teren.ikona} ${nazwaTerenu(teren)} (${fmtMod(teren.modyfikator)}°C)</p>`
+    );
+
+    linie.push("<hr>");
+
+    for (const klucz of Object.keys(ZACHMURZENIE)) {
+        linie.push(`<p>${t("clouds." + klucz)}: ${fmtMod(ZACHMURZENIE[klucz].modyfikator)}°C</p>`);
+    }
+
+    linie.push("<hr>");
+
+    for (const klucz of Object.keys(WIATR)) {
+        linie.push(`<p>${t("winds." + klucz)}: ${fmtMod(WIATR[klucz].modyfikator)}°C</p>`);
+    }
+
+    el.legendPanel.innerHTML = linie.join("");
+}
+
+// Legenda skali temperatur na mapie — z tej samej tabeli, której używa kolorowanie.
+function renderujLegendeTemperatur() {
+    const wiersze = SKALA_TEMPERATURY.map((przedzial, i) => {
+        const poprzedni = i === 0 ? null : SKALA_TEMPERATURY[i - 1].do;
+
+        let opis;
+
+        if (poprzedni === null) {
+            opis = `<${przedzial.do}°C`;
+        } else if (przedzial.do === Infinity) {
+            opis = `${poprzedni}°C+`;
+        } else {
+            opis = `${poprzedni}–${przedzial.do}°C`;
+        }
+
+        const wiersz = document.createElement("div");
+        wiersz.className = "legend-item";
+
+        const probka = document.createElement("span");
+        probka.className = "legend-swatch";
+        probka.style.background = przedzial.kolor;
+
+        const tekst = document.createElement("span");
+        tekst.textContent = opis;
+
+        wiersz.append(probka, tekst);
+
+        return wiersz;
+    });
+
+    el.temperatureLegend.replaceChildren(...wiersze);
+}
+
+// Lista utworzonych dzielnic (cel przypisania / usunięcia). Pierwsza pozycja
+// ("") oznacza brak dzielnicy — przypisanie jej odpina zaznaczone pola.
+// Przy odświeżeniu zachowuje wybraną dzielnicę, o ile jeszcze istnieje.
+function renderujListeDzielnic() {
+    const liczbaPol = new Map(
+        stan.statystykiDzielnic.dzielnice.map(w => [w.dzielnica.id, w.stat ? w.stat.liczbaPol : 0])
+    );
+
+    const opcje = [{ wartosc: "", etykieta: t("noDistrictOption") }];
+
+    for (const dzielnica of stan.dzielnice) {
+        opcje.push({
+            wartosc: String(dzielnica.id),
+            etykieta: `${etykietaDzielnicy(dzielnica)} (${liczbaPol.get(dzielnica.id)})`
+        });
+    }
+
+    wypelnijSelect(el.districtSelect, opcje);
+}
+
+function wierszLegendy(kolor, opis) {
+    const wiersz = nowyWezel("div", "legend-item");
+    const probka = nowyWezel("span", "legend-swatch");
+
+    probka.style.background = kolor;
+    wiersz.append(probka, nowyWezel("span", "", opis));
+
+    return wiersz;
+}
+
+// Legenda widoku "Dzielnice" na mapie: lista dzielnic + pola bez dzielnicy.
+function renderujLegendeDzielnic() {
+    const wiersze = stan.dzielnice.map(
+        dzielnica => wierszLegendy(dzielnica.kolor, etykietaDzielnicy(dzielnica))
+    );
+
+    wiersze.push(wierszLegendy(KOLOR_BEZ_DZIELNICY, t("unassignedFields")));
+
+    el.districtsLegend.replaceChildren(...wiersze);
+}
+
+
+// ---------------------------------------------------------------------
+// Pasek stanu i lewy panel
+// ---------------------------------------------------------------------
+
+function renderujStatus() {
+    el.turnInfo.textContent = `${t("turn")}: ${stan.tura}`;
+    el.seasonInfo.textContent = `${t("season")}: ${t("seasons." + stan.klimat.pora)}`;
+    el.weatherInfo.textContent =
+        `${t("weather")}: ${etykietaKlimatu("clouds", stan.klimat.zachmurzenie, ZACHMURZENIE)}`;
+    el.windInfo.textContent =
+        `${t("wind")}: ${etykietaKlimatu("winds", stan.klimat.wiatr, WIATR)}`;
+
+    el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
+    el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;
+
+    el.undoButton.disabled = stan.cofnij.length === 0;
+    el.redoButton.disabled = stan.ponow.length === 0;
+
+    el.terrainViewButton.classList.toggle("active", stan.widok === "terrain");
+    el.temperatureViewButton.classList.toggle("active", stan.widok === "temperature");
+    el.districtsViewButton.classList.toggle("active", stan.widok === "districts");
+}
+
+function odczytajPokrycieZFormularza() {
+    const pokrycie = {};
+
+    for (const teren of typyTerenu) {
+        pokrycie[teren.id] = Number(el.pokrycieWejscia[teren.id].value) || 0;
+    }
+
+    return pokrycie;
+}
+
+function aktualizujSumePokrycia() {
+    const suma = Object.values(odczytajPokrycieZFormularza()).reduce((a, b) => a + b, 0);
+
+    el.coverageSum.textContent = `${t("coverageSum")}: ${zaokraglij(suma, 2)}%`;
+    el.coverageSum.classList.toggle("invalid", Math.abs(suma - 100) > 1e-6);
+}
+
+// Udziały (%) typów terenu wpisane w generatorze. Puste pole to 0%.
+function odczytajUdzialyZFormularza() {
+    const udzialy = {};
+
+    for (const teren of typyTerenu) {
+        udzialy[teren.id] = Number(el.generatorWejscia[teren.id].value) || 0;
+    }
+
+    return udzialy;
+}
+
+function wypelnijFormularzGeneratora(udzialy) {
+    for (const teren of typyTerenu) {
+        el.generatorWejscia[teren.id].value = udzialy[teren.id] || 0;
+    }
+
+    renderujPodgladGeneratora();
+    pokazKomunikatGeneratora("");
+}
+
+// Suma udziałów (z informacją, ile brakuje albo ile jest za dużo) i liczba
+// pól każdego typu obok pola. Liczby pól pokazujemy tylko dla poprawnych
+// udziałów — przy sumie != 100% nie mają sensu.
+function renderujPodgladGeneratora() {
+    const udzialy = odczytajUdzialyZFormularza();
+    const kontrola = sprawdzUdzialy(udzialy);
+    const suma = zaokraglij(Object.values(udzialy).reduce((a, b) => a + b, 0), 2);
+
+    let tekst = `${t("coverageSum")}: ${suma}%`;
+
+    if (kontrola.ok) {
+        const liczby = rozdzielPola(udzialy);
+
+        for (const teren of typyTerenu) {
+            el.generatorLiczby[teren.id].textContent = "= " + liczby[teren.id];
+        }
+    } else {
+        for (const teren of typyTerenu) {
+            el.generatorLiczby[teren.id].textContent = "";
+        }
+
+        if (kontrola.powod === "suma") {
+            const roznica = zaokraglij(100 - suma, 2);
+
+            tekst += roznica > 0
+                ? ` — ${t("generatorMissing", { r: roznica })}`
+                : ` — ${t("generatorExcess", { r: -roznica })}`;
+        } else {
+            tekst += ` — ${t("generatorInvalidValue")}`;
+        }
+    }
+
+    el.generatorSum.textContent = tekst;
+    el.generatorSum.classList.toggle("invalid", !kontrola.ok);
+}
+
+// Formularz pokazuje pokrycie aktywnego pola. Wywoływany tylko przy zmianie
+// aktywnego pola / po edycji — nie przy każdej turze, żeby nie kasować
+// wartości wpisanych przez użytkownika.
+function wypelnijFormularzPokrycia() {
+    const pole = stan.aktywnePole === null ? null : stan.miasto[stan.aktywnePole];
+
+    for (const teren of typyTerenu) {
+        el.pokrycieWejscia[teren.id].value = pole ? (pole.pokrycie[teren.id] || 0) : 0;
+    }
+
+    aktualizujSumePokrycia();
+    pokazKomunikatPokrycia("");
+}
+
+
+// ---------------------------------------------------------------------
+// Mapa
+// ---------------------------------------------------------------------
+
+function ustawRozmiarKomorki() {
+    el.board.style.setProperty("--cell-size", stan.rozmiarKomorki + "px");
+}
+
+function tekstTooltipu(index) {
+    const pole = stan.miasto[index];
+    const s = pole.skladniki;
+
+    const linie = [
+        `${t("tipCoverage")}:`,
+        ...opisPokrycia(pole),
+        "",
+        `${t("height")}: ${pole.wysokosc} m`
+    ];
+
+    if (pole.district !== null) {
+        linie.push(`${t("district")}: ${opisDzielnicyPola(pole)}`);
+    }
+
+    linie.push(
+        "",
+        `${t("tipBase")}: ${fmt(s.baza)}°C`,
+        `${t("tipTerrain")}: ${fmtZnak(s.teren)}°C`,
+        `${t("tipWeather")}: ${fmtZnak(s.zachmurzenie)}°C`,
+        `${t("tipWind")}: ${fmtZnak(s.wiatr)}°C`,
+        `${t("tipSeason")}: ${fmtZnak(s.pora)}°C`,
+        `${t("tipNeighbors")}: ${fmtZnak(s.sasiedzi)}°C`,
+        `${t("tipHeatStorage")}: ${fmt(s.bezwladnosc * 100, 0)}%`
+    );
+
+    if (s.cien) {
+        linie.push(`${t("tipShade")}: ${fmtZnak(s.cien)}°C`);
+    }
+
+    linie.push(
+        `= ${fmt(pole.temperatura)}°C`,
+        "",
+        `${t("tipRecent")}:`,
+        ...pole.historiaTemperatur
+            .slice(-5)
+            .map(w => t("turnEntry", { n: w.tura, temp: fmt(w.temperatura) }))
+    );
+
+    return linie.join("\n");
+}
+
+function podswietlSasiadow(index) {
+    for (const sasiad of pobierzSasiadow(index)) {
+        el.board.children[sasiad.id].classList.add("influenced");
+    }
+}
+
+function czyscPodswietlenie() {
+    el.board.querySelectorAll(".influenced").forEach(k => k.classList.remove("influenced"));
+}
+
+// Kolor tła komórki zależy od widoku: typ terenu, temperatura albo dzielnica.
+function kolorKomorki(pole, koloryDzielnic) {
+    if (stan.widok === "temperature") {
+        return kolorTemperatury(pole.temperatura);
+    }
+
+    if (stan.widok === "districts") {
+        return koloryDzielnic.get(pole.district) || KOLOR_BEZ_DZIELNICY;
+    }
+
+    return pole.teren.kolor;
+}
+
+function renderujMape() {
+    ustawRozmiarKomorki();
+
+    const zaznaczone = new Set(stan.zaznaczone);
+    const koloryDzielnic = new Map(stan.dzielnice.map(d => [d.id, d.kolor]));
+    const komorki = el.board.children;
+
+    stan.miasto.forEach((pole, index) => {
+        const komorka = komorki[index];
+
+        komorka.style.backgroundColor = kolorKomorki(pole, koloryDzielnic);
+        komorka.textContent = fmt(pole.temperatura);
+        komorka.classList.toggle("selected", zaznaczone.has(index));
+        komorka.classList.toggle("shaded", pole.wCieniu);
+    });
+
+    // Tooltip pozostałych komórek liczy się leniwie przy najechaniu;
+    // komórka pod kursorem odświeża się od razu.
+    if (najechanePole >= 0) {
+        komorki[najechanePole].title = tekstTooltipu(najechanePole);
+    }
+
+    el.temperatureLegend.hidden = stan.widok !== "temperature";
+    el.districtsLegend.hidden = stan.widok !== "districts";
+
+    if (stan.widok === "districts") {
+        renderujLegendeDzielnic();
+    }
+}
+
+
+// ---------------------------------------------------------------------
+// Prawy panel
+// ---------------------------------------------------------------------
+
+function renderujAnalize() {
+    const s = stan.statystyki;
+
+    el.avgTemp.textContent = fmt(s.srednia) + "°C";
+    el.minTemp.textContent = fmt(s.min) + "°C";
+    el.maxTemp.textContent = fmt(s.max) + "°C";
+    el.uhiStats.textContent = `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`;
+
+    el.terrainStats.innerHTML = typyTerenu
+        .map(teren => `${teren.ikona} ${t("terrainPlural." + teren.id)}: ${fmt(s.udzialTerenu[teren.id])}%`)
+        .join("<br>");
+
+    el.buildingHeightInfo.textContent = s.sredniaWysokoscZabudowy === null
+        ? `${t("buildingHeight")}: -`
+        : `${t("buildingHeight")}: ${fmt(s.sredniaWysokoscZabudowy)} m`;
+}
+
+function renderujPole() {
+    const index = stan.aktywnePole;
+
+    if (index === null) {
+        el.fieldDetails.textContent = t("noFieldSelected");
+        el.temperatureHistory.textContent = "";
+
+        if (stan.panel === "field") {
+            rysujWykres(el.temperatureChart, []);
+        }
+
+        return;
+    }
+
+    const pole = stan.miasto[index];
+    const dominujacy = dominujacyTeren(pole.pokrycie);
+
+    el.fieldDetails.innerHTML = `
+        <strong>${t("fieldNumber", { n: index })}</strong><br><br>
+
+        <strong>${t("dominantTerrain")}:</strong><br>
+        ${dominujacy.teren.ikona} ${nazwaTerenu(dominujacy.teren)} (${dominujacy.procent}%)<br><br>
+
+        🌡️ ${t("temperature")}: ${fmt(pole.temperatura)}°C<br>
+        🏙️ ${t("district")}: ${esc(opisDzielnicyPola(pole))}<br>
+        🏢 ${t("height")}: ${pole.wysokosc} m<br><br>
+
+        <strong>${t("coverageImpact")}:</strong><br>
+        ${fmtZnak(pole.skladniki.teren)}°C<br><br>
+
+        <strong>${t("coverageList")}:</strong><br>
+        ${opisPokrycia(pole).join("<br>")}`;
+
+    el.temperatureHistory.innerHTML = pole.historiaTemperatur
+        .map(w => t("turnEntry", { n: w.tura, temp: fmt(w.temperatura) }))
+        .join("<br>");
+
+    if (stan.panel === "field") {
+        rysujWykres(el.temperatureChart, pole.historiaTemperatur);
+    }
+}
+
+function renderujEksperta() {
+    const s = stan.statystyki;
+
+    const opisPola = (index) => {
+        const pole = stan.miasto[index];
+        return `#${index} · ${pole.teren.ikona} ${nazwaTerenu(pole.teren)} · ${fmt(pole.temperatura)}°C`;
+    };
+
+    const wiersze = [
+        [t("expertAverage"), `${fmt(s.srednia)}°C`],
+        [t("expertHottest"), opisPola(s.maxIndex)],
+        [t("expertColdest"), opisPola(s.minIndex)],
+        [t("expertOverheated"), `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`]
+    ];
+
+    const wezly = [];
+
+    for (const [nazwa, wartosc] of wiersze) {
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+
+        dt.textContent = nazwa;
+        dd.textContent = wartosc;
+
+        wezly.push(dt, dd);
+    }
+
+    el.expertContent.replaceChildren(...wezly);
+}
+
+// Karta statystyk jednej dzielnicy (albo pól bez dzielnicy).
+// stat === null — dzielnica jest pusta, więc nie ma czego liczyć.
+function kartaDzielnicy(nazwa, kolor, stat) {
+    const karta = nowyWezel("section", "district-card");
+    const naglowek = nowyWezel("h4", "district-head");
+    const probka = nowyWezel("span", "legend-swatch");
+
+    probka.style.background = kolor;
+    naglowek.append(probka, nowyWezel("span", "", nazwa));
+    karta.append(naglowek);
+
+    if (!stat) {
+        karta.append(nowyWezel("p", "district-empty", t("districtEmpty")));
+        return karta;
+    }
+
+    karta.append(nowyWezel(
+        "p",
+        "district-fields",
+        `${t("districtFields")}: ${stat.liczbaPol} · ${fmt(stat.udzialMiasta)}% ${t("ofCity")}`
+    ));
+
+    const roznica = nowyWezel("dd", "", `${fmtZnak(stat.roznicaDoMiasta)}°C`);
+
+    if (stat.roznicaDoMiasta > 0.05) {
+        roznica.className = "warmer";
+    } else if (stat.roznicaDoMiasta < -0.05) {
+        roznica.className = "cooler";
+    }
+
+    const wiersze = nowyWezel("dl", "district-stats");
+
+    wiersze.append(
+        nowyWezel("dt", "", t("districtAvg")),
+        nowyWezel("dd", "", `${fmt(stat.srednia)}°C`),
+        nowyWezel("dt", "", t("districtDelta")),
+        roznica,
+        nowyWezel("dt", "", t("districtMinMax")),
+        nowyWezel("dd", "", `${fmt(stat.min)} / ${fmt(stat.max)}°C`),
+        nowyWezel("dt", "", t("statOverheated")),
+        nowyWezel("dd", "", `${stat.przegrzane} (${fmt(stat.procentPrzegrzanych)}%)`),
+        nowyWezel("dt", "", t("buildingHeight")),
+        nowyWezel("dd", "", stat.sredniaWysokoscZabudowy === null ? "-" : `${fmt(stat.sredniaWysokoscZabudowy)} m`)
+    );
+
+    karta.append(wiersze);
+
+    // Pasek struktury powierzchni: zieleń / woda / powierzchnie uszczelnione.
+    const opisy = {
+        zielen: t("districtGreen"),
+        woda: t("districtWater"),
+        uszczelniona: t("districtSealed")
+    };
+
+    const pasek = nowyWezel("div", "surface-bar");
+    const legenda = nowyWezel("ul", "surface-legend");
+
+    for (const rodzaj of RODZAJE_POWIERZCHNI) {
+        const procent = stat.powierzchnie[rodzaj];
+        const odcinek = nowyWezel("span", "surface-" + rodzaj);
+
+        odcinek.style.width = procent + "%";
+        odcinek.title = `${opisy[rodzaj]}: ${fmt(procent)}%`;
+        pasek.append(odcinek);
+
+        const wpis = nowyWezel("li");
+        wpis.append(nowyWezel("span", "surface-dot surface-" + rodzaj), nowyWezel("span", "", `${opisy[rodzaj]}: ${fmt(procent)}%`));
+        legenda.append(wpis);
+    }
+
+    karta.append(pasek, legenda);
+
+    return karta;
+}
+
+// Zakładka "Dzielnice": podsumowanie + karta każdej dzielnicy
+// (w kolejności tworzenia) + karta pól bez dzielnicy.
+function renderujDzielnice() {
+    const dane = stan.statystykiDzielnic;
+
+    if (!stan.dzielnice.length) {
+        el.districtsSummary.textContent = "";
+        el.districtsStats.replaceChildren(nowyWezel("p", "district-empty", t("noDistrictsYet")));
+        return;
+    }
+
+    el.districtsSummary.textContent = t("districtsSummary", {
+        d: stan.dzielnice.length,
+        p: dane.liczbaPrzypisanych,
+        n: stan.miasto.length,
+        proc: fmt(dane.procentPrzypisanych)
+    });
+
+    const karty = dane.dzielnice.map(
+        w => kartaDzielnicy(etykietaDzielnicy(w.dzielnica), w.dzielnica.kolor, w.stat)
+    );
+
+    if (dane.bezDzielnicy) {
+        karty.push(kartaDzielnicy(t("unassignedFields"), KOLOR_BEZ_DZIELNICY, dane.bezDzielnicy));
+    }
+
+    el.districtsStats.replaceChildren(...karty);
+}
+
+// Zakładki: widoczność ustawia się z stan.panel — odświeżenie danych
+// nie przełącza już zakładki samo (wcześniej każda tura z zaznaczonym
+// polem wyrzucała użytkownika do zakładki "Pole").
+function renderujPanele() {
+    el.panele.forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== stan.panel;
+    });
+
+    el.zakladki.forEach((przycisk) => {
+        przycisk.classList.toggle("active", przycisk.dataset.panel === stan.panel);
+    });
+
+    renderujAnalize();
+    renderujPole();
+    renderujEksperta();
+    renderujDzielnice();
+
+    if (stan.panel === "charts") {
+        rysujWykres(el.cityTemperatureChart, stan.historiaMiasta);
+    }
+}
+
+
+// ---------------------------------------------------------------------
+// Całość
+// ---------------------------------------------------------------------
+
+// Zakładki lewego panelu ("Narzędzia" / "Generator").
+function renderujPaneleLewe() {
+    el.paneleLewe.forEach((panel) => {
+        panel.hidden = panel.dataset.leftPanel !== stan.panelLewy;
+    });
+
+    el.zakladkiLewe.forEach((przycisk) => {
+        przycisk.classList.toggle("active", przycisk.dataset.leftPanel === stan.panelLewy);
+    });
+}
+
+function renderujWszystko() {
+    renderujStatus();
+    renderujListeDzielnic();
+    renderujMape();
+    renderujPanele();
+}
+
+// Zmiana języka: napisy statyczne, listy, legendy i cały widok od nowa.
+function odswiezJezyk() {
+    zastosujJezyk();
+    renderujListy();
+    renderujLegende();
+    renderujLegendeTemperatur();
+    aktualizujSumePokrycia();
+    renderujPodgladGeneratora();
+    pokazKomunikatGeneratora("");
+    renderujPaneleLewe();
+    renderujWszystko();
+}

@@ -1,0 +1,852 @@
+// =====================================================================
+// simulation.js — model symulacji. Bez DOM: da się go uruchomić w Node
+// i testować (tests/model.test.js).
+//
+// Jeden punkt wejścia do obliczeń: przelicz().
+// Każda zmiana stanu (edycja, cofnij, tura, zmiana pory roku, wczytanie)
+// kończy się wywołaniem przelicz(), które zawsze robi to samo w tej samej
+// kolejności: cień -> temperatury -> statystyki -> historia.
+// =====================================================================
+
+
+// ---------------------------------------------------------------------
+// Klimat
+// ---------------------------------------------------------------------
+
+function modyfikatoryKlimatu() {
+    const k = stan.klimat;
+
+    return {
+        zachmurzenie: ZACHMURZENIE[k.zachmurzenie].modyfikator,
+        wiatr: WIATR[k.wiatr].modyfikator,
+        pora: PORY_ROKU[k.pora].modyfikator
+    };
+}
+
+function losujKlimat() {
+    stan.klimat.zachmurzenie = losujKlucz(ZACHMURZENIE);
+    stan.klimat.wiatr = losujKlucz(WIATR);
+}
+
+// "Zmień porę roku" zawsze wybiera inną porę niż obecna
+// (wcześniej losowanie mogło trafić w tę samą i nic się nie działo).
+function zmienPoreRoku() {
+    const inne = {};
+
+    for (const klucz of Object.keys(PORY_ROKU)) {
+        if (klucz !== stan.klimat.pora) {
+            inne[klucz] = PORY_ROKU[klucz];
+        }
+    }
+
+    stan.klimat.pora = losujKlucz(inne);
+    przelicz();
+}
+
+
+// ---------------------------------------------------------------------
+// Siatka, sąsiedztwo, cień
+// ---------------------------------------------------------------------
+
+function pobierzSasiadow(index, rozmiar = CONFIG.ROZMIAR_MIASTA) {
+    const wiersz = Math.floor(index / rozmiar);
+    const kolumna = index % rozmiar;
+    const sasiedzi = [];
+
+    for (const [dy, dx, waga] of KIERUNKI_SASIADOW) {
+        const w = wiersz + dy;
+        const k = kolumna + dx;
+
+        if (w >= 0 && w < rozmiar && k >= 0 && k < rozmiar) {
+            sasiedzi.push({ id: w * rozmiar + k, waga });
+        }
+    }
+
+    return sasiedzi;
+}
+
+function wplywSasiadow(index) {
+    let suma = 0;
+
+    for (const sasiad of pobierzSasiadow(index)) {
+        suma += wplywPokryciaNaSasiadow(stan.miasto[sasiad.id].pokrycie) * sasiad.waga;
+    }
+
+    return suma;
+}
+
+// Pole o wysokości >= progu zacienia sąsiada w kierunku KIERUNEK_CIENIA.
+// Naprawiono: wcześniej cień z ostatniej kolumny przechodził na pierwsze
+// pole następnego wiersza (index + 1 bez sprawdzenia krawędzi).
+function policzZacienienie() {
+    const n = CONFIG.ROZMIAR_MIASTA;
+    const { dx, dy } = CONFIG.KIERUNEK_CIENIA;
+
+    for (const pole of stan.miasto) {
+        pole.wCieniu = false;
+    }
+
+    stan.miasto.forEach((pole, index) => {
+        if (pole.wysokosc < CONFIG.PROG_WYSOKOSCI_CIENIA) {
+            return;
+        }
+
+        const w = Math.floor(index / n) + dy;
+        const k = (index % n) + dx;
+
+        if (w >= 0 && w < n && k >= 0 && k < n) {
+            stan.miasto[w * n + k].wCieniu = true;
+        }
+    });
+}
+
+
+// ---------------------------------------------------------------------
+// Temperatura
+// ---------------------------------------------------------------------
+
+// Rozbicie temperatury pola na składniki. Te same liczby służą do obliczeń
+// i do tooltipa — dzięki temu rozpiska zawsze sumuje się do wyniku.
+function policzSkladniki(index, klimat = modyfikatoryKlimatu()) {
+    const pole = stan.miasto[index];
+
+    const skladniki = {
+        baza: CONFIG.TEMPERATURA_BAZOWA,
+        teren: modyfikatorPokrycia(pole.pokrycie),
+        zachmurzenie: klimat.zachmurzenie,
+        wiatr: klimat.wiatr,
+        pora: klimat.pora,
+        sasiedzi: wplywSasiadow(index),
+        cien: pole.wCieniu ? CONFIG.KARA_CIENIA : 0
+    };
+
+    // Zaokrąglenie do 0.01°C usuwa szum zmiennoprzecinkowy
+    // (np. 27.200000000000003), który psuł wyświetlanie i porównanie z progiem.
+    const nowaTemperatura =
+    skladniki.baza + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
+    skladniki.pora + skladniki.sasiedzi + skladniki.cien;
+    
+    const pojemnosc =
+    pole.teren.pojemnoscCieplna;
+
+    const bezwladnosc =
+    pojemnosc / (pojemnosc + 2);
+
+    skladniki.suma =
+    zaokraglij(
+        nowaTemperatura * (1 - bezwladnosc)
+        +
+        pole.temperatura * bezwladnosc,
+        2
+    );
+    skladniki.bezwladnosc =
+    zaokraglij(bezwladnosc, 2);
+
+    return skladniki;
+}
+
+function przeliczTemperatury() {
+    const klimat = modyfikatoryKlimatu();
+
+    stan.miasto.forEach((pole, index) => {
+        pole.skladniki = policzSkladniki(index, klimat);
+        pole.temperatura = pole.skladniki.suma;
+    });
+}
+
+
+// ---------------------------------------------------------------------
+// Statystyki
+// ---------------------------------------------------------------------
+
+function obliczStatystyki() {
+    const miasto = stan.miasto;
+    const n = miasto.length;
+
+    let suma = 0;
+    let minIndex = 0;
+    let maxIndex = 0;
+    let przegrzane = 0;
+    let sumaWysokosciZabudowy = 0;
+    let liczbaZabudowy = 0;
+
+    const sumaPokrycia = Object.fromEntries(typyTerenu.map(teren => [teren.id, 0]));
+
+    miasto.forEach((pole, index) => {
+        suma += pole.temperatura;
+
+        if (pole.temperatura < miasto[minIndex].temperatura) {
+            minIndex = index;
+        }
+
+        if (pole.temperatura > miasto[maxIndex].temperatura) {
+            maxIndex = index;
+        }
+
+        if (pole.temperatura > CONFIG.PROG_PRZEGRZANIA) {
+            przegrzane++;
+        }
+
+        // Wcześniej "średnia wysokość zabudowy" liczyła wszystkie pola,
+        // także drogi, wodę i parki (wysokość 0), więc nie opisywała zabudowy.
+        if (pole.teren.zabudowa) {
+            sumaWysokosciZabudowy += pole.wysokosc;
+            liczbaZabudowy++;
+        }
+
+        for (const [id, procent] of Object.entries(pole.pokrycie)) {
+            if (id in sumaPokrycia) {
+                sumaPokrycia[id] += procent;
+            }
+        }
+    });
+
+    const udzialTerenu = {};
+
+    for (const id of Object.keys(sumaPokrycia)) {
+        udzialTerenu[id] = sumaPokrycia[id] / (n * 100) * 100;
+    }
+
+    return {
+        srednia: suma / n,          // bez zaokrąglania — zaokrągla dopiero wyświetlanie
+                                    // (podwójne zaokrąglenie 0.01 -> 0.1 zawyżało wynik o 0.1°C)
+        min: miasto[minIndex].temperatura,
+        max: miasto[maxIndex].temperatura,
+        minIndex,
+        maxIndex,
+        przegrzane,
+        procentPrzegrzanych: przegrzane / n * 100,
+        sredniaWysokoscZabudowy: liczbaZabudowy ? sumaWysokosciZabudowy / liczbaZabudowy : null,
+        udzialTerenu
+    };
+}
+
+// ---------------------------------------------------------------------
+// Statystyki dzielnic
+//
+// Jedna funkcja liczy statystyki dla dowolnego zbioru pól (indeksów).
+// Dzielnica to zbiór pól z jej id; ta sama funkcja z wszystkimi polami daje
+// statystyki miasta (zgodne z obliczStatystyki()).
+// ---------------------------------------------------------------------
+
+// Zwraca null dla pustego zbioru (pusta dzielnica nie ma średniej).
+// minIndex / maxIndex to indeksy pól w całej siatce (nie pozycje w `indeksy`).
+function statystykiDlaPol(indeksy) {
+    if (!indeksy.length) {
+        return null;
+    }
+
+    const miasto = stan.miasto;
+    const n = indeksy.length;
+
+    let suma = 0;
+    let minIndex = indeksy[0];
+    let maxIndex = indeksy[0];
+    let przegrzane = 0;
+    let sumaWysokosciZabudowy = 0;
+    let liczbaZabudowy = 0;
+
+    const sumaPokrycia = Object.fromEntries(typyTerenu.map(teren => [teren.id, 0]));
+    const sumaPowierzchni = Object.fromEntries(RODZAJE_POWIERZCHNI.map(rodzaj => [rodzaj, 0]));
+
+    for (const index of indeksy) {
+        const pole = miasto[index];
+
+        suma += pole.temperatura;
+
+        if (pole.temperatura < miasto[minIndex].temperatura) {
+            minIndex = index;
+        }
+
+        if (pole.temperatura > miasto[maxIndex].temperatura) {
+            maxIndex = index;
+        }
+
+        if (pole.temperatura > CONFIG.PROG_PRZEGRZANIA) {
+            przegrzane++;
+        }
+
+        if (pole.teren.zabudowa) {
+            sumaWysokosciZabudowy += pole.wysokosc;
+            liczbaZabudowy++;
+        }
+
+        for (const [id, procent] of Object.entries(pole.pokrycie)) {
+            if (id in sumaPokrycia) {
+                sumaPokrycia[id] += procent;
+                sumaPowierzchni[POWIERZCHNIA_TERENU[id] || "uszczelniona"] += procent;
+            }
+        }
+    }
+
+    const udzialTerenu = {};
+
+    for (const id of Object.keys(sumaPokrycia)) {
+        udzialTerenu[id] = sumaPokrycia[id] / (n * 100) * 100;
+    }
+
+    // Zieleń / woda / powierzchnie uszczelnione (% powierzchni zbioru pól),
+    // razem 100%.
+    const powierzchnie = {};
+
+    for (const rodzaj of RODZAJE_POWIERZCHNI) {
+        powierzchnie[rodzaj] = sumaPowierzchni[rodzaj] / n;
+    }
+
+    return {
+        liczbaPol: n,
+        srednia: suma / n,          // bez zaokrąglania — zaokrągla dopiero wyświetlanie
+        min: miasto[minIndex].temperatura,
+        max: miasto[maxIndex].temperatura,
+        minIndex,
+        maxIndex,
+        przegrzane,
+        procentPrzegrzanych: przegrzane / n * 100,
+        sredniaWysokoscZabudowy: liczbaZabudowy ? sumaWysokosciZabudowy / liczbaZabudowy : null,
+        udzialTerenu,
+        powierzchnie
+    };
+}
+
+// Statystyki każdej dzielnicy + pól bez dzielnicy.
+// Do każdego zbioru dokładamy:
+//   udzialMiasta    — jaki % pól miasta zajmuje (%)
+//   roznicaDoMiasta — średnia zbioru minus średnia miasta (°C)
+// Uwaga: to NIE jest klasyczny kontrast miasto–wieś ΔT(u–r). To różnica
+// względem średniej całej symulowanej siatki, więc mówi, które dzielnice
+// są cieplejsze lub chłodniejsze od reszty miasta.
+// Pusta dzielnica ma stat === null.
+function obliczStatystykiDzielnic(statystykiMiasta = stan.statystyki) {
+    const liczbaPol = stan.miasto.length;
+    const grupy = new Map(stan.dzielnice.map(dzielnica => [dzielnica.id, []]));
+    const bezDzielnicy = [];
+
+    stan.miasto.forEach((pole, index) => {
+        // pole.district === null albo id nieistniejącej dzielnicy -> "bez dzielnicy"
+        (grupy.get(pole.district) || bezDzielnicy).push(index);
+    });
+
+    const opisz = (indeksy) => {
+        const stat = statystykiDlaPol(indeksy);
+
+        if (!stat) {
+            return null;
+        }
+
+        return {
+            ...stat,
+            udzialMiasta: stat.liczbaPol / liczbaPol * 100,
+            roznicaDoMiasta: stat.srednia - statystykiMiasta.srednia
+        };
+    };
+
+    const przypisane = liczbaPol - bezDzielnicy.length;
+
+    return {
+        dzielnice: stan.dzielnice.map(dzielnica => ({
+            dzielnica,
+            stat: opisz(grupy.get(dzielnica.id))
+        })),
+        bezDzielnicy: opisz(bezDzielnicy),
+        liczbaPrzypisanych: przypisane,
+        procentPrzypisanych: przypisane / liczbaPol * 100
+    };
+}
+
+// Tworzenie i usuwanie dzielnicy nie zmienia temperatur, więc nie wołamy
+// przelicz() (przy bezwładności cieplnej każde przelicz() przesuwa temperatury
+// o krok) — odświeżamy tylko statystyki dzielnic.
+function odswiezStatystykiDzielnic() {
+    stan.statystykiDzielnic = obliczStatystykiDzielnic();
+}
+
+
+// ---------------------------------------------------------------------
+// Historia temperatur
+// ---------------------------------------------------------------------
+
+// Jeden wpis na turę. Ponowne przeliczenie w tej samej turze (edycja,
+// zmiana pory roku, cofnij) AKTUALIZUJE ostatni wpis zamiast dodawać nowy.
+// Wcześniej aktualizujStatystyki() dokładało punkt do historii miasta przy
+// każdym kliknięciu pola, więc wykres zapełniał się duplikatami tej samej tury.
+function dodajDoHistorii(historia, tura, temperatura, maks) {
+    const ostatni = historia[historia.length - 1];
+
+    if (ostatni && ostatni.tura === tura) {
+        ostatni.temperatura = temperatura;
+    } else {
+        historia.push({ tura, temperatura });
+    }
+
+    while (historia.length > maks) {
+        historia.shift();
+    }
+}
+
+function zapiszHistorie() {
+    for (const pole of stan.miasto) {
+        dodajDoHistorii(
+            pole.historiaTemperatur, stan.tura, pole.temperatura, CONFIG.MAKS_HISTORIA_POLA
+        );
+    }
+
+    dodajDoHistorii(
+        stan.historiaMiasta, stan.tura, zaokraglij(stan.statystyki.srednia, 2), CONFIG.MAKS_HISTORIA_MIASTA
+    );
+}
+
+
+// ---------------------------------------------------------------------
+// Jedyny punkt wejścia obliczeń
+// ---------------------------------------------------------------------
+
+function przelicz() {
+    policzZacienienie();            // cień PRZED temperaturami (wcześniej było odwrotnie
+                                    // i kara za cień opóźniała się o jedno odświeżenie)
+    przeliczTemperatury();
+    stan.statystyki = obliczStatystyki();   // wcześniej "Następna tura" nie odświeżała statystyk
+    stan.statystykiDzielnic = obliczStatystykiDzielnic(stan.statystyki);
+    zapiszHistorie();
+}
+
+
+// ---------------------------------------------------------------------
+// Tworzenie miasta i tura
+// ---------------------------------------------------------------------
+
+function nowePole(teren) {
+    return {
+        teren,
+        pokrycie: generujPokrycie(teren.id),
+        wysokosc: losujWysokosc(teren),
+        district: null,
+        wCieniu: false,
+        temperatura: CONFIG.TEMPERATURA_BAZOWA,
+        skladniki: null,
+        historiaTemperatur: []
+    };
+}
+
+// ---------------------------------------------------------------------
+// Generator miasta: udział każdego typu terenu
+//
+// udzialy = { idTerenu: procent } — jaki procent pól miasta ma mieć dany typ
+// jako teren dominujący (suma 100%; typ bez wpisu to 0%). "Pole typu X" to pole,
+// którego dominującym terenem jest X (np. pole parku ma pokrycie 90% park
+// + 10% droga). Zakładka Analiza liczy udział z pokrycia, więc pokaże wartości
+// nieco inne niż wpisane (np. parki w pokryciu zabudowy średniej).
+// ---------------------------------------------------------------------
+
+// Jednakowy udział każdego typu, w setnych częściach procenta tak, by suma
+// wynosiła dokładnie 100 (10 typów -> po 10%; 11 typów -> 9,10% i 9,09%).
+function udzialyPoRowno(idTypow = typyTerenu.map(teren => teren.id)) {
+    const setne = 10000;
+    const podstawa = Math.floor(setne / idTypow.length);
+    const nadmiar = setne - podstawa * idTypow.length;
+
+    return Object.fromEntries(
+        idTypow.map((id, i) => [id, (podstawa + (i < nadmiar ? 1 : 0)) / 100])
+    );
+}
+
+// Zwraca { ok: true } albo { ok: false, powod: "wartosc" } (nieznany typ,
+// wartość ujemna, większa od 100 albo nie-liczba) albo
+// { ok: false, powod: "suma", suma }. Brakujący typ = 0%.
+function sprawdzUdzialy(udzialy) {
+    if (!udzialy || typeof udzialy !== "object") {
+        return { ok: false, powod: "wartosc" };
+    }
+
+    const znaneId = new Set(typyTerenu.map(teren => teren.id));
+    let suma = 0;
+
+    for (const [id, procent] of Object.entries(udzialy)) {
+        const poprawna = typeof procent === "number" && Number.isFinite(procent) && procent >= 0 && procent <= 100;
+
+        if (!znaneId.has(id) || !poprawna) {
+            return { ok: false, powod: "wartosc" };
+        }
+
+        suma += procent;
+    }
+
+    if (Math.abs(suma - 100) > 1e-6) {
+        return { ok: false, powod: "suma", suma: zaokraglij(suma, 2) };
+    }
+
+    return { ok: true };
+}
+
+// Ile pól dostaje każdy typ — metoda największych reszt, więc suma zawsze
+// wynosi dokładnie liczbaPol (samo zaokrąglanie dałoby np. 399 albo 401 pól).
+// Zwraca { idTerenu: liczba pól } dla wszystkich typów (też z zerem).
+function rozdzielPola(udzialy, liczbaPol = CONFIG.ROZMIAR_MIASTA ** 2) {
+    const wpisy = typyTerenu.map((teren, kolejnosc) => {
+        // zaokrąglenie do 9 miejsc usuwa szum (7.25 * 400 / 100 = 28.999999999999996)
+        const dokladnie = zaokraglij((udzialy[teren.id] || 0) * liczbaPol / 100, 9);
+        const calosc = Math.floor(dokladnie);
+
+        return { id: teren.id, kolejnosc, liczba: calosc, reszta: dokladnie - calosc };
+    });
+
+    const brakuje = Math.max(0, liczbaPol - wpisy.reduce((suma, wpis) => suma + wpis.liczba, 0));
+
+    [...wpisy]
+        .sort((a, b) => b.reszta - a.reszta || a.kolejnosc - b.kolejnosc)
+        .slice(0, brakuje)
+        .forEach((wpis) => { wpis.liczba++; });
+
+    return Object.fromEntries(wpisy.map(wpis => [wpis.id, wpis.liczba]));
+}
+
+// Bez argumentu: każde pole ma losowy typ z równym prawdopodobieństwem
+// (jak dotychczas — liczba pól danego typu jest "mniej więcej" równa).
+// Z udzialy: liczba pól każdego typu jest dokładna (rozdzielPola), a ich
+// położenie losowe (tasowanie). Przy 0% danego typu nie ma ani jednego pola
+// tego typu. Zakłada, że udzialy przeszły sprawdzUdzialy().
+function generujMiasto(udzialy) {
+    const liczbaPol = CONFIG.ROZMIAR_MIASTA ** 2;
+
+    if (udzialy === undefined) {
+        stan.miasto = Array.from(
+            { length: liczbaPol },
+            () => nowePole(typyTerenu[losowaCalkowita(0, typyTerenu.length - 1)])
+        );
+
+        return;
+    }
+
+    const typyPol = [];
+
+    for (const [id, liczba] of Object.entries(rozdzielPola(udzialy, liczbaPol))) {
+        for (let i = 0; i < liczba; i++) {
+            typyPol.push(id);
+        }
+    }
+
+    stan.miasto = potasuj(typyPol).map(id => nowePole(terenyPoId[id]));
+}
+
+// Nowa symulacja ma od razu spójny stan: pora roku "summer" i jej modyfikator
+// (+4°C) obowiązują od startu. Wcześniej pora była "summer", ale modyfikator
+// 0, więc pierwsze wyświetlone temperatury nie zgadzały się z paskiem statusu.
+function nowaSymulacja(udzialy) {
+    // udzialy (opcjonalne): { idTerenu: procent } z generatora, patrz generujMiasto().
+    // Zwraca { ok: true } albo wynik sprawdzUdzialy() z ok: false — wtedy stan
+    // zostaje nietknięty.
+    if (udzialy !== undefined) {
+        const kontrola = sprawdzUdzialy(udzialy);
+
+        if (!kontrola.ok) {
+            return kontrola;
+        }
+    }
+
+    stan.tura = 0;
+    stan.historiaMiasta = [];
+    stan.cofnij = [];
+    stan.ponow = [];
+    stan.zaznaczone = [];
+    stan.aktywnePole = null;
+    stan.klimat.pora = "summer";
+
+    // dzielnice istnieją tylko, jeśli wkleiłeś już instrukcję "Dzielnice"
+    if (stan.dzielnice) {
+        stan.dzielnice = [];
+        stan.nastepnyIdDzielnicy = 1;
+    }
+
+    generujMiasto(udzialy);
+    losujKlimat();
+    przelicz();
+
+    return { ok: true };
+}
+
+function nastepnaTura() {
+    stan.tura++;
+    losujKlimat();
+    przelicz();
+}
+
+
+// ---------------------------------------------------------------------
+// Zaznaczanie pól
+// ---------------------------------------------------------------------
+
+function przelaczZaznaczenie(index) {
+    const pozycja = stan.zaznaczone.indexOf(index);
+
+    if (pozycja >= 0) {
+        stan.zaznaczone.splice(pozycja, 1);
+    } else {
+        stan.zaznaczone.push(index);
+    }
+
+    stan.aktywnePole = index;
+}
+
+function wyczyscZaznaczenie() {
+    stan.zaznaczone = [];
+}
+
+
+// ---------------------------------------------------------------------
+// Edycja pól z historią Cofnij / Ponów
+//
+// Wcześniej cofnięcie przywracało tylko pole `teren`, ale zostawiało
+// nowe `pokrycie` (które decyduje o temperaturze) i wysokość — Cofnij
+// zmieniało kolor, a nie temperaturę. Teraz operacja przechowuje pełną
+// migawkę pola przed i po, a edytować można też pokrycie i dzielnicę.
+// ---------------------------------------------------------------------
+
+function zrobMigawke(pole) {
+    return {
+        teren: pole.teren,
+        pokrycie: { ...pole.pokrycie },
+        wysokosc: pole.wysokosc,
+        district: pole.district
+    };
+}
+
+function przywrocMigawke(pole, migawka) {
+    pole.teren = migawka.teren;
+    pole.pokrycie = { ...migawka.pokrycie };
+    pole.wysokosc = migawka.wysokosc;
+
+    // Dzielnica z migawki mogła w międzyczasie zostać usunięta —
+    // wtedy pole zostaje bez dzielnicy zamiast wskazywać na nieistniejące id.
+    pole.district = dzielnicaPoId(migawka.district) ? migawka.district : null;
+}
+
+// Ustawia pokrycie; teren dominujący i wysokość wynikają z pokrycia.
+function ustawPokrycie(pole, pokrycie) {
+    pole.pokrycie = { ...pokrycie };
+    pole.teren = dominujacyTeren(pokrycie).teren;
+    pole.wysokosc = losujWysokosc(pole.teren);
+}
+
+function wykonajEdycje(indeksy, zmien) {
+    const zmiany = indeksy.map((index) => {
+        const pole = stan.miasto[index];
+        const przed = zrobMigawke(pole);
+
+        zmien(pole);
+
+        return { index, przed, po: zrobMigawke(pole) };
+    });
+
+    stan.cofnij.push({ zmiany });
+
+    while (stan.cofnij.length > CONFIG.MAKS_UNDO) {
+        stan.cofnij.shift();
+    }
+
+    stan.ponow = [];
+    przelicz();
+}
+
+function zmienTeren(indeksy, idTerenu) {
+    if (!indeksy.length || !znajdzTeren(idTerenu)) {
+        return false;
+    }
+
+    // Wysokość jest losowana na nowo — wcześniej zmiana terenu zostawiała
+    // wysokość starego typu (wieżowiec o wysokości 3 m, brak cienia itd.).
+    wykonajEdycje(indeksy, pole => ustawPokrycie(pole, generujPokrycie(idTerenu)));
+
+    return true;
+}
+
+// Zwraca { ok: true } albo { ok: false, powod: "suma", suma }.
+// Pokrycie obejmuje wszystkie typy z typyTerenu (wcześniej pomijano plac miejski).
+function zastosujPokrycie(indeksy, pokrycie) {
+    const czyste = {};
+    let suma = 0;
+
+    for (const teren of typyTerenu) {
+        const procent = Number(pokrycie[teren.id]) || 0;
+
+        if (procent < 0) {
+            return { ok: false, powod: "suma", suma: zaokraglij(suma, 2) };
+        }
+
+        if (procent > 0) {
+            czyste[teren.id] = procent;
+            suma += procent;
+        }
+    }
+
+    if (Math.abs(suma - 100) > 1e-6) {
+        return { ok: false, powod: "suma", suma: zaokraglij(suma, 2) };
+    }
+
+    if (!indeksy.length) {
+        return { ok: false, powod: "brakZaznaczenia" };
+    }
+
+    wykonajEdycje(indeksy, pole => ustawPokrycie(pole, czyste));
+
+    return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Dzielnice
+//
+// Dzielnica to obiekt { id, typ, numer, nazwa, kolor } w stan.dzielnice,
+// a pole wskazuje ją przez pole.district (id albo null). Dzięki temu można
+// mieć kilka dzielnic tego samego typu (np. trzy mieszkaniowe) i liczyć
+// statystyki każdej osobno. Typ na razie tylko opisuje dzielnicę.
+//
+// Tworzenie i usuwanie dzielnic NIE jest w stosie Cofnij (stos przechowuje
+// tylko edycje pól). Przypisanie pól do dzielnicy jest edycją pola, więc
+// Cofnij / Ponów działa. Id dzielnic nigdy się nie powtarzają, więc po
+// usunięciu dzielnicy stare operacje w stosie nie podpną pól do innej.
+// ---------------------------------------------------------------------
+
+function dzielnicaPoId(id) {
+    return stan.dzielnice.find(dzielnica => dzielnica.id === id) || null;
+}
+
+// Nazwa wpisana przez użytkownika (także z pliku): pojedyncze spacje,
+// bez białych znaków na brzegach, ucięta do limitu. Do interfejsu trafia
+// wyłącznie przez textContent / esc() — nie zakładamy, że jest bezpieczna.
+function czystaNazwaDzielnicy(nazwa) {
+    if (typeof nazwa !== "string") {
+        return "";
+    }
+
+    return Array.from(nazwa.replace(/\s+/g, " ").trim())
+        .slice(0, CONFIG.MAKS_DLUGOSC_NAZWY_DZIELNICY)
+        .join("")
+        .trim();
+}
+
+// Pierwszy kolor z palety nieużywany przez żadną dzielnicę; gdy paleta się
+// skończy — kolory zaczynają się powtarzać (według id).
+function wybierzKolorDzielnicy(uzyteKolory, id) {
+    const uzyte = new Set(uzyteKolory.map(kolor => String(kolor).toLowerCase()));
+    const wolny = PALETA_DZIELNIC.find(kolor => !uzyte.has(kolor));
+
+    return wolny || PALETA_DZIELNIC[(id - 1) % PALETA_DZIELNIC.length];
+}
+
+// Numer w obrębie typu: największy istniejący + 1 (a nie liczba dzielnic),
+// więc po usunięciu "Mieszkaniowa 2" nowa dzielnica nie dostanie numeru,
+// który ma już inna.
+function kolejnyNumerDzielnicy(dzielnice, typ) {
+    return dzielnice
+        .filter(dzielnica => dzielnica.typ === typ)
+        .reduce((maks, dzielnica) => Math.max(maks, dzielnica.numer), 0) + 1;
+}
+
+// Zwraca nową dzielnicę albo null (nieznany typ).
+function utworzDzielnice(typ, nazwa = "") {
+    if (!typyDzielnic.includes(typ)) {
+        return null;
+    }
+
+    const id = stan.nastepnyIdDzielnicy++;
+
+    const dzielnica = {
+        id,
+        typ,
+        numer: kolejnyNumerDzielnicy(stan.dzielnice, typ),
+        nazwa: czystaNazwaDzielnicy(nazwa),
+        kolor: wybierzKolorDzielnicy(stan.dzielnice.map(d => d.kolor), id)
+    };
+
+    stan.dzielnice.push(dzielnica);
+    odswiezStatystykiDzielnic();
+
+    return dzielnica;
+}
+
+// Pola usuniętej dzielnicy zostają bez dzielnicy (nie są usuwane).
+// Zwraca liczbę uwolnionych pól albo -1, gdy dzielnica nie istnieje.
+function usunDzielnice(id) {
+    if (!dzielnicaPoId(id)) {
+        return -1;
+    }
+
+    let uwolnione = 0;
+
+    for (const pole of stan.miasto) {
+        if (pole.district === id) {
+            pole.district = null;
+            uwolnione++;
+        }
+    }
+
+    stan.dzielnice = stan.dzielnice.filter(dzielnica => dzielnica.id !== id);
+    odswiezStatystykiDzielnic();
+
+    return uwolnione;
+}
+
+// idDzielnicy === null odpina pola od dzielnic. Zwraca false, gdy nie ma
+// czego zmieniać albo dzielnica nie istnieje.
+function przypiszDzielnice(indeksy, idDzielnicy) {
+    if (!indeksy.length) {
+        return false;
+    }
+
+    if (idDzielnicy !== null && !dzielnicaPoId(idDzielnicy)) {
+        return false;
+    }
+
+    wykonajEdycje(indeksy, (pole) => {
+        pole.district = idDzielnicy;
+    });
+
+    return true;
+}
+
+function cofnij() {
+    const operacja = stan.cofnij.pop();
+
+    if (!operacja) {
+        return false;
+    }
+
+    for (const zmiana of operacja.zmiany) {
+        przywrocMigawke(stan.miasto[zmiana.index], zmiana.przed);
+    }
+
+    stan.ponow.push(operacja);
+    przelicz();
+
+    return true;
+}
+
+function ponow() {
+    const operacja = stan.ponow.pop();
+
+    if (!operacja) {
+        return false;
+    }
+
+    for (const zmiana of operacja.zmiany) {
+        przywrocMigawke(stan.miasto[zmiana.index], zmiana.po);
+    }
+
+    stan.cofnij.push(operacja);
+    przelicz();
+
+    return true;
+}
+
+//ręczne ustawianie klimatu
+function ustawKlimat(
+    zachmurzenie,
+    wiatr
+) {
+
+    stan.klimat.zachmurzenie =
+        zachmurzenie;
+
+    stan.klimat.wiatr =
+        wiatr;
+
+    przelicz();
+}
