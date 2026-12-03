@@ -107,3 +107,14 @@ Testy przeglądarkowe (76 kontroli: kliknięcia, tury, edycja, Cofnij, zapis/odc
 - **Typ dzielnicy na razie tylko opisuje** dzielnicę (nazwa, ikona) — nie wchodzi do wzoru na temperaturę.
 - W statystykach powierzchni dom jednorodzinny liczy się jako powierzchnia uszczelniona (ogród w pokryciu pola trzeba oddać osobnym udziałem parku).
 - Statystyki dzielnic pokazują stan bieżący; historii temperatur dzielnic jeszcze nie ma (historia jest dla pól i dla całego miasta).
+## Kalendarz: pory roku po sobie, trzy części pory, licznik lat
+
+Jedna **tura = jeden dzień**. Pora roku, jej część i rok **wynikają z numeru tury** (`kalendarz(tura)` w `simulation.js`), więc nie są osobno zapisanym stanem i nie mogą się rozjechać z turą.
+
+- **Pory następują po sobie** (`KOLEJNOSC_POR` w `config.js`): wiosna → lato → jesień → zima → wiosna. Każda trwa `CONFIG.DNI_W_PORZE = 91` dni, rok ma 4 × 91 = 364 dni. Zmiana pory dokładnie w turach 91, 182, 273, 364 (licząc od startu symulacji).
+- **Trzy części pory** (`FAZY_PORY`): początek, środek, koniec. 91 dni nie dzieli się na 3 po równo, więc części mają 31 + 30 + 30 dni.
+- **Każda część ma własny wpływ na temperaturę** (`PORY_ROKU[pora].fazy`, °C): wiosna −5 / −2 / +1, lato +2 / +4 / +3, jesień +1 / 0 / −3, zima −5 / −8 / −6. Wartość środkowa to dotychczasowy modyfikator pory; początek i koniec dobrano tak, żeby przejścia między porami były płynne. Liczby są **założeniem modelowym** (względem temperatury bazowej 25°C), nie danymi pomiarowymi — do kalibracji np. normami klimatycznymi dla wybranego miasta.
+- **Start symulacji**: `CONFIG.POCZATKOWA_PORA` (domyślnie `"summer"`: tura 0 = pierwszy dzień lata). **Licznik lat** liczy lata od startu: `Rok = ROK_STARTOWY + floor(tura / 364)`.
+- **Pasek górny**: `Rok: 1 | Tura: 0 | Pora roku: ☀️ Lato · początek | ...`. Tooltip pola pokazuje część pory przy wpływie pory roku.
+- **„Następna pora roku”** (dawniej losowa „Zmień porę roku”) przeskakuje na pierwszy dzień następnej pory. Pominięte dni nie są symulowane (w historii zostaje jeden punkt).
+- **Zapis**: pora nie jest już zapisywana w pliku — po wczytaniu wynika z numeru tury. Stare zapisy wczytują się, ale pole `pora` z pliku jest ignorowane (np. zapis z tury 5 i zimą wróci jako początek lata).

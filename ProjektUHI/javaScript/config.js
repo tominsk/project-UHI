@@ -29,7 +29,13 @@ const CONFIG = {
     FORMAT_ZAPISU: "uhi-simulator",
     WERSJA_ZAPISU: 2,                    // 2: dzielnice jako obiekty (w wersji 1 pole.district = nazwa typu)
 
-    MAKS_DLUGOSC_NAZWY_DZIELNICY: 40     // znaków w nazwie dzielnicy wpisanej przez użytkownika
+    MAKS_DLUGOSC_NAZWY_DZIELNICY: 40,    // znaków w nazwie dzielnicy wpisanej przez użytkownika
+
+    // Kalendarz: jedna tura = jeden dzień. Pory roku następują po sobie
+    // (KOLEJNOSC_POR), każda trwa DNI_W_PORZE dni, rok ma 4 x 91 = 364 dni.
+    DNI_W_PORZE: 91,
+    POCZATKOWA_PORA: "summer",           // pora, od której zaczyna się nowa symulacja (tura 0 = jej pierwszy dzień)
+    ROK_STARTOWY: 1                      // numer roku w turze 0
 };
 
 // Sąsiedztwo Moore'a: [dy, dx, waga]. Sąsiedzi po przekątnej wpływają o połowę słabiej.
@@ -54,11 +60,21 @@ const WIATR = {
     strongWind: { modyfikator: -2, waga: 1 }
 };
 
+// Pory roku następują po sobie w tej kolejności i po zimie znów jest wiosna.
+const KOLEJNOSC_POR = ["spring", "summer", "autumn", "winter"];
+
+// Każda pora dzieli się na trzy równe części (91 dni: 31 + 30 + 30), a każda
+// część ma własny wpływ na temperaturę (°C). Wartość "mid" to dotychczasowy
+// modyfikator pory (wiosna -2, lato +4, jesień 0, zima -8); początek i koniec
+// układają się tak, żeby przejścia między porami były płynne:
+// ... jesień koniec -3 -> zima początek -5, zima koniec -6 -> wiosna początek -5, lato koniec +3 -> jesień początek +1 ...
+const FAZY_PORY = ["early", "mid", "late"];
+
 const PORY_ROKU = {
-    spring: { modyfikator: -2, waga: 1 },
-    summer: { modyfikator:  4, waga: 1 },
-    autumn: { modyfikator:  0, waga: 1 },
-    winter: { modyfikator: -8, waga: 1 }
+    spring: { fazy: { early: -5, mid: -2, late:  1 } },
+    summer: { fazy: { early:  2, mid:  4, late:  3 } },
+    autumn: { fazy: { early:  1, mid:  0, late: -3 } },
+    winter: { fazy: { early: -5, mid: -8, late: -6 } }
 };
 
 // --- Skala kolorów widoku temperatury ----------------------------------------

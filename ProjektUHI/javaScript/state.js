@@ -34,8 +34,7 @@ const stan = {
     // Klimat — same klucze; modyfikatory biorą się z tabel w config.js
     klimat: {
         zachmurzenie: "mediumClouds",
-        wiatr: "mediumWind",
-        pora: "summer"
+        wiatr: "mediumWind"
     },
 
     historiaMiasta: [],      // [{ tura, temperatura }] — średnia miasta

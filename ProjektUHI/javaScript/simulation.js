@@ -19,7 +19,7 @@ function modyfikatoryKlimatu() {
     return {
         zachmurzenie: ZACHMURZENIE[k.zachmurzenie].modyfikator,
         wiatr: WIATR[k.wiatr].modyfikator,
-        pora: PORY_ROKU[k.pora].modyfikator
+        pora: modyfikatorPory()
     };
 }
 
@@ -28,18 +28,42 @@ function losujKlimat() {
     stan.klimat.wiatr = losujKlucz(WIATR);
 }
 
-// "Zmień porę roku" zawsze wybiera inną porę niż obecna
-// (wcześniej losowanie mogło trafić w tę samą i nic się nie działo).
+// --- Kalendarz -------------------------------------------------------------
+// Jedna tura = jeden dzień. Pora roku, jej część i rok wynikają z numeru tury
+// (nie są osobno zapisanym stanem, więc nie mogą się z nim rozjechać):
+// pory następują po sobie (KOLEJNOSC_POR), każda trwa CONFIG.DNI_W_PORZE dni
+// i dzieli się na trzy części (początek, środek, koniec).
+// Zwraca { rok, pora, faza, dzienPory (1..91), dzienRoku (1..364) }.
+function kalendarz(tura = stan.tura) {
+    const dniWRoku = KOLEJNOSC_POR.length * CONFIG.DNI_W_PORZE;
+    const przesuniecie = KOLEJNOSC_POR.indexOf(CONFIG.POCZATKOWA_PORA) * CONFIG.DNI_W_PORZE;
+    const dzienRoku = (tura + przesuniecie) % dniWRoku;
+    const dzienPory = dzienRoku % CONFIG.DNI_W_PORZE;
+
+    return {
+        rok: CONFIG.ROK_STARTOWY + Math.floor(tura / dniWRoku),
+        pora: KOLEJNOSC_POR[Math.floor(dzienRoku / CONFIG.DNI_W_PORZE)],
+        faza: FAZY_PORY[Math.floor(dzienPory * FAZY_PORY.length / CONFIG.DNI_W_PORZE)],
+        dzienPory: dzienPory + 1,
+        dzienRoku: dzienRoku + 1
+    };
+}
+
+// Wpływ pory roku i jej części na temperaturę (°C).
+function modyfikatorPory(tura = stan.tura) {
+    const { pora, faza } = kalendarz(tura);
+
+    return PORY_ROKU[pora].fazy[faza];
+}
+
+// "Zmień porę roku" przeskakuje na pierwszy dzień następnej pory (po zimie
+// jest wiosna i zaczyna się nowy rok kalendarzowy symulacji). Pominięte dni
+// nie są symulowane — w historii temperatur zostaje jeden punkt.
 function zmienPoreRoku() {
-    const inne = {};
+    const { dzienPory } = kalendarz();
 
-    for (const klucz of Object.keys(PORY_ROKU)) {
-        if (klucz !== stan.klimat.pora) {
-            inne[klucz] = PORY_ROKU[klucz];
-        }
-    }
-
-    stan.klimat.pora = losujKlucz(inne);
+    stan.tura += CONFIG.DNI_W_PORZE - dzienPory + 1;
+    losujKlimat();
     przelicz();
 }
 
@@ -527,9 +551,8 @@ function generujMiasto(udzialy) {
     stan.miasto = potasuj(typyPol).map(id => nowePole(terenyPoId[id]));
 }
 
-// Nowa symulacja ma od razu spójny stan: pora roku "summer" i jej modyfikator
-// (+4°C) obowiązują od startu. Wcześniej pora była "summer", ale modyfikator
-// 0, więc pierwsze wyświetlone temperatury nie zgadzały się z paskiem statusu.
+// Nowa symulacja zaczyna od tury 0 = pierwszego dnia pory CONFIG.POCZATKOWA_PORA
+// (domyślnie lato), a pora i jej modyfikator wynikają z kalendarza.
 function nowaSymulacja(udzialy) {
     // udzialy (opcjonalne): { idTerenu: procent } z generatora, patrz generujMiasto().
     // Zwraca { ok: true } albo wynik sprawdzUdzialy() z ok: false — wtedy stan
@@ -548,7 +571,6 @@ function nowaSymulacja(udzialy) {
     stan.ponow = [];
     stan.zaznaczone = [];
     stan.aktywnePole = null;
-    stan.klimat.pora = "summer";
 
     // dzielnice istnieją tylko, jeśli wkleiłeś już instrukcję "Dzielnice"
     if (stan.dzielnice) {

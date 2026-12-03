@@ -206,8 +206,7 @@ function odtworzStan(dane) {
 
     const klimat = dane.klimat || {
         zachmurzenie: dane.currentWeather,
-        wiatr: dane.currentWind,
-        pora: dane.currentSeason
+        wiatr: dane.currentWind
     };
 
     const tura = Number.isInteger(dane.tura ?? dane.turn) && (dane.tura ?? dane.turn) >= 0
@@ -222,8 +221,7 @@ function odtworzStan(dane) {
     stan.tura = tura;
     stan.klimat = {
         zachmurzenie: klimat.zachmurzenie in ZACHMURZENIE ? klimat.zachmurzenie : "mediumClouds",
-        wiatr: klimat.wiatr in WIATR ? klimat.wiatr : "mediumWind",
-        pora: klimat.pora in PORY_ROKU ? klimat.pora : "summer"
+        wiatr: klimat.wiatr in WIATR ? klimat.wiatr : "mediumWind"
     };
     stan.historiaMiasta = poprawnaHistoria(dane.historiaMiasta);
     stan.cofnij = [];

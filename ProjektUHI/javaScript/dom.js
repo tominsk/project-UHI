@@ -13,7 +13,7 @@ const el = {};
 
 const WYMAGANE_ELEMENTY = [
     "generatorRows", "generatorSum", "generatorEqual", "generateCity", "generatorMessage",
-    "appTitle", "turnInfo", "seasonInfo", "weatherInfo", "windInfo",
+    "appTitle", "yearInfo", "turnInfo", "seasonInfo", "weatherInfo", "windInfo",
     "undoButton", "redoButton", "saveButton", "loadButton", "loadInput",
     "rollButton", "nextTurnButton", "langButton", "seasonButton",
     "terrainSelect", "changeTerrainButton",

@@ -17,6 +17,7 @@ const texts = {
         button: "English",
 
         // pasek górny
+        year: "Rok",
         turn: "Tura",
         season: "Pora roku",
         weather: "Pogoda",
@@ -30,7 +31,7 @@ const texts = {
         tools: "Narzędzia",
         rollDice: "Rzuć kostką",
         nextTurn: "Następna tura",
-        changeSeason: "Zmień porę roku",
+        changeSeason: "Następna pora roku",
         terrainType: "Typ terenu",
         changeTerrain: "Zmień teren",
         coverageTitle: "Pokrycie pola",
@@ -173,6 +174,12 @@ const texts = {
             winter: "❄️ Zima"
         },
 
+        phases: {
+            early: "początek",
+            mid: "środek",
+            late: "koniec"
+        },
+
         clouds: {
             lowClouds: "☀️ Małe zachmurzenie",
             mediumClouds: "⛅ Średnie zachmurzenie",
@@ -199,6 +206,7 @@ const texts = {
         title: "Urban Heat Island Simulator",
         button: "Polski",
 
+        year: "Year",
         turn: "Turn",
         season: "Season",
         weather: "Weather",
@@ -211,7 +219,7 @@ const texts = {
         tools: "Tools",
         rollDice: "Roll dice",
         nextTurn: "Next turn",
-        changeSeason: "Change season",
+        changeSeason: "Next season",
         terrainType: "Terrain type",
         changeTerrain: "Change terrain",
         coverageTitle: "Field coverage",
@@ -348,6 +356,12 @@ const texts = {
             summer: "☀️ Summer",
             autumn: "🍂 Autumn",
             winter: "❄️ Winter"
+        },
+
+        phases: {
+            early: "beginning",
+            mid: "middle",
+            late: "end"
         },
 
         clouds: {
