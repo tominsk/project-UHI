@@ -1,7 +1,7 @@
 // Test A1: losowanie z ziarnem. Uruchom: node --test tests/
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { wczytajModel } = require("./wczytajModel");
+const { wczytajModel } = require("../narzedzia/model");
 
 // "Odcisk" symulacji: tereny, pokrycie, wysokości, pogoda, temperatury.
 function odcisk(m) {

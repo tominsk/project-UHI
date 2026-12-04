@@ -1,0 +1,52 @@
+// =====================================================================
+// narzedzia/model.js — model symulatora w Node (bez interfejsu)
+//
+// Pliki w javaScript/ to zwykłe skrypty przeglądarki ze wspólnymi
+// zmiennymi globalnymi, więc wczytujemy je w tej samej kolejności co
+// index.html do jednego kontekstu vm. Kod modelu nie jest kopiowany ani
+// przepisywany — Node i przeglądarka liczą dokładnie tym samym kodem.
+//
+// Każde wywołanie wczytajModel() daje NOWY, niezależny model (osobny
+// `stan`), więc testy i kolejne symulacje serii sobie nie przeszkadzają.
+//
+// Używają go: tests/*.test.js i narzedzia/uruchom.js.
+// =====================================================================
+
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const KATALOG_MODELU = path.join(__dirname, "..", "javaScript");
+
+// Kolejność jak w index.html; bez plików interfejsu (dom, render, ui...).
+const PLIKI_MODELU = [
+    "config.js", "utils.js", "terrain.js", "translations.js",
+    "state.js", "simulation.js", "storage.js"
+];
+
+// Nazwy udostępniane na zewnątrz. const/let z globalnego zakresu skryptów
+// nie są własnościami kontekstu vm, więc trzeba je wymienić jawnie.
+const EKSPORT = [
+    "stan", "CONFIG", "STRUMIENIE", "typyTerenu", "terenyPoId", "ZACHMURZENIE", "WIATR",
+    "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
+    "cofnij", "ponow", "odswiez", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
+    "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",
+    "losowaZ", "poprawneZiarno"
+];
+
+function wczytajModel() {
+    const kontekst = vm.createContext({ console, Math });
+
+    for (const plik of PLIKI_MODELU) {
+        const kod = fs.readFileSync(path.join(KATALOG_MODELU, plik), "utf8");
+        vm.runInContext(kod, kontekst, { filename: plik });
+    }
+
+    const istniejace = EKSPORT.filter(
+        nazwa => vm.runInContext(`typeof ${nazwa} !== "undefined"`, kontekst)
+    );
+
+    return vm.runInContext(`({ ${istniejace.join(", ")} })`, kontekst);
+}
+
+module.exports = { wczytajModel, PLIKI_MODELU };

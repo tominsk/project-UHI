@@ -2,7 +2,7 @@
 // Uruchom: node --test "tests/*.test.js"
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { wczytajModel } = require("./wczytajModel");
+const { wczytajModel } = require("../narzedzia/model");
 
 // [...] tworzy tablicę w kontekście testu (model żyje w osobnym kontekście vm,
 // a deepEqual porównuje też prototypy tablic).

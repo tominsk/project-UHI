@@ -1,0 +1,14 @@
+{
+    "nazwa": "przyklad-B-park",
+    "opis": "Wariant B: jak A, ale środek miasta (6 x 6 pól) zamieniony na park. Te same ziarna, więc to samo miasto wyjściowe i ta sama pogoda.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": {
+        "udzialy": { "block": 50, "house": 20, "road": 20, "park": 5, "water": 5 }
+    },
+    "edycje": [
+        { "prostokat": { "wiersze": [7, 12], "kolumny": [7, 12] }, "teren": "park" }
+    ],
+    "pogoda": "losowa",
+    "tury": 30,
+    "wyniki": { "formatPl": false }
+}
