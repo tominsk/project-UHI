@@ -1,0 +1,53 @@
+// =====================================================================
+// state.js — jedyny obiekt stanu aplikacji (zastępuje globals.js)
+//
+// Wcześniej: ~25 luźnych zmiennych globalnych (turn, miasto, lang,
+// seasonModifier, windModifier, modyfikatorPogody, sredniaTemp,
+// liczbaParkowGlobal, ...). Modyfikatory i statystyki trzymane obok
+// kluczy pogody mogły się rozjechać — np. sezon "summer" z modyfikatorem 0
+// zaraz po starcie. Teraz stan to same klucze, a wartości pochodne
+// (modyfikatory, statystyki) liczy simulation.js.
+// =====================================================================
+
+const stan = {
+    lang: "pl",
+    tura: 0,
+
+    // Siatka pól. Pole:
+    // { teren, pokrycie, wysokosc, district, wCieniu,
+    //   temperatura, skladniki, historiaTemperatur }
+    // district = id dzielnicy z stan.dzielnice albo null (pole bez dzielnicy).
+    miasto: [],
+
+    // Dzielnice utworzone przez użytkownika: { id, typ, numer, nazwa, kolor }.
+    //   typ    — jeden z typyDzielnic (np. "residential"); kilka dzielnic może mieć ten sam typ
+    //   numer  — kolejny numer w obrębie typu (domyślna nazwa: "Mieszkaniowa 2")
+    //   nazwa  — nazwa własna wpisana przez użytkownika albo "" (wtedy nazwa domyślna)
+    //   kolor  — kolor w widoku "Dzielnice"
+    dzielnice: [],
+    nastepnyIdDzielnicy: 1,
+
+    // Zaznaczenie
+    zaznaczone: [],          // indeksy zaznaczonych pól (cel operacji edycji)
+    aktywnePole: null,       // ostatnio kliknięte pole (pokazywane w panelu "Pole")
+
+    // Klimat — same klucze; modyfikatory biorą się z tabel w config.js
+    klimat: {
+        zachmurzenie: "mediumClouds",
+        wiatr: "mediumWind"
+    },
+
+    historiaMiasta: [],      // [{ tura, temperatura }] — średnia miasta
+    cofnij: [],              // stos operacji do cofnięcia
+    ponow: [],               // stos operacji do ponowienia
+
+    statystyki: null,        // wynik obliczStatystyki()
+    statystykiDzielnic: null, // wynik obliczStatystykiDzielnic()
+
+    // Interfejs
+    widok: "terrain",        // "terrain" | "temperature" | "districts"
+    panel: "analysis",       // aktywna zakładka prawego panelu
+    panelLewy: "tools",      // aktywna karta lewego panelu: "tools" | "generator"
+    ostatniRzut: "-",
+    rozmiarKomorki: CONFIG.DOMYSLNY_ROZMIAR_KOMORKI
+};

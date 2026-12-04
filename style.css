@@ -1,0 +1,632 @@
+/* =====================================================================
+   style.css
+
+   Wcześniej: .top-bar, .map-panel, .temperature-legend i .simulation-status
+   były zdefiniowane po 2–3 razy (późniejsze wersje nadpisywały wcześniejsze),
+   kolory powtarzały się jako literały, klasy .cold/.cool/.mild/... z legendy
+   temperatur nie miały stylów (próbki były niewidoczne), canvasy o stałej
+   szerokości 280 px wystawały z panelu 250 px, a niezamknięty .app-layout
+   wrzucał skrypty do siatki. Teraz: zmienne kolorów, jedna definicja na regułę.
+   ===================================================================== */
+
+:root {
+    --bg: #0f172a;
+    --bg-bar: #111827;
+    --bg-panel: #1e293b;
+    --bg-card: #334155;
+    --border: #475569;
+    --border-soft: #334155;
+    --text: #ffffff;
+    --text-strong: #f8fafc;
+    --text-muted: #cbd5e1;
+    --accent: #4da6ff;
+    --danger: #fca5a5;
+    --success: #86efac;
+
+    --cell-size: 40px;
+    --n: 20;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+}
+
+
+/* ---------- układ ---------- */
+
+.app-layout {
+    display: grid;
+    grid-template-columns: 250px 1fr 280px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+        "header header header"
+        "left   main   right";
+    width: 100vw;
+    height: 100vh;
+}
+
+.top-bar   { grid-area: header; }
+.left-panel { grid-area: left; }
+.map-panel  { grid-area: main; }
+.right-panel { grid-area: right; }
+
+.top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    background: var(--bg-bar);
+}
+
+.left-panel,
+.right-panel {
+    padding: 15px;
+    overflow-y: auto;
+    background: var(--bg-panel);
+}
+
+.map-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+
+/* ---------- pasek górny ---------- */
+
+.app-title {
+    font-weight: 600;
+}
+
+.simulation-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.simulation-status div {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text-strong);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.top-actions {
+    display: flex;
+    gap: 8px;
+}
+
+
+/* ---------- przyciski i pola formularzy ---------- */
+
+button {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background: var(--border);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+button.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+select {
+    background: white;
+    color: black;
+    border: 1px solid #999;
+    border-radius: 6px;
+    padding: 8px;
+}
+
+.left-panel button,
+.left-panel select {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.left-panel button {
+    background: var(--bg-panel);
+}
+
+.left-panel button:hover:not(:disabled) {
+    background: var(--bg-card);
+}
+
+label[for="terrainSelect"] {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.left-panel summary {
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.view-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.view-controls button {
+    margin-bottom: 0;
+    padding: 8px 4px;
+    font-size: 13px;
+}
+
+.view-controls + details {
+    margin-top: 10px;
+}
+
+.coverage-row {
+    display: grid;
+    grid-template-columns: 1fr 70px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.coverage-row label {
+    text-align: left;
+}
+
+.coverage-row input {
+    width: 70px;
+    text-align: center;
+}
+
+#coverageSum.invalid {
+    color: var(--danger);
+}
+
+.message {
+    min-height: 1.2em;
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+.message.error { color: var(--danger); }
+.message.ok    { color: var(--success); }
+
+
+/* ---------- mapa ---------- */
+
+.map-toolbar {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#mapViewport {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 20px 20px 80px 70px;      /* lewy odstęp na pasek zoomu, dolny na legendę */
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(var(--n), var(--cell-size));
+    grid-auto-rows: var(--cell-size);
+    width: max-content;
+    margin: 0 auto;
+    padding: 10px;
+    background: var(--bg-bar);
+    border-radius: 10px;
+}
+
+.cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: max(9px, calc(var(--cell-size) * 0.35));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    /* ciemna obwódka: biały tekst bywa na jasnozielonym / beżowym tle */
+    text-shadow: 0 0 2px #000, 0 0 4px rgba(0, 0, 0, 0.9), 0 1px 1px #000;
+    user-select: none;
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+.cell:hover {
+    transform: scale(1.05);
+    z-index: 10;
+}
+
+.cell.influenced {
+    box-shadow: 0 0 20px rgb(0, 0, 0), 0 0 40px rgb(0, 0, 0);
+    z-index: 3;
+}
+
+.cell.selected {
+    border: 4px solid #ff0000;
+    box-shadow:
+        0 0 30px #ff0000,
+        0 0 45px #ff5500,
+        0 0 60px #ffaa00;
+    z-index: 5;
+}
+
+/* Półprzezroczysta nakładka zamiast inline box-shadow — dzięki temu
+   cień nie wyłącza już poświaty zaznaczenia (.selected) i podświetlenia sąsiadów. */
+.cell.shaded::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.15);
+    pointer-events: none;
+}
+
+.temperature-legend {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    z-index: 100;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.legend-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+}
+
+.toast {
+    position: absolute;
+    left: 70px;
+    bottom: 20px;
+    z-index: 100;
+    max-width: 50%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    font-size: 13px;
+}
+
+.toast.error {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+
+/* ---------- prawy panel ---------- */
+
+.panel-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.panel-tabs button {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 160px;
+    margin-top: 10px;
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+}
+
+.history-list {
+    max-height: 120px;
+    overflow-y: auto;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.expert-list {
+    margin: 0;
+}
+
+.expert-list dt {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.expert-list dd {
+    margin: 2px 0 0;
+    font-weight: 500;
+}
+
+/* =====================================================================
+   DZIELNICE — dopisane na końcu pliku
+   ===================================================================== */
+
+:root {
+    /* struktura powierzchni w statystykach dzielnic */
+    --surface-green: #16a34a;
+    --surface-water: #0ea5e9;
+    --surface-sealed: #64748b;
+
+    /* różnica do średniej miasta */
+    --warmer: #fdba74;
+    --cooler: #7dd3fc;
+}
+
+/* pole z nazwą dzielnicy (wygląd jak lista wyboru) */
+.left-panel input[type="text"] {
+    width: 100%;
+    margin-bottom: 10px;
+    background: white;
+    color: black;
+    border: 1px solid #999;
+    border-radius: 6px;
+    padding: 8px;
+}
+
+.left-panel button.danger:hover:not(:disabled) {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.left-panel h3 {
+    margin: 0 0 10px;
+}
+
+label[for="districtTypeSelect"] {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.left-panel hr.soft {
+    border: 0;
+    border-top: 1px dashed var(--border-soft);
+    margin: 4px 0 14px;
+}
+
+/* trzeci przycisk widoku (Dzielnice) zajmuje całą szerokość drugiego rzędu */
+.view-controls button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+/* legenda widoku "Dzielnice": długa lista przewija się, a nie wychodzi poza mapę */
+#districtsLegend {
+    max-width: 260px;
+    max-height: 50%;
+    overflow-y: auto;
+}
+
+.legend-swatch {
+    flex: none;
+    display: inline-block;
+}
+
+.toast {
+    overflow-wrap: anywhere;
+}
+
+/* statystyki dzielnic (prawy panel) */
+
+.districts-summary {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.district-card {
+    margin-bottom: 12px;
+    padding: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.district-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 15px;
+    overflow-wrap: anywhere;     /* długa nazwa nie rozpycha panelu */
+}
+
+.district-fields,
+.district-empty {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.district-stats {
+    margin: 0 0 10px;
+}
+
+.district-stats dt {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.district-stats dd {
+    margin: 1px 0 0;
+    font-weight: 500;
+}
+
+.district-stats dd.warmer { color: var(--warmer); }
+.district-stats dd.cooler { color: var(--cooler); }
+
+.surface-bar {
+    display: flex;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--bg-bar);
+}
+
+.surface-bar span {
+    display: block;
+    height: 100%;
+}
+
+.surface-legend {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.surface-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.surface-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.surface-zielen       { background: var(--surface-green); }
+.surface-woda         { background: var(--surface-water); }
+.surface-uszczelniona { background: var(--surface-sealed); }
+
+/* zakładki lewego panelu: Narzędzia / Generator */
+.left-panel .left-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.left-panel .left-tabs button {
+    flex: 1;
+    width: auto;
+    margin-bottom: 0;
+    padding: 6px 10px;
+    font-size: 14px;
+}
+
+/* generator: wiersz = etykieta typu, procent, liczba pól */
+.generator-row {
+    display: grid;
+    /* minmax(0, 1fr): długa nazwa typu zawija się w swojej kolumnie i nie
+       przesuwa pola liczbowego — kolumny są wyrównane we wszystkich wierszach */
+    grid-template-columns: minmax(0, 1fr) 58px 46px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.generator-row label {
+    font-size: 13px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.generator-row input {
+    width: 58px;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.generator-row .count {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: right;
+    white-space: nowrap;
+}
+
+#generatorSum {
+    margin: 10px 0 14px;
+}
+
+#generatorSum.invalid {
+    color: var(--danger);
+}
+
+.left-panel .hint {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
