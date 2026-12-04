@@ -79,6 +79,8 @@ gantt
 - [ ] Eksport wyników do GeoJSON i mapy w QGIS
 - [ ] Porównanie z mapą LCZ (WUDAPT)
 - [ ] Dane pogodowe z pliku: IMGW (stacja synoptyczna) lub reanaliza ERA5, krok godzinowy
+- [ ] Generator: wybór miasta / stacji meteorologicznej — wpisanie lub import 12 norm miesięcznych i automatyczne dopasowanie krzywej tła (dziś na stałe Warszawa-Okęcie), żeby symulator działał dla każdego miasta z danymi temperatury
+- [ ] Trwała pogoda (układy wyżowe, fale upałów) zamiast losowania niezależnego z dnia na dzień
 
 **Gotowe, gdy:** prawdziwy fragment miasta można zaimportować z QGIS, zasymulować dla rzeczywistej pogody i otworzyć wynik w QGIS.
 

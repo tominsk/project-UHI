@@ -79,6 +79,8 @@ gantt
 - [ ] GeoJSON export of results and maps in QGIS
 - [ ] Comparison with the WUDAPT LCZ map
 - [ ] Weather input from files: IMGW synoptic station or ERA5 reanalysis, hourly
+- [ ] Generator: choose a city / weather station — enter or import 12 monthly normals and fit the background curve automatically (currently fixed to Warsaw-Okęcie), so the simulator works for any city with temperature data
+- [ ] Persistent weather (high-pressure systems, heat waves) instead of independent day-to-day draws
 
 **Done when:** a real city area can be imported from QGIS, simulated with real weather, and the result opened in QGIS.
 
