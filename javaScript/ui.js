@@ -118,6 +118,16 @@ function podlaczZdarzenia() {
         renderujWszystko();
     });
 
+    // Pytamy tylko, gdy jest co stracić (historia po turze 0).
+    el.resetTimeButton.addEventListener("click", () => {
+        if (stan.tura > 0 && !window.confirm(t("confirmResetTime"))) {
+            return;
+        }
+
+        resetujDoTuryZero();
+        renderujWszystko();
+    });
+
     el.langButton.addEventListener("click", () => {
         stan.lang = stan.lang === "pl" ? "en" : "pl";
         odswiezJezyk();
