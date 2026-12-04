@@ -277,15 +277,16 @@ function podlaczZdarzenia() {
         czyscPodswietlenie();
     });
 
-    el.applyClimate.addEventListener(
-    "click",
-    () => { stan.klimat.zachmurzenie = el.weatherSelect.value;
-                stan.klimat.wiatr = el.windSelect.value;
-
-        przelicz();
+    // Ręczna pogoda zostaje zablokowana na kolejne tury (simulation.js).
+    el.applyClimate.addEventListener("click", () => {
+        ustawKlimat(el.weatherSelect.value, el.windSelect.value);
         renderujWszystko();
-    }
-);
+    });
+
+    el.randomClimate.addEventListener("click", () => {
+        odblokujKlimat();
+        renderujWszystko();
+    });
 }
 
 function generujNoweMiasto() {

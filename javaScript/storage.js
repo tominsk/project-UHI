@@ -18,8 +18,9 @@
 //   2        — "dzielnice": [{ id, typ, numer, nazwa, kolor }],
 //              pole.district to id dzielnicy albo null.
 //   3        — jak 2 + "losowanie": { ziarno, licznikEdycji }, czyli stan
-//              generatora losowego. Starsze pliki dostają przy wczytaniu
-//              nowe ziarno (od tej chwili symulacja znów jest powtarzalna).
+//              generatora losowego, aktualna temperatura każdego pola
+//              i klimat.reczny (zablokowana ręczna pogoda). Starsze pliki
+//              dostają nowe ziarno, a temperatury z rozruchu.
 // =====================================================================
 
 const WZORZEC_KOLORU = /^#[0-9a-f]{6}$/i;
@@ -38,6 +39,7 @@ function serializujStan() {
             pokrycie: { ...pole.pokrycie },
             wysokosc: pole.wysokosc,
             district: pole.district,
+            temperatura: pole.temperatura,
             historiaTemperatur: pole.historiaTemperatur.map(wpis => ({ ...wpis }))
         }))
     };
@@ -222,7 +224,7 @@ function odtworzStan(dane) {
                 : zeStrumieniem(strumienWczytania, () => losujWysokosc(teren)),
             district: dzielnicaPola,
             wCieniu: false,
-            temperatura: CONFIG.TEMPERATURA_BAZOWA,
+            temperatura: Number.isFinite(surowe.temperatura) ? surowe.temperatura : null,
             skladniki: null,
             historiaTemperatur: poprawnaHistoria(surowe.historiaTemperatur)
         });
@@ -246,7 +248,8 @@ function odtworzStan(dane) {
     stan.losowanie = losowanie;
     stan.klimat = {
         zachmurzenie: klimat.zachmurzenie in ZACHMURZENIE ? klimat.zachmurzenie : "mediumClouds",
-        wiatr: klimat.wiatr in WIATR ? klimat.wiatr : "mediumWind"
+        wiatr: klimat.wiatr in WIATR ? klimat.wiatr : "mediumWind",
+        reczny: klimat.reczny === true
     };
     stan.historiaMiasta = poprawnaHistoria(dane.historiaMiasta);
     stan.cofnij = [];
@@ -254,7 +257,18 @@ function odtworzStan(dane) {
     stan.zaznaczone = [];
     stan.aktywnePole = null;
 
-    przelicz();
+    // Temperatury z pliku (wersja 3) — symulacja toczy się dalej dokładnie
+    // tak, jak przed zapisem. Bez nich (starsze pliki albo brak choć jednej
+    // wartości) liczymy rozruch od stanu ustalonego.
+    if (stan.miasto.every(pole => pole.temperatura !== null)) {
+        odswiez();
+    } else {
+        for (const pole of stan.miasto) {
+            pole.temperatura = CONFIG.TEMPERATURA_BAZOWA;
+        }
+
+        rozruch();
+    }
 
     return { ok: true, naprawione };
 }

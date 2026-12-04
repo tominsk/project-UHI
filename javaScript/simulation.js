@@ -2,10 +2,18 @@
 // simulation.js — model symulacji. Bez DOM: da się go uruchomić w Node
 // i testować (tests/model.test.js).
 //
-// Jeden punkt wejścia do obliczeń: przelicz().
-// Każda zmiana stanu (edycja, cofnij, tura, zmiana pory roku, wczytanie)
-// kończy się wywołaniem przelicz(), które zawsze robi to samo w tej samej
-// kolejności: cień -> temperatury -> statystyki -> historia.
+// Trzy punkty wejścia do obliczeń (wcześniej jeden: przelicz()):
+//
+//   odswiez()   — edycja, Cofnij/Ponów, ręczna pogoda: liczy cień,
+//                 temperatury DOCELOWE pól i statystyki, ale NIE zmienia
+//                 temperatur. Wynik nie zależy od liczby kliknięć.
+//   krokCzasu() — upływ czasu (tura, zmiana pory roku): temperatury
+//                 zbliżają się do docelowych zgodnie z bezwładnością,
+//                 wpis do historii.
+//   rozruch()   — nowa symulacja / wczytanie bez temperatur: kroki bez
+//                 upływu czasu, aż temperatury przestaną się zmieniać
+//                 (stan ustalony), więc wynik nie zależy od arbitralnego
+//                 stanu początkowego.
 // =====================================================================
 
 
@@ -27,6 +35,12 @@ function modyfikatoryKlimatu() {
 // więc dwa scenariusze z tym samym ziarnem mają identyczną pogodę,
 // nawet jeśli różnią się zabudową albo liczbą edycji.
 function losujKlimat() {
+    // Pogoda ustawiona ręcznie obowiązuje, dopóki użytkownik nie przywróci
+    // losowej (odblokujKlimat).
+    if (stan.klimat.reczny) {
+        return;
+    }
+
     const strumien = {
         ziarno: stan.losowanie.ziarno,
         strumien: STRUMIENIE.POGODA,
@@ -75,7 +89,7 @@ function zmienPoreRoku() {
 
     stan.tura += CONFIG.DNI_W_PORZE - dzienPory + 1;
     losujKlimat();
-    przelicz();
+    krokCzasu();
 }
 
 
@@ -140,8 +154,10 @@ function policzZacienienie() {
 // Temperatura
 // ---------------------------------------------------------------------
 
-// Rozbicie temperatury pola na składniki. Te same liczby służą do obliczeń
-// i do tooltipa — dzięki temu rozpiska zawsze sumuje się do wyniku.
+// Rozbicie temperatury DOCELOWEJ (równowagowej) pola na składniki. Te same
+// liczby służą do obliczeń i do tooltipa, więc rozpiska zawsze sumuje się
+// do temperatury docelowej. Aktualna temperatura pola dochodzi do docelowej
+// stopniowo, w krokach czasu (zblizDoDocelowych).
 function policzSkladniki(index, klimat = modyfikatoryKlimatu()) {
     const pole = stan.miasto[index];
 
@@ -155,38 +171,46 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu()) {
         cien: pole.wCieniu ? CONFIG.KARA_CIENIA : 0
     };
 
-    // Zaokrąglenie do 0.01°C usuwa szum zmiennoprzecinkowy
-    // (np. 27.200000000000003), który psuł wyświetlanie i porównanie z progiem.
-    const nowaTemperatura =
-    skladniki.baza + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
-    skladniki.pora + skladniki.sasiedzi + skladniki.cien;
-    
-    const pojemnosc =
-    pole.teren.pojemnoscCieplna;
+    // Model liczy z pełną precyzją; zaokrągla dopiero wyświetlanie (fmt)
+    // i historia. Wcześniej zaokrąglanie do 0.01°C w każdym kroku zatrzymywało
+    // temperaturę ok. 0.01°C przed celem i kumulowało błąd w długich seriach.
+    skladniki.docelowa =
+        skladniki.baza + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
+        skladniki.pora + skladniki.sasiedzi + skladniki.cien;
 
-    const bezwladnosc =
-    pojemnosc / (pojemnosc + 2);
+    // Bezwładność: jaka część różnicy temperatur zostaje po jednym kroku.
+    // UWAGA: współczynnik umowny i bez jednostek — w v0.1 (B4) zastąpi go
+    // stała czasowa wyliczona z pojemności cieplnej.
+    const pojemnosc = pole.teren.pojemnoscCieplna;
 
-    skladniki.suma =
-    zaokraglij(
-        nowaTemperatura * (1 - bezwladnosc)
-        +
-        pole.temperatura * bezwladnosc,
-        2
-    );
-    skladniki.bezwladnosc =
-    zaokraglij(bezwladnosc, 2);
+    skladniki.wspolczynnikBezwladnosci = pojemnosc / (pojemnosc + 2);
+    skladniki.bezwladnosc = zaokraglij(skladniki.wspolczynnikBezwladnosci, 2);
 
     return skladniki;
 }
 
-function przeliczTemperatury() {
+function policzDocelowe() {
     const klimat = modyfikatoryKlimatu();
 
     stan.miasto.forEach((pole, index) => {
         pole.skladniki = policzSkladniki(index, klimat);
-        pole.temperatura = pole.skladniki.suma;
     });
+}
+
+// Jeden krok bezwładności dla wszystkich pól jednocześnie.
+// Zwraca największą zmianę temperatury (°C) — do sprawdzania zbieżności.
+function zblizDoDocelowych() {
+    let maksZmiana = 0;
+
+    for (const pole of stan.miasto) {
+        const b = pole.skladniki.wspolczynnikBezwladnosci;
+        const nowa = pole.skladniki.docelowa * (1 - b) + pole.temperatura * b;
+
+        maksZmiana = Math.max(maksZmiana, Math.abs(nowa - pole.temperatura));
+        pole.temperatura = nowa;
+    }
+
+    return maksZmiana;
 }
 
 
@@ -388,9 +412,8 @@ function obliczStatystykiDzielnic(statystykiMiasta = stan.statystyki) {
     };
 }
 
-// Tworzenie i usuwanie dzielnicy nie zmienia temperatur, więc nie wołamy
-// przelicz() (przy bezwładności cieplnej każde przelicz() przesuwa temperatury
-// o krok) — odświeżamy tylko statystyki dzielnic.
+// Tworzenie i usuwanie dzielnicy nie zmienia temperatur ani temperatur
+// docelowych — odświeżamy tylko statystyki dzielnic.
 function odswiezStatystykiDzielnic() {
     stan.statystykiDzielnic = obliczStatystykiDzielnic();
 }
@@ -400,8 +423,8 @@ function odswiezStatystykiDzielnic() {
 // Historia temperatur
 // ---------------------------------------------------------------------
 
-// Jeden wpis na turę. Ponowne przeliczenie w tej samej turze (edycja,
-// zmiana pory roku, cofnij) AKTUALIZUJE ostatni wpis zamiast dodawać nowy.
+// Jeden wpis na turę. Historię zapisują tylko krokCzasu() i rozruch();
+// ponowny zapis w tej samej turze AKTUALIZUJE ostatni wpis zamiast dodawać nowy.
 // Wcześniej aktualizujStatystyki() dokładało punkt do historii miasta przy
 // każdym kliknięciu pola, więc wykres zapełniał się duplikatami tej samej tury.
 function dodajDoHistorii(historia, tura, temperatura, maks) {
@@ -421,7 +444,7 @@ function dodajDoHistorii(historia, tura, temperatura, maks) {
 function zapiszHistorie() {
     for (const pole of stan.miasto) {
         dodajDoHistorii(
-            pole.historiaTemperatur, stan.tura, pole.temperatura, CONFIG.MAKS_HISTORIA_POLA
+            pole.historiaTemperatur, stan.tura, zaokraglij(pole.temperatura, 2), CONFIG.MAKS_HISTORIA_POLA
         );
     }
 
@@ -432,16 +455,55 @@ function zapiszHistorie() {
 
 
 // ---------------------------------------------------------------------
-// Jedyny punkt wejścia obliczeń
+// Punkty wejścia obliczeń: odswiez(), krokCzasu(), rozruch()
 // ---------------------------------------------------------------------
 
-function przelicz() {
-    policzZacienienie();            // cień PRZED temperaturami (wcześniej było odwrotnie
-                                    // i kara za cień opóźniała się o jedno odświeżenie)
-    przeliczTemperatury();
-    stan.statystyki = obliczStatystyki();   // wcześniej "Następna tura" nie odświeżała statystyk
+function policzStatystykiStanu() {
+    stan.statystyki = obliczStatystyki();
     stan.statystykiDzielnic = obliczStatystykiDzielnic(stan.statystyki);
+}
+
+// Bez upływu czasu: temperatury zostają, zmieniają się tylko docelowe.
+function odswiez() {
+    policzZacienienie();            // cień PRZED temperaturami docelowymi
+    policzDocelowe();
+    policzStatystykiStanu();
+}
+
+// Upływ jednego kroku czasu (jedna tura = jeden dzień).
+function krokCzasu() {
+    policzZacienienie();
+    policzDocelowe();
+    zblizDoDocelowych();
+    policzStatystykiStanu();
     zapiszHistorie();
+}
+
+// Rozruch (spin-up): powtarza krok bezwładności BEZ upływu czasu, aż
+// największa zmiana temperatury spadnie poniżej tolerancji. Temperatury
+// docelowe są liczone w każdej iteracji — dziś od temperatur nie zależą,
+// ale po dodaniu dyfuzji (B4) będą zależeć od temperatur sąsiadów.
+// Do historii trafia tylko stan końcowy. Zwraca liczbę iteracji.
+function rozruch() {
+    let iteracje = 0;
+
+    policzZacienienie();
+
+    while (iteracje < CONFIG.MAKS_ITERACJI_ROZRUCHU) {
+        iteracje++;
+        policzDocelowe();
+
+        if (zblizDoDocelowych() < CONFIG.TOLERANCJA_ROZRUCHU) {
+            break;
+        }
+    }
+
+    policzDocelowe();
+    policzStatystykiStanu();
+    zapiszHistorie();
+
+    stan.iteracjeRozruchu = iteracje;
+    return iteracje;
 }
 
 
@@ -587,6 +649,7 @@ function nowaSymulacja(udzialy, ziarno) {
     }
 
     stan.losowanie = { ziarno, licznikEdycji: 0 };
+    stan.klimat.reczny = false;
     stan.tura = 0;
     stan.historiaMiasta = [];
     stan.cofnij = [];
@@ -605,7 +668,7 @@ function nowaSymulacja(udzialy, ziarno) {
         () => generujMiasto(udzialy)
     );
     losujKlimat();
-    przelicz();
+    rozruch();
 
     return { ok: true, ziarno };
 }
@@ -613,7 +676,7 @@ function nowaSymulacja(udzialy, ziarno) {
 function nastepnaTura() {
     stan.tura++;
     losujKlimat();
-    przelicz();
+    krokCzasu();
 }
 
 
@@ -701,7 +764,7 @@ function wykonajEdycje(indeksy, zmien) {
     }
 
     stan.ponow = [];
-    przelicz();
+    odswiez();
 }
 
 function zmienTeren(indeksy, idTerenu) {
@@ -872,7 +935,7 @@ function cofnij() {
     }
 
     stan.ponow.push(operacja);
-    przelicz();
+    odswiez();
 
     return true;
 }
@@ -889,22 +952,36 @@ function ponow() {
     }
 
     stan.cofnij.push(operacja);
-    przelicz();
+    odswiez();
 
     return true;
 }
 
-//ręczne ustawianie klimatu
-function ustawKlimat(
-    zachmurzenie,
-    wiatr
-) {
+// ---------------------------------------------------------------------
+// Ręczna pogoda
+//
+// Ręcznie ustawiona pogoda jest zablokowana: obowiązuje w kolejnych turach,
+// dopóki nie przywrócisz losowej. Przydaje się do analiz w stałych
+// warunkach (np. bezchmurnie i bez wiatru przez cały okres). Zmiana pogody
+// nie przesuwa temperatur — zmienia temperatury docelowe, a temperatury
+// dochodzą do nich w kolejnych turach.
+// ---------------------------------------------------------------------
 
-    stan.klimat.zachmurzenie =
-        zachmurzenie;
+// Zwraca false dla nieznanego klucza zachmurzenia lub wiatru.
+function ustawKlimat(zachmurzenie, wiatr) {
+    if (!(zachmurzenie in ZACHMURZENIE) || !(wiatr in WIATR)) {
+        return false;
+    }
 
-    stan.klimat.wiatr =
-        wiatr;
+    stan.klimat = { zachmurzenie, wiatr, reczny: true };
+    odswiez();
 
-    przelicz();
+    return true;
+}
+
+// Przywraca losową pogodę: od razu pogoda bieżącego dnia z ziarna.
+function odblokujKlimat() {
+    stan.klimat.reczny = false;
+    losujKlimat();
+    odswiez();
 }

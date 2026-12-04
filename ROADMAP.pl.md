@@ -53,8 +53,8 @@ gantt
 
 ## v0.1 — Fundamenty naukowe (XII 2026 – II 2027)
 
-- [ ] Rozdzielić „przelicz widok” od „krok czasowy” (bezwładność tylko przy upływie czasu)
-- [ ] Generator losowy z ziarnem (seed)
+- [x] Rozdzielić „przelicz widok” od „krok czasowy” (bezwładność tylko przy upływie czasu) + rozruch
+- [x] Generator losowy z ziarnem (seed)
 - [ ] Uruchamianie modelu w Node bez interfejsu + seria symulacji z pliku konfiguracyjnego
 - [ ] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki)
 - [ ] Zmienna wynikowa: temperatura powierzchni (LST); temperatura powietrza jako opcja późniejsza

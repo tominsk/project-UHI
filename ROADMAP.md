@@ -53,8 +53,8 @@ gantt
 
 ## v0.1 — Scientific foundations (Dec 2026 – Feb 2027)
 
-- [ ] Separate "refresh view" from "time step" (inertia only when time passes)
-- [ ] Seeded random generator
+- [x] Separate "refresh view" from "time step" (inertia only when time passes) + spin-up
+- [x] Seeded random generator
 - [ ] Headless Node runner + batch runs from a config file
 - [ ] Model tests (reproducibility, energy conservation in diffusion, grid edges)
 - [ ] Output variable: land surface temperature (LST); air temperature as a later option
