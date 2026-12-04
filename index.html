@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Symulator Miejskiej Wyspy Ciepła</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!--
+    Napisy z atrybutem data-i18n (wartość = klucz tłumaczenia) są podstawiane
+    z translations.js; data-i18n-title ustawia podpowiedź (title).
+    Listy (typy terenu, pokrycie, dzielnice, legenda) generuje JavaScript
+    z danych w terrain.js / config.js — nie ma ich tutaj na sztywno.
+-->
+
+<div class="app-layout">
+
+    <!-- ===================================== -->
+    <!-- GÓRNY PASEK -->
+    <!-- ===================================== -->
+
+    <header class="top-bar">
+
+        <div class="app-title" id="appTitle"></div>
+
+        
+
+        <div class="simulation-status">
+            <div id="yearInfo"></div>
+            <div id="turnInfo"></div>
+            <div id="seasonInfo"></div>
+            <div id="weatherInfo"></div>
+            <div id="windInfo"></div>
+        </div>
+
+        <div class="top-actions">
+            <button id="undoButton" data-i18n="undo"></button>
+            <button id="redoButton" data-i18n="redo"></button>
+            <button id="saveButton" data-i18n="save"></button>
+            <button id="loadButton" data-i18n="load"></button>
+        </div>
+
+    </header>
+
+    <!-- ===================================== -->
+    <!-- LEWY PANEL -->
+    <!-- ===================================== -->
+
+    <aside class="left-panel">
+
+        <div class="left-tabs">
+            <button id="toolsTab" data-left-panel="tools" data-i18n="tools"></button>
+            <button id="generatorTab" data-left-panel="generator" data-i18n="generator"></button>
+        </div>
+
+        <!-- NARZĘDZIA -->
+
+        <div id="toolsPanel" data-left-panel="tools">
+
+        <button id="rollButton" data-i18n="rollDice"></button>
+        <button id="nextTurnButton" data-i18n="nextTurn"></button>
+        <button id="langButton"></button>
+        <button id="seasonButton" data-i18n="changeSeason"></button>
+
+        <hr>
+
+        <label for="terrainSelect" data-i18n="terrainType"></label>
+        <select id="terrainSelect"></select>
+
+        <button id="changeTerrainButton" data-i18n="changeTerrain"></button>
+
+        <details>
+            <summary data-i18n="coverageTitle"></summary>
+
+            <div id="coverageRows"></div>
+
+            <p id="coverageSum"></p>
+
+            <button id="applyCoverage" data-i18n="applyCoverage"></button>
+
+            <p id="coverageMessage" class="message" role="status"></p>
+        </details>
+
+        <hr>
+
+        <p id="selectedInfo"></p>
+        <p id="result"></p>
+
+        <hr>
+
+        <div class="view-controls">
+            <button id="terrainViewButton" data-i18n="viewTerrain"></button>
+            <button id="temperatureViewButton" data-i18n="viewTemperature"></button>
+            <button id="districtsViewButton" data-i18n="viewDistricts"></button>
+        </div>
+
+        <details>
+            <summary data-i18n="legend"></summary>
+            <div id="legendPanel"></div>
+        </details>
+
+        <hr>
+
+        <h3 data-i18n="districtsTitle"></h3>
+
+        <label for="districtTypeSelect" data-i18n="districtType"></label>
+        <select id="districtTypeSelect"></select>
+
+        <input type="text" id="districtName" autocomplete="off">
+
+        <button id="createDistrict" data-i18n="createDistrict"></button>
+
+        <hr class="soft">
+
+        <select id="districtSelect"></select>
+
+        <button id="assignDistrict" data-i18n="assignDistrict"></button>
+        <button id="deleteDistrict" class="danger" data-i18n="deleteDistrict"></button>
+
+        <select id="weatherSelect">
+</select>
+
+        <select id="windSelect">
+        </select>
+
+        <button id="applyClimate">
+        Zastosuj klimat
+        </button>
+
+        </div>
+
+        <!-- GENERATOR: nowe miasto z zadanym udziałem (%) każdego typu terenu -->
+
+        <div id="generatorPanel" data-left-panel="generator" hidden>
+
+            <h3 data-i18n="generatorTitle"></h3>
+
+            <p class="hint" data-i18n="generatorIntro"></p>
+
+            <div id="generatorRows"></div>
+
+            <p id="generatorSum"></p>
+
+            <button id="generatorEqual" data-i18n="generatorEqual" data-i18n-title="generatorEqualTitle"></button>
+            <button id="generateCity" data-i18n="generateCity"></button>
+
+            <p id="generatorMessage" class="message" role="status"></p>
+
+        </div>
+
+    </aside>
+
+    <!-- ===================================== -->
+    <!-- ŚRODEK: MAPA -->
+    <!-- ===================================== -->
+
+    <main class="map-panel">
+
+        <div class="map-toolbar">
+            <button id="zoomIn" data-i18n-title="zoomIn" aria-label="+">+</button>
+            <button id="zoomOut" data-i18n-title="zoomOut" aria-label="-">-</button>
+            <button id="resetView" data-i18n="resetView" data-i18n-title="resetViewTitle"></button>
+        </div>
+
+        <div id="mapViewport">
+            <div id="board"></div>
+        </div>
+
+        <div id="temperatureLegend" class="temperature-legend" hidden></div>
+        <div id="districtsLegend" class="temperature-legend" hidden></div>
+
+        <div id="toast" class="toast" role="status" hidden></div>
+
+    </main>
+
+    <!-- ===================================== -->
+    <!-- PRAWY PANEL -->
+    <!-- ===================================== -->
+
+    <aside class="right-panel">
+
+        <div class="panel-tabs">
+            <button id="analysisTab" data-panel="analysis" data-i18n="tabAnalysis"></button>
+            <button id="fieldTab" data-panel="field" data-i18n="tabField"></button>
+            <button id="chartsTab" data-panel="charts" data-i18n="tabCharts"></button>
+            <button id="expertTab" data-panel="expert" data-i18n="tabExpert"></button>
+            <button id="districtsTab" data-panel="districts" data-i18n="tabDistricts"></button>
+        </div>
+
+        <!-- ANALIZA -->
+
+        <div id="analysisPanel" data-panel="analysis">
+
+            <h2 data-i18n="analysisTitle"></h2>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div id="avgTemp" class="stat-value">-</div>
+                    <div class="stat-label" data-i18n="statAverage"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div id="minTemp" class="stat-value">-</div>
+                    <div class="stat-label" data-i18n="statMin"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div id="maxTemp" class="stat-value">-</div>
+                    <div class="stat-label" data-i18n="statMax"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div id="uhiStats" class="stat-value">-</div>
+                    <div class="stat-label" data-i18n="statOverheated"></div>
+                </div>
+
+            </div>
+
+            <section class="terrain-section">
+                <h3 data-i18n="terrainStructure"></h3>
+                <div id="terrainStats"></div>
+            </section>
+
+            <section class="terrain-section">
+                <h3 data-i18n="buildingHeightTitle"></h3>
+                <p id="buildingHeightInfo"></p>
+            </section>
+
+        </div>
+
+        <!-- POLE -->
+
+        <div id="fieldPanel" data-panel="field" hidden>
+
+            <h2 data-i18n="fieldTitle"></h2>
+
+            <div id="fieldDetails"></div>
+
+            <h3 data-i18n="temperatureHistory"></h3>
+
+            <div id="temperatureHistory" class="history-list"></div>
+
+            <canvas id="temperatureChart"></canvas>
+
+        </div>
+
+        <!-- WYKRESY -->
+
+        <div id="chartsPanel" data-panel="charts" hidden>
+
+            <h2 data-i18n="chartsTitle"></h2>
+
+            <h3 data-i18n="cityTempChart"></h3>
+
+            <canvas id="cityTemperatureChart"></canvas>
+
+        </div>
+
+        <!-- EKSPERCKI -->
+
+        <div id="expertPanel" data-panel="expert" hidden>
+
+            <h2 data-i18n="expertTitle"></h2>
+
+            <dl id="expertContent" class="expert-list"></dl>
+
+        </div>
+        <!-- DZIELNICE (statystyki) -->
+
+        <div id="districtsPanel" data-panel="districts" hidden>
+
+            <h2 data-i18n="districtsStatsTitle"></h2>
+
+            <p id="districtsSummary" class="districts-summary"></p>
+
+            <div id="districtsStats"></div>
+
+        </div>
+
+        
+
+    </aside>
+
+</div>
+
+<input type="file" id="loadInput" accept=".json,application/json" hidden>
+
+<script src="javaScript/config.js"></script>
+<script src="javaScript/utils.js"></script>
+<script src="javaScript/terrain.js"></script>
+<script src="javaScript/translations.js"></script>
+<script src="javaScript/state.js"></script>
+<script src="javaScript/simulation.js"></script>
+<script src="javaScript/storage.js"></script>
+<script src="javaScript/dom.js"></script>
+<script src="javaScript/charts.js"></script>
+<script src="javaScript/render.js"></script>
+<script src="javaScript/ui.js"></script>
+<script src="javaScript/main.js"></script>
+<script src="javaScript/raport.js"></script>
+
+</body>
+</html>

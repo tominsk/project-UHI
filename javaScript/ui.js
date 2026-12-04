@@ -1,0 +1,386 @@
+// =====================================================================
+// ui.js — obsługa zdarzeń: przyciski, mapa, zakładki, zapis/odczyt
+//
+// Każda akcja ma ten sam kształt: zmień stan (simulation.js / storage.js),
+// potem odśwież widok (render.js). Wcześniej logika modelu, odświeżanie
+// i obsługa przycisków były przemieszane w simulation.js, ui.js i main.js.
+// =====================================================================
+
+// Dzielnica wybrana na liście w lewym panelu (null = "bez dzielnicy").
+function wybranaDzielnica() {
+    return el.districtSelect.value === "" ? null : dzielnicaPoId(Number(el.districtSelect.value));
+}
+
+function utworzDzielniceZFormularza() {
+    const dzielnica = utworzDzielnice(el.districtTypeSelect.value, el.districtName.value);
+
+    if (!dzielnica) {
+        return;
+    }
+
+    el.districtName.value = "";
+    renderujWszystko();
+    el.districtSelect.value = String(dzielnica.id);     // nowa dzielnica od razu wybrana do przypisania
+
+    pokazKomunikat(t("districtCreated", { nazwa: etykietaDzielnicy(dzielnica) }));
+}
+
+function przypiszZaznaczoneDoDzielnicy() {
+    const liczbaPol = stan.zaznaczone.length;
+
+    if (!liczbaPol) {
+        pokazKomunikat(t("noSelection"));
+        return;
+    }
+
+    const dzielnica = wybranaDzielnica();
+
+    if (!przypiszDzielnice([...stan.zaznaczone], dzielnica ? dzielnica.id : null)) {
+        return;
+    }
+
+    wyczyscZaznaczenie();
+    renderujWszystko();
+
+    pokazKomunikat(
+        dzielnica
+            ? t("districtAssigned", { nazwa: etykietaDzielnicy(dzielnica), n: liczbaPol })
+            : t("districtUnassigned", { n: liczbaPol })
+    );
+}
+
+function usunWybranaDzielnice() {
+    const dzielnica = wybranaDzielnica();
+
+    if (!dzielnica) {
+        pokazKomunikat(t("pickDistrictFirst"));
+        return;
+    }
+
+    const liczbaPol = stan.miasto.filter(pole => pole.district === dzielnica.id).length;
+    const nazwa = etykietaDzielnicy(dzielnica);
+
+    // Usunięcie dzielnicy nie jest w stosie Cofnij, więc pytamy o potwierdzenie.
+    if (!window.confirm(t("confirmDeleteDistrict", { nazwa, n: liczbaPol }))) {
+        return;
+    }
+
+    usunDzielnice(dzielnica.id);
+    renderujWszystko();
+
+    pokazKomunikat(t("districtDeleted", { nazwa }));
+}
+
+function podlaczZdarzenia() {
+
+    // --- zakładki lewego panelu ---
+
+    el.zakladkiLewe.forEach((przycisk) => {
+        przycisk.addEventListener("click", () => {
+            stan.panelLewy = przycisk.dataset.leftPanel;
+            renderujPaneleLewe();
+        });
+    });
+
+    // --- generator ---
+
+    el.generatorRows.addEventListener("input", () => {
+        renderujPodgladGeneratora();
+        pokazKomunikatGeneratora("");
+    });
+
+    el.generatorRows.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Enter") {
+            generujNoweMiasto();
+        }
+    });
+
+    el.generatorEqual.addEventListener("click", () => wypelnijFormularzGeneratora(udzialyPoRowno()));
+    el.generateCity.addEventListener("click", generujNoweMiasto);
+
+    // --- narzędzia ---
+
+    el.rollButton.addEventListener("click", () => {
+        stan.ostatniRzut = rzutKostka();
+        renderujStatus();
+    });
+
+    el.nextTurnButton.addEventListener("click", () => {
+        nastepnaTura();
+        renderujWszystko();
+    });
+
+    el.seasonButton.addEventListener("click", () => {
+        zmienPoreRoku();
+        renderujWszystko();
+    });
+
+    el.langButton.addEventListener("click", () => {
+        stan.lang = stan.lang === "pl" ? "en" : "pl";
+        odswiezJezyk();
+    });
+
+    // --- edycja zaznaczonych pól ---
+
+    el.changeTerrainButton.addEventListener("click", () => {
+        if (!stan.zaznaczone.length) {
+            pokazKomunikat(t("noSelection"));
+            return;
+        }
+
+        zmienTeren([...stan.zaznaczone], el.terrainSelect.value);
+        wyczyscZaznaczenie();
+        wypelnijFormularzPokrycia();
+        renderujWszystko();
+    });
+
+    el.applyCoverage.addEventListener("click", () => {
+        const wynik = zastosujPokrycie([...stan.zaznaczone], odczytajPokrycieZFormularza());
+
+        if (!wynik.ok) {
+            pokazKomunikatPokrycia(
+                wynik.powod === "suma"
+                    ? t("coverageMustBe100", { suma: wynik.suma })
+                    : t("noSelection"),
+                "error"
+            );
+            return;
+        }
+
+        const liczbaPol = stan.zaznaczone.length;
+
+        wyczyscZaznaczenie();
+        renderujWszystko();
+        pokazKomunikatPokrycia(t("coverageApplied", { n: liczbaPol }), "ok");
+    });
+
+    // --- dzielnice ---
+
+    el.createDistrict.addEventListener("click", utworzDzielniceZFormularza);
+
+    el.districtName.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Enter") {
+            utworzDzielniceZFormularza();
+        }
+    });
+
+    el.assignDistrict.addEventListener("click", przypiszZaznaczoneDoDzielnicy);
+    el.deleteDistrict.addEventListener("click", usunWybranaDzielnice);
+
+    el.coverageRows.addEventListener("input", aktualizujSumePokrycia);
+
+    // --- cofnij / ponów ---
+
+    el.undoButton.addEventListener("click", () => {
+        if (cofnij()) {
+            wypelnijFormularzPokrycia();
+            renderujWszystko();
+        }
+    });
+
+    el.redoButton.addEventListener("click", () => {
+        if (ponow()) {
+            wypelnijFormularzPokrycia();
+            renderujWszystko();
+        }
+    });
+
+    // --- zapis / odczyt ---
+
+    el.saveButton.addEventListener("click", () => {
+        pobierzPlik("miasto.json", JSON.stringify(serializujStan()));
+    });
+
+    el.loadButton.addEventListener("click", () => el.loadInput.click());
+    el.loadInput.addEventListener("change", wczytajPlik);
+
+    // --- widok ---
+
+    el.terrainViewButton.addEventListener("click", () => {
+        stan.widok = "terrain";
+        renderujStatus();
+        renderujMape();
+    });
+
+    el.temperatureViewButton.addEventListener("click", () => {
+        stan.widok = "temperature";
+        renderujStatus();
+        renderujMape();
+    });
+
+    el.districtsViewButton.addEventListener("click", () => {
+        stan.widok = "districts";
+        renderujStatus();
+        renderujMape();
+    });
+
+    el.zoomIn.addEventListener("click", () => zmienZoom(1));
+    el.zoomOut.addEventListener("click", () => zmienZoom(-1));
+
+    el.resetView.addEventListener("click", () => {
+        stan.rozmiarKomorki = CONFIG.DOMYSLNY_ROZMIAR_KOMORKI;
+        ustawRozmiarKomorki();
+    });
+
+    // --- zakładki prawego panelu ---
+
+    el.zakladki.forEach((przycisk) => {
+        przycisk.addEventListener("click", () => {
+            stan.panel = przycisk.dataset.panel;
+            renderujPanele();
+        });
+    });
+
+    // --- mapa: jeden nasłuch na całą planszę zamiast po dwa na każde pole ---
+
+    el.board.addEventListener("click", (zdarzenie) => {
+        const komorka = zdarzenie.target.closest(".cell");
+
+        if (!komorka) {
+            return;
+        }
+
+        przelaczZaznaczenie(Number(komorka.dataset.index));
+        // Przy przypisywaniu pól do dzielnic zostajemy w zakładce "Dzielnice",
+        // żeby statystyki były widoczne podczas zaznaczania.
+        if (stan.panel !== "districts") {
+            stan.panel = "field";
+        }
+        wypelnijFormularzPokrycia();
+        renderujWszystko();
+    });
+
+    el.board.addEventListener("mouseover", (zdarzenie) => {
+        const komorka = zdarzenie.target.closest(".cell");
+
+        if (!komorka) {
+            return;
+        }
+
+        const index = Number(komorka.dataset.index);
+
+        if (index === najechanePole) {
+            return;
+        }
+
+        czyscPodswietlenie();
+        najechanePole = index;
+        komorka.title = tekstTooltipu(index);
+        podswietlSasiadow(index);
+    });
+
+    el.board.addEventListener("mouseleave", () => {
+        najechanePole = -1;
+        czyscPodswietlenie();
+    });
+
+    el.applyClimate.addEventListener(
+    "click",
+    () => { stan.klimat.zachmurzenie = el.weatherSelect.value;
+                stan.klimat.wiatr = el.windSelect.value;
+
+        przelicz();
+        renderujWszystko();
+    }
+);
+}
+
+function generujNoweMiasto() {
+    const udzialy = odczytajUdzialyZFormularza();
+    const kontrola = sprawdzUdzialy(udzialy);
+
+    if (!kontrola.ok) {
+        pokazKomunikatGeneratora(
+            kontrola.powod === "suma"
+                ? t("generatorMustBe100", { suma: kontrola.suma })
+                : t("generatorInvalidValue"),
+            "error"
+        );
+        return;
+    }
+
+    // Generator zastępuje całą symulację — pytamy, gdy jest co stracić.
+    const maDzielnice = Boolean(stan.dzielnice && stan.dzielnice.length > 0);
+    const jestCoStracic = stan.tura > 0 || maDzielnice || stan.cofnij.length > 0;
+
+    if (jestCoStracic && !window.confirm(t("confirmGenerate"))) {
+        return;
+    }
+
+    nowaSymulacja(udzialy);
+
+    wypelnijFormularzPokrycia();
+    renderujWszystko();
+    pokazKomunikatGeneratora(t("generatorDone", { n: stan.miasto.length }), "ok");
+}
+
+function zmienZoom(krok) {
+    const rozmiary = CONFIG.ROZMIARY_KOMORKI;
+    let pozycja = rozmiary.indexOf(stan.rozmiarKomorki);
+
+    if (pozycja < 0) {
+        pozycja = rozmiary.indexOf(CONFIG.DOMYSLNY_ROZMIAR_KOMORKI);
+    }
+
+    pozycja = Math.min(rozmiary.length - 1, Math.max(0, pozycja + krok));
+    stan.rozmiarKomorki = rozmiary[pozycja];
+    ustawRozmiarKomorki();
+}
+
+function pobierzPlik(nazwa, tekst) {
+    const blob = new Blob([tekst], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+
+    const odnosnik = document.createElement("a");
+    odnosnik.href = url;
+    odnosnik.download = nazwa;
+
+    document.body.append(odnosnik);
+    odnosnik.click();
+    odnosnik.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function pokazBladWczytania(klucz, parametry) {
+    pokazKomunikat(`${t("loadErrorPrefix")}: ${t(klucz, parametry)}`, "error");
+}
+
+// Wcześniej: brak obsługi błędu JSON, a ponowne wczytanie tego samego pliku
+// nie działało (zdarzenie "change" nie wraca, dopóki input.value się nie wyczyści).
+async function wczytajPlik(zdarzenie) {
+    const plik = zdarzenie.target.files[0];
+
+    if (!plik) {
+        return;
+    }
+
+    try {
+        let dane;
+
+        try {
+            dane = JSON.parse(await plik.text());
+        } catch (blad) {
+            pokazBladWczytania("loadBadJson");
+            return;
+        }
+
+        const wynik = odtworzStan(dane);
+
+        if (!wynik.ok) {
+            pokazBladWczytania(wynik.klucz, wynik.parametry);
+            return;
+        }
+
+        wypelnijFormularzPokrycia();
+        renderujWszystko();
+
+        pokazKomunikat(
+            wynik.naprawione
+                ? t("loadFixed", { n: stan.tura, fixed: wynik.naprawione })
+                : t("loadOk", { n: stan.tura })
+        );
+    } finally {
+        zdarzenie.target.value = "";
+    }
+}
