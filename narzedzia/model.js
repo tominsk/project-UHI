@@ -27,11 +27,11 @@ const PLIKI_MODELU = [
 // Nazwy udostępniane na zewnątrz. const/let z globalnego zakresu skryptów
 // nie są własnościami kontekstu vm, więc trzeba je wymienić jawnie.
 const EKSPORT = [
-    "stan", "CONFIG", "STRUMIENIE", "typyTerenu", "terenyPoId", "ZACHMURZENIE", "WIATR",
+    "stan", "CONFIG", "WYMIANA_CIEPLA", "STRUMIENIE", "typyTerenu", "terenyPoId", "ZACHMURZENIE", "WIATR",
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
     "cofnij", "ponow", "odswiez", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",
-    "losowaZ", "poprawneZiarno", "poprawnaData", "tloKlimatyczne", "KLIMAT_TLA"
+    "losowaZ", "poprawneZiarno", "poprawnaData", "tloKlimatyczne", "KLIMAT_TLA", "temperaturaOdniesienia"
 ];
 
 function wczytajModel() {

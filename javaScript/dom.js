@@ -26,7 +26,7 @@ const WYMAGANE_ELEMENTY = [
     "zoomIn", "zoomOut", "resetView", "mapViewport", "board",
     "temperatureLegend", "districtsLegend", "toast",
     "analysisPanel", "fieldPanel", "chartsPanel", "expertPanel", "districtsPanel",
-    "avgTemp", "minTemp", "maxTemp", "uhiStats", "terrainStats", "buildingHeightInfo",
+    "avgTemp", "minTemp", "maxTemp", "uhiStats", "uhiIntensity", "terrainStats", "buildingHeightInfo",
     "fieldDetails", "temperatureHistory", "temperatureChart",
     "cityTemperatureChart", "expertContent", "districtsSummary", "districtsStats",
     "weatherSelect", "windSelect", "applyClimate", "randomClimate"

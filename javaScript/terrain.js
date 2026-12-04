@@ -7,12 +7,16 @@
 // + nazwy w translations.js (nazwa w danych, liczba mnoga w terrainPlural).
 //
 //   modyfikator       — wpływ na temperaturę własnego pola (°C)
-//   wplywNaSasiadow   — wpływ na ośmiu sąsiadów (°C, ważony 1 / 0.5).
-//                       Wcześniej był to łańcuch 7 if-ów w policzWplywSasiadow().
 //   zabudowa          — czy pole liczy się do "średniej wysokości zabudowy"
-//   przepuszczalnoscWiatru, albedo, pojemnoscCieplna
-//                     — zarezerwowane pod model wiatru, albedo i akumulacji
-//                       ciepła (jeszcze nieużywane przez symulację)
+//   pojemnoscCieplna  — bezwładność pola (simulation.js, policzSkladniki);
+//                       umowna, bez jednostek — do zastąpienia w C2
+//   przepuszczalnoscWiatru, albedo
+//                     — zarezerwowane pod model wiatru i albedo (v0.3)
+//
+// Do kroku B4 typ miał też "wplywNaSasiadow" — stały wkład °C dodawany
+// sąsiadom. Usunięty: wpływ sąsiadów wynika teraz z różnicy temperatur
+// (dyfuzja, simulation.js), więc park chłodzi otoczenie dlatego, że jest
+// chłodniejszy, a nie z osobnego parametru.
 // =====================================================================
 
 const typyTerenu = [
@@ -22,7 +26,6 @@ const typyTerenu = [
         nazwa: { pl: "Park", en: "Park" },
         kolor: "lightgreen",
         modyfikator: -2,
-        wplywNaSasiadow: -0.5,
         zabudowa: false,
         minWysokosc: 0,
         maxWysokosc: 0,
@@ -36,7 +39,6 @@ const typyTerenu = [
         nazwa: { pl: "Las", en: "Forest" },
         kolor: "darkgreen",
         modyfikator: -4,
-        wplywNaSasiadow: -1,
         zabudowa: false,
         minWysokosc: 8,
         maxWysokosc: 20,
@@ -50,7 +52,6 @@ const typyTerenu = [
         nazwa: { pl: "Woda", en: "Water" },
         kolor: "deepskyblue",
         modyfikator: -5,
-        wplywNaSasiadow: -1.5,
         zabudowa: false,
         minWysokosc: 0,
         maxWysokosc: 0,
@@ -64,7 +65,6 @@ const typyTerenu = [
         nazwa: { pl: "Droga", en: "Road" },
         kolor: "gray",
         modyfikator: 3,
-        wplywNaSasiadow: 0,
         zabudowa: false,
         minWysokosc: 0,
         maxWysokosc: 0,
@@ -78,7 +78,6 @@ const typyTerenu = [
         nazwa: { pl: "Dom jednorodzinny", en: "House" },
         kolor: "#d9c2a3",
         modyfikator: 2,
-        wplywNaSasiadow: 0.2,
         zabudowa: true,
         minWysokosc: 6,
         maxWysokosc: 12,
@@ -92,7 +91,6 @@ const typyTerenu = [
         nazwa: { pl: "Zabudowa średnia", en: "Mid-rise building" },
         kolor: "#b0b0b0",
         modyfikator: 4,
-        wplywNaSasiadow: 0.4,
         zabudowa: true,
         minWysokosc: 15,
         maxWysokosc: 30,
@@ -106,7 +104,6 @@ const typyTerenu = [
         nazwa: { pl: "Zabudowa wysoka", en: "High-rise" },
         kolor: "#8e8e8e",
         modyfikator: 6,
-        wplywNaSasiadow: 0.7,
         zabudowa: true,
         minWysokosc: 40,
         maxWysokosc: 100,
@@ -120,7 +117,6 @@ const typyTerenu = [
         nazwa: { pl: "Wieżowiec", en: "Skyscraper" },
         kolor: "#606060",
         modyfikator: 8,
-        wplywNaSasiadow: 1,
         zabudowa: true,
         minWysokosc: 100,
         maxWysokosc: 200,
@@ -134,7 +130,6 @@ const typyTerenu = [
         nazwa: { pl: "Obszar przemysłowy", en: "Industrial Area" },
         kolor: "dimgray",
         modyfikator: 6,
-        wplywNaSasiadow: 1,
         zabudowa: true,
         minWysokosc: 5,
         maxWysokosc: 30,
@@ -148,7 +143,6 @@ const typyTerenu = [
         nazwa: { pl: "Plac miejski", en: "City Plaza" },
         kolor: "#c9b28a",
         modyfikator: 5,
-        wplywNaSasiadow: 0,
         zabudowa: false,
         minWysokosc: 0,
         maxWysokosc: 0,
@@ -216,33 +210,6 @@ function modyfikatorPokrycia(pokrycie) {
 
         if (teren) {
             suma += teren.modyfikator * (procent / 100);
-        }
-    }
-
-    return suma;
-}
-
-// średni wpływ pokrycia na temperaturę pól obok (°C)
-// sama wpływu pola ważona udziałem procentowym
-function wplywPokryciaNaSasiadow(
-    pokrycie
-) {
-
-    let suma = 0;
-
-    for (
-        const [id, procent]
-        of Object.entries(pokrycie)
-    ) {
-
-        const teren =
-            znajdzTeren(id);
-
-        if (teren) {
-
-            suma +=
-                teren.wplywNaSasiadow *
-                procent / 100;
         }
     }
 

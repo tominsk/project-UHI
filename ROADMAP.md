@@ -60,8 +60,8 @@ gantt
 - [ ] Output variable: land surface temperature (LST); air temperature as a later option
 - [ ] Cell size in metres (default 100 m → 2×2 km area)
 - [x] Climate background from data (monthly normals for the chosen city) instead of fixed 25°C — Warsaw-Okęcie 1991–2020
-- [ ] Neighbour influence as diffusion (temperature difference), rural boundary conditions
-- [ ] Rural reference cell/area and ΔT(urban–rural) indicator
+- [x] Neighbour influence as diffusion (temperature difference), rural boundary conditions
+- [x] Rural reference cell/area and ΔT(urban–rural) indicator — grid boundary as rural surroundings
 - [ ] Map terrain types to **Local Climate Zones** (Stewart & Oke, 2012); parameter table with a source for every value
 
 **Done when:** the same input and seed give the same result, tests pass, and every parameter has a source or is marked as an assumption.
