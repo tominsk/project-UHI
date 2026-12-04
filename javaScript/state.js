@@ -12,6 +12,7 @@
 const stan = {
     lang: "pl",
     tura: 0,
+    dataStartowa: CONFIG.DATA_STARTOWA,   // data tury 0 ("RRRR-MM-DD"); data tury t = dataStartowa + t dni
 
     // Losowanie z ziarnem (utils.js). ziarno decyduje o wygenerowanym mieście
     // i pogodzie kolejnych dni; licznikEdycji to stan strumienia edycji

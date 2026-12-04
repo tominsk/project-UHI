@@ -126,14 +126,6 @@ function symuluj(s, ziarno) {
         blad(s.plik, `niepoprawne ziarno ${ziarno}`);
     }
 
-    // Data startowa (od kroku B3) — przed budową miasta.
-    if (s.dataStartowa !== undefined) {
-        if (!m.CONFIG.DATA_STARTOWA) {
-            blad(s.plik, "\"dataStartowa\" wymaga modelu z kalendarzem dat (krok B3)");
-        }
-        m.CONFIG.DATA_STARTOWA = s.dataStartowa;
-    }
-
     // Miasto: z pliku zapisu, z generatora z udziałami albo losowe.
     if (s.miasto.plik) {
         const sciezka = path.resolve(path.dirname(s.plik), s.miasto.plik);
@@ -153,6 +145,15 @@ function symuluj(s, ziarno) {
         if (!wynik.ok) {
             blad(s.plik, `generator odrzucił "miasto.udzialy" (${wynik.powod}${wynik.suma !== undefined ? ", suma " + wynik.suma : ""})`);
         }
+    }
+
+    // Data tury 0 (domyślnie: z pliku mapy albo CONFIG.DATA_STARTOWA).
+    if (s.dataStartowa !== undefined) {
+        if (!m.poprawnaData(s.dataStartowa)) {
+            blad(s.plik, `"dataStartowa" musi być datą RRRR-MM-DD (jest ${JSON.stringify(s.dataStartowa)})`);
+        }
+
+        m.stan.dataStartowa = s.dataStartowa;
     }
 
     // Edycje (np. wariant B: park zamiast zabudowy).
@@ -219,7 +220,7 @@ function wierszPrzebiegu(m, ziarno) {
     });
 
     if (m.stan.miasto[0].skladniki.baza !== undefined) {
-        wiersz.tlo_C = m.stan.miasto[0].skladniki.baza;
+        wiersz.tlo_C = m.stan.miasto[0].skladniki.baza;   // tło klimatyczne dnia
     }
 
     Object.assign(wiersz, {

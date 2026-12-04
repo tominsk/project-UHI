@@ -7,7 +7,7 @@
 // =====================================================================
 
 const DOMYSLNA_LICZBA_TUR = 100;
-const MAKS_LICZBA_TUR = 3640;      // 10 lat symulacji (rok = 364 tury)
+const MAKS_LICZBA_TUR = 3653;      // 10 lat symulacji (z latami przestępnymi)
 
 // Nazwa z tłumaczeń bez emoji (czytelniejsze dane w arkuszu / QGIS).
 function nazwaDoRaportu(klucz) {
@@ -27,11 +27,12 @@ function wierszRaportu() {
     return [
         stan.losowanie.ziarno,
         stan.tura,
-        data.rok,
+        data.data,
         nazwaDoRaportu("seasons." + data.pora),
         nazwaDoRaportu("phases." + data.faza),
         nazwaDoRaportu("clouds." + stan.klimat.zachmurzenie),
         nazwaDoRaportu("winds." + stan.klimat.wiatr),
+        liczbaDoRaportu(stan.miasto[0].skladniki.baza),
         liczbaDoRaportu(s.srednia),
         liczbaDoRaportu(s.min),
         liczbaDoRaportu(s.max),
@@ -42,9 +43,9 @@ function wierszRaportu() {
 
 function zbudujCsv(wiersze) {
     const naglowek = stan.lang === "pl"
-        ? ["ziarno", "tura", "rok", "pora_roku", "czesc_pory", "pogoda", "wiatr", "srednia_C",
+        ? ["ziarno", "tura", "data", "pora_roku", "czesc_pory", "pogoda", "wiatr", "tlo_C", "srednia_C",
            "minimum_C", "maksimum_C", "przegrzane_pola", "przegrzane_procent"]
-        : ["seed", "turn", "year", "season", "season_part", "weather", "wind", "average_C",
+        : ["seed", "turn", "date", "season", "season_part", "weather", "wind", "background_C", "average_C",
            "minimum_C", "maximum_C", "overheated_fields", "overheated_percent"];
 
     return [naglowek, ...wiersze]

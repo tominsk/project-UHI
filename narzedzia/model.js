@@ -31,7 +31,7 @@ const EKSPORT = [
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
     "cofnij", "ponow", "odswiez", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",
-    "losowaZ", "poprawneZiarno"
+    "losowaZ", "poprawneZiarno", "poprawnaData", "tloKlimatyczne", "KLIMAT_TLA"
 ];
 
 function wczytajModel() {

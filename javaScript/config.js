@@ -10,7 +10,6 @@
 
 const CONFIG = {
     ROZMIAR_MIASTA: 20,                  // siatka ROZMIAR x ROZMIAR pól
-    TEMPERATURA_BAZOWA: 25,              // °C
     PROG_PRZEGRZANIA: 30,                // °C — pole cieplejsze jest "przegrzane"
 
     PROG_WYSOKOSCI_CIENIA: 20,           // m — od tej wysokości obiekt rzuca cień
@@ -43,11 +42,35 @@ const CONFIG = {
 
     MAKS_DLUGOSC_NAZWY_DZIELNICY: 40,    // znaków w nazwie dzielnicy wpisanej przez użytkownika
 
-    // Kalendarz: jedna tura = jeden dzień. Pory roku następują po sobie
-    // (KOLEJNOSC_POR), każda trwa DNI_W_PORZE dni, rok ma 4 x 91 = 364 dni.
-    DNI_W_PORZE: 91,
-    POCZATKOWA_PORA: "summer",           // pora, od której zaczyna się nowa symulacja (tura 0 = jej pierwszy dzień)
-    ROK_STARTOWY: 1                      // numer roku w turze 0
+    // Kalendarz: jedna tura = jeden dzień prawdziwego kalendarza (z latami
+    // przestępnymi). Nowa symulacja zaczyna się w tym dniu (tura 0);
+    // 1 czerwca = początek lata meteorologicznego.
+    DATA_STARTOWA: "2026-06-01"
+};
+
+// --- Tło klimatyczne ------------------------------------------------------------
+// Temperatura tła w dniu roku d (1 = 1 stycznia):
+//
+//   T_tło(d) = srednia + amplituda · cos(2π · (d − dzienMaksimum) / 365,25)
+//
+// Parametry dopasowane metodą najmniejszych kwadratów do 12 norm średniej
+// miesięcznej temperatury powietrza (normyMiesieczne, wartości w środkach
+// miesięcy). Błąd dopasowania: RMSE 0,36°C, największy 0,80°C (sierpień).
+// Druga harmoniczna nie zmniejsza błędu, więc wystarcza jedna sinusoida.
+//
+// UWAGA: to średnia DOBOWA temperatura POWIETRZA na stacji poza zwartą
+// zabudową. Model docelowo liczy temperaturę powierzchni (LST) w bezchmurny
+// dzień; różnicę między nimi ustali kalibracja na danych Landsat (v0.4).
+
+const KLIMAT_TLA = {
+    stacja: "Warszawa-Okęcie (WMO 12375; 52,16°N 20,96°E; 107 m n.p.m.)",
+    okres: "1991–2020",
+    zrodlo: "Normy WMO 1991–2020 dla stacji 12375 (JMA ClimatView, dane IMGW-PIB)",
+    normyMiesieczne: [-1.5, -0.4, 3.2, 9.2, 14.3, 17.7, 19.7, 19.1, 14.0, 8.6, 3.9, -0.1],   // °C, I–XII
+
+    srednia: 9.02,           // °C — średnia roczna
+    amplituda: 10.69,        // °C — połowa różnicy między najcieplejszym a najzimniejszym dniem
+    dzienMaksimum: 197.8     // dzień roku z najwyższą temperaturą tła (ok. 17 lipca)
 };
 
 // Sąsiedztwo Moore'a: [dy, dx, waga]. Sąsiedzi po przekątnej wpływają o połowę słabiej.
@@ -72,22 +95,19 @@ const WIATR = {
     strongWind: { modyfikator: -2, waga: 1 }
 };
 
-// Pory roku następują po sobie w tej kolejności i po zimie znów jest wiosna.
-const KOLEJNOSC_POR = ["spring", "summer", "autumn", "winter"];
+// --- Pory roku (meteorologiczne) ------------------------------------------------
+// Pora roku wynika z miesiąca: wiosna III–V, lato VI–VIII, jesień IX–XI,
+// zima XII–II. Część pory (początek / środek / koniec) to jej pierwszy,
+// drugi i trzeci miesiąc. Pory służą już tylko do opisu (status, raporty)
+// — na temperaturę wpływa tło klimatyczne (KLIMAT_TLA), a nie stałe skoki.
+// Wcześniej rok miał 4 x 91 = 364 dni, a każda część pory dodawała stałą
+// (np. środek zimy -8°C przy bazie 25°C, czyli ok. 17°C w środku zimy).
 
-// Każda pora dzieli się na trzy równe części (91 dni: 31 + 30 + 30), a każda
-// część ma własny wpływ na temperaturę (°C). Wartość "mid" to dotychczasowy
-// modyfikator pory (wiosna -2, lato +4, jesień 0, zima -8); początek i koniec
-// układają się tak, żeby przejścia między porami były płynne:
-// ... jesień koniec -3 -> zima początek -5, zima koniec -6 -> wiosna początek -5, lato koniec +3 -> jesień początek +1 ...
+const KOLEJNOSC_POR = ["spring", "summer", "autumn", "winter"];
 const FAZY_PORY = ["early", "mid", "late"];
 
-const PORY_ROKU = {
-    spring: { fazy: { early: -5, mid: -2, late:  1 } },
-    summer: { fazy: { early:  2, mid:  4, late:  3 } },
-    autumn: { fazy: { early:  1, mid:  0, late: -3 } },
-    winter: { fazy: { early: -5, mid: -8, late: -6 } }
-};
+// Pierwszy miesiąc każdej pory (1 = styczeń).
+const POCZATEK_PORY = { spring: 3, summer: 6, autumn: 9, winter: 12 };
 
 // --- Skala kolorów widoku temperatury ----------------------------------------
 // Pole o temperaturze T dostaje kolor pierwszego przedziału, dla którego T < do.

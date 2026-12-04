@@ -19,8 +19,9 @@
 //              pole.district to id dzielnicy albo null.
 //   3        — jak 2 + "losowanie": { ziarno, licznikEdycji }, czyli stan
 //              generatora losowego, aktualna temperatura każdego pola
-//              i klimat.reczny (zablokowana ręczna pogoda). Starsze pliki
-//              dostają nowe ziarno, a temperatury z rozruchu.
+//              i klimat.reczny (zablokowana ręczna pogoda), "dataStartowa"
+//              (data tury 0). Starsze pliki dostają nowe ziarno, temperatury
+//              z rozruchu i domyślną datę startową (1 czerwca).
 // =====================================================================
 
 const WZORZEC_KOLORU = /^#[0-9a-f]{6}$/i;
@@ -30,6 +31,7 @@ function serializujStan() {
         format: CONFIG.FORMAT_ZAPISU,
         wersja: CONFIG.WERSJA_ZAPISU,
         tura: stan.tura,
+        dataStartowa: stan.dataStartowa,
         losowanie: { ...stan.losowanie },
         klimat: { ...stan.klimat },
         dzielnice: stan.dzielnice.map(dzielnica => ({ ...dzielnica })),
@@ -245,6 +247,7 @@ function odtworzStan(dane) {
     stan.dzielnice = dzielnice;
     stan.nastepnyIdDzielnicy = dzielnice.reduce((maks, dzielnica) => Math.max(maks, dzielnica.id), 0) + 1;
     stan.tura = tura;
+    stan.dataStartowa = poprawnaData(dane.dataStartowa) ? dane.dataStartowa : CONFIG.DATA_STARTOWA;
     stan.losowanie = losowanie;
     stan.klimat = {
         zachmurzenie: klimat.zachmurzenie in ZACHMURZENIE ? klimat.zachmurzenie : "mediumClouds",
@@ -264,7 +267,7 @@ function odtworzStan(dane) {
         odswiez();
     } else {
         for (const pole of stan.miasto) {
-            pole.temperatura = CONFIG.TEMPERATURA_BAZOWA;
+            pole.temperatura = KLIMAT_TLA.srednia;
         }
 
         rozruch();

@@ -55,11 +55,11 @@ gantt
 
 - [x] Rozdzielić „przelicz widok” od „krok czasowy” (bezwładność tylko przy upływie czasu) + rozruch
 - [x] Generator losowy z ziarnem (seed)
-- [ ] Uruchamianie modelu w Node bez interfejsu + seria symulacji z pliku konfiguracyjnego
+- [x] Uruchamianie modelu w Node bez interfejsu + seria symulacji z pliku konfiguracyjnego
 - [ ] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki)
 - [ ] Zmienna wynikowa: temperatura powierzchni (LST); temperatura powietrza jako opcja późniejsza
 - [ ] Rozmiar pola w metrach (domyślnie 100 m → obszar 2×2 km)
-- [ ] Tło klimatyczne z danych (normy miesięczne dla wybranego miasta) zamiast stałej 25°C
+- [x] Tło klimatyczne z danych (normy miesięczne dla wybranego miasta) zamiast stałej 25°C — Warszawa-Okęcie 1991–2020
 - [ ] Wpływ sąsiadów jako dyfuzja (różnica temperatur), brzeg siatki o warunkach podmiejskich
 - [ ] Pole/obszar referencyjny „wieś” i wskaźnik ΔT(miasto–wieś)
 - [ ] Przypisanie typów terenu do klas **LCZ** (Stewart & Oke, 2012) i tabela parametrów ze źródłem przy każdej wartości
