@@ -98,19 +98,23 @@ const KLIMAT_TLA = {
 // Bezwładność brzegu jest konieczna: bez niej odniesienie zmieniało się
 // natychmiast z pogodą, a miasto powoli, więc ΔT rosło przy silnym wietrze
 // i dużym zachmurzeniu (rok symulacji: ΔT +3,1°C przy silnym wietrze, +1,4°C
-// bez wiatru) — odwrotnie niż w rzeczywistości. POJEMNOSC_BRZEGU jak park
-// (niska roślinność); WARTOŚĆ UMOWNA — do zastąpienia parametrami LCZ D (C2).
+// bez wiatru) — odwrotnie niż w rzeczywistości. WARTOŚĆ UMOWNA, dobrana tak,
+// żeby teren podmiejski reagował na pogodę mniej więcej tak samo jak miasto
+// i ΔT prawie nie zależało od pogody. Model nie ma jeszcze mechanizmu, przez
+// który wiatr i chmury osłabiają wyspę ciepła (v0.3), więc neutralne ΔT jest
+// uczciwszym stanem wyjściowym niż zależność o złym znaku.
+// Do zastąpienia parametrami LCZ D (C2).
 // Wrażliwość (rok, ziarno 374698051, ΔT silny wiatr / brak wiatru, odch. std ΔT):
 //   brak bezwładności: 2,65 / 0,85 °C, sd 1,09 °C
-//   pojemność 0,7:     2,06 / 1,33 °C, sd 0,42 °C   <- przyjęte
-//   pojemność 1,2:     1,78 / 1,55 °C, sd 0,13 °C
+//   pojemność 0,7:     2,06 / 1,33 °C, sd 0,42 °C   (jak park)
+//   pojemność 1,2:     1,78 / 1,55 °C, sd 0,13 °C   <- przyjęte
 // Resztkowa zależność od pogody wynika z tego, że miasto (średnio większa
 // pojemność cieplna) reaguje wolniej niż teren otwarty.
 
 const WYMIANA_CIEPLA = {
     WSPOLCZYNNIK_DYFUZJI: 0.03,
     MODYFIKATOR_BRZEGU: 0,
-    POJEMNOSC_BRZEGU: 0.7
+    POJEMNOSC_BRZEGU: 1.2
 };
 
 // Sąsiedztwo Moore'a: [dy, dx, waga]. Sąsiedzi po przekątnej wpływają o połowę słabiej.
