@@ -256,6 +256,12 @@ function renderujStatus() {
         `${t("weather")}: ${etykietaKlimatu("clouds", stan.klimat.zachmurzenie, ZACHMURZENIE)}`;
     el.windInfo.textContent =
         `${t("wind")}: ${etykietaKlimatu("winds", stan.klimat.wiatr, WIATR)}`;
+
+    if (stan.klimat.reczny) {
+        el.weatherInfo.textContent += ` 🔒 ${t("manualWeather")}`;
+    }
+
+    el.randomClimate.disabled = !stan.klimat.reczny;
     el.seedInfo.textContent = `${t("seed")}: ${stan.losowanie.ziarno}`;
 
     el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
@@ -396,7 +402,8 @@ function tekstTooltipu(index) {
     }
 
     linie.push(
-        `= ${fmt(pole.temperatura)}°C`,
+        `= ${fmt(s.docelowa)}°C (${t("tipTarget")})`,
+        `${t("tipCurrent")}: ${fmt(pole.temperatura)}°C`,
         "",
         `${t("tipRecent")}:`,
         ...pole.historiaTemperatur
@@ -506,6 +513,8 @@ function renderujPole() {
         ${dominujacy.teren.ikona} ${nazwaTerenu(dominujacy.teren)} (${dominujacy.procent}%)<br><br>
 
         🌡️ ${t("temperature")}: ${fmt(pole.temperatura)}°C<br>
+        🎯 ${t("targetTemperature")}: ${fmt(pole.skladniki.docelowa)}°C
+        (${fmtZnak(pole.skladniki.docelowa - pole.temperatura)}°C)<br>
         🏙️ ${t("district")}: ${esc(opisDzielnicyPola(pole))}<br>
         🏢 ${t("height")}: ${pole.wysokosc} m<br><br>
 

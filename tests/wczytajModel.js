@@ -28,7 +28,8 @@ function wczytajModel() {
     // wyciągamy je jawnie.
     return vm.runInContext(`({
         stan, CONFIG, STRUMIENIE, typyTerenu,
-        nowaSymulacja, nastepnaTura, zmienTeren, zmienPoreRoku, cofnij,
+        nowaSymulacja, nastepnaTura, zmienTeren, zmienPoreRoku, cofnij, ponow,
+        odswiez, krokCzasu, rozruch, ustawKlimat, odblokujKlimat,
         serializujStan, odtworzStan, losowaZ, poprawneZiarno
     })`, kontekst);
 }

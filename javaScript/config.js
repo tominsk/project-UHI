@@ -35,6 +35,12 @@ const CONFIG = {
     // zmienne pogodowe (dziś losujemy 2: zachmurzenie i wiatr).
     LOSOWANIA_POGODY_NA_DZIEN: 16,
 
+    // Rozruch (spin-up) po wygenerowaniu lub wczytaniu miasta: kroki
+    // bezwładności bez upływu czasu, aż największa zmiana temperatury
+    // w kroku spadnie poniżej tolerancji (°C) albo skończy się limit.
+    TOLERANCJA_ROZRUCHU: 0.0001,
+    MAKS_ITERACJI_ROZRUCHU: 1000,
+
     MAKS_DLUGOSC_NAZWY_DZIELNICY: 40,    // znaków w nazwie dzielnicy wpisanej przez użytkownika
 
     // Kalendarz: jedna tura = jeden dzień. Pory roku następują po sobie

@@ -24,6 +24,7 @@ const stan = {
     // Siatka pól. Pole:
     // { teren, pokrycie, wysokosc, district, wCieniu,
     //   temperatura, skladniki, historiaTemperatur }
+    // temperatura — aktualna; skladniki.docelowa — do której dąży w krokach czasu
     // district = id dzielnicy z stan.dzielnice albo null (pole bez dzielnicy).
     miasto: [],
 
@@ -42,8 +43,11 @@ const stan = {
     // Klimat — same klucze; modyfikatory biorą się z tabel w config.js
     klimat: {
         zachmurzenie: "mediumClouds",
-        wiatr: "mediumWind"
+        wiatr: "mediumWind",
+        reczny: false        // true = pogoda ustawiona ręcznie, nie losuje się w kolejnych turach
     },
+
+    iteracjeRozruchu: 0,     // ile kroków zajął ostatni rozruch (panel ekspercki)
 
     historiaMiasta: [],      // [{ tura, temperatura }] — średnia miasta
     cofnij: [],              // stos operacji do cofnięcia

@@ -29,7 +29,7 @@ const WYMAGANE_ELEMENTY = [
     "avgTemp", "minTemp", "maxTemp", "uhiStats", "terrainStats", "buildingHeightInfo",
     "fieldDetails", "temperatureHistory", "temperatureChart",
     "cityTemperatureChart", "expertContent", "districtsSummary", "districtsStats",
-    "weatherSelect", "windSelect", "applyClimate"
+    "weatherSelect", "windSelect", "applyClimate", "randomClimate"
 ];
 
 function zbudujDom() {
