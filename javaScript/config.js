@@ -73,6 +73,32 @@ const KLIMAT_TLA = {
     dzienMaksimum: 197.8     // dzień roku z najwyższą temperaturą tła (ok. 17 lipca)
 };
 
+// --- Wymiana ciepła z sąsiadami (dyfuzja) -----------------------------------
+// W każdym kroku czasu pole wymienia ciepło z ośmioma sąsiadami:
+//
+//   ΔT_i = k · Σ_j w_j · (T_j − T_i)
+//
+// k = WSPOLCZYNNIK_DYFUZJI (na krok = dzień), w_j = waga kierunku
+// (KIERUNKI_SASIADOW). Ciepło płynie od cieplejszego do chłodniejszego,
+// więc duże skupisko jednego terenu nie "wzmacnia samo siebie", a żadna
+// temperatura nie wychodzi poza zakres temperatur równowagowych.
+//
+// Stabilność schematu jawnego (brak oscylacji): (1 − b) + k · Σw ≤ 1 dla
+// każdego pola, czyli k ≤ b_min / 6 (Σw = 6). Przy najmniejszej
+// bezwładności (park, b = 0,7 / 2,7 ≈ 0,26) granica to ≈ 0,043; przyjęto
+// 0,03 z zapasem. Pilnuje tego test (tests/dyfuzja.test.js).
+// WARTOŚĆ UMOWNA — do kalibracji (v0.4).
+//
+// Pola poza siatką (brzeg) mają temperaturę terenu podmiejskiego:
+// temperatura odniesienia dnia (tło + pogoda) + MODYFIKATOR_BRZEGU. Teren
+// podmiejski to teren otwarty / niska roślinność (LCZ D) i z definicji ma
+// modyfikator 0 — jest tym, względem czego liczy się ΔT miasta.
+
+const WYMIANA_CIEPLA = {
+    WSPOLCZYNNIK_DYFUZJI: 0.03,
+    MODYFIKATOR_BRZEGU: 0
+};
+
 // Sąsiedztwo Moore'a: [dy, dx, waga]. Sąsiedzi po przekątnej wpływają o połowę słabiej.
 const KIERUNKI_SASIADOW = [
     [-1,  0, 1], [1,  0, 1], [0, -1, 1], [0, 1, 1],

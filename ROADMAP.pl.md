@@ -60,8 +60,8 @@ gantt
 - [ ] Zmienna wynikowa: temperatura powierzchni (LST); temperatura powietrza jako opcja późniejsza
 - [ ] Rozmiar pola w metrach (domyślnie 100 m → obszar 2×2 km)
 - [x] Tło klimatyczne z danych (normy miesięczne dla wybranego miasta) zamiast stałej 25°C — Warszawa-Okęcie 1991–2020
-- [ ] Wpływ sąsiadów jako dyfuzja (różnica temperatur), brzeg siatki o warunkach podmiejskich
-- [ ] Pole/obszar referencyjny „wieś” i wskaźnik ΔT(miasto–wieś)
+- [x] Wpływ sąsiadów jako dyfuzja (różnica temperatur), brzeg siatki o warunkach podmiejskich
+- [x] Pole/obszar referencyjny „wieś” i wskaźnik ΔT(miasto–wieś) — brzeg siatki jako teren podmiejski
 - [ ] Przypisanie typów terenu do klas **LCZ** (Stewart & Oke, 2012) i tabela parametrów ze źródłem przy każdej wartości
 
 **Gotowe, gdy:** te same dane i ziarno dają ten sam wynik, testy przechodzą, a każdy parametr ma źródło albo jest oznaczony jako „założenie”.

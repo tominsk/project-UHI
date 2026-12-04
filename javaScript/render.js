@@ -499,6 +499,7 @@ function renderujAnalize() {
     el.minTemp.textContent = fmt(s.min) + "°C";
     el.maxTemp.textContent = fmt(s.max) + "°C";
     el.uhiStats.textContent = `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`;
+    el.uhiIntensity.textContent = fmtZnak(s.deltaSrednia) + "°C";
 
     el.terrainStats.innerHTML = typyTerenu
         .map(teren => `${teren.ikona} ${t("terrainPlural." + teren.id)}: ${fmt(s.udzialTerenu[teren.id])}%`)

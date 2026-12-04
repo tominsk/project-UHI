@@ -31,13 +31,13 @@ function modyfikatoryKlimatu() {
     };
 }
 
-// Temperatura odniesienia dnia (°C): tło klimatyczne + wpływ pogody, czyli
-// temperatura, jaką model daje polu bez wpływu terenu, sąsiadów i cienia.
-// Od niej liczone jest ΔT w widoku temperatury i w statystykach.
-// TYMCZASOWE: po dodaniu brzegu podmiejskiego (B5) odniesieniem będzie
-// temperatura terenu podmiejskiego, czyli klasyczne ΔT(miasto–wieś).
+// Temperatura odniesienia dnia (°C) = temperatura terenu podmiejskiego:
+// tło klimatyczne + wpływ pogody + modyfikator brzegu (z definicji 0).
+// To temperatura brzegu siatki i punkt odniesienia ΔT w widoku temperatury
+// i w statystykach — czyli ΔT to kontrast miasto–teren podmiejski,
+// klasyczna miara intensywności miejskiej wyspy ciepła.
 function temperaturaOdniesienia(klimat = modyfikatoryKlimatu()) {
-    return klimat.tlo + klimat.zachmurzenie + klimat.wiatr;
+    return klimat.tlo + klimat.zachmurzenie + klimat.wiatr + WYMIANA_CIEPLA.MODYFIKATOR_BRZEGU;
 }
 
 // Temperatura tła klimatycznego (°C) w dniu danej tury — krzywa roczna
@@ -138,11 +138,31 @@ function pobierzSasiadow(index, rozmiar = CONFIG.ROZMIAR_MIASTA) {
     return sasiedzi;
 }
 
-function wplywSasiadow(index) {
+// Temperatura pól za brzegiem siatki (°C): teren podmiejski (config.js,
+// WYMIANA_CIEPLA). Wcześniej poza siatką "nic nie było", więc pole
+// w rogu miało 3 sąsiadów, przy krawędzi 5, a w środku 8 — i ten sam teren
+// miał inną temperaturę zależnie od położenia (artefakt krawędzi).
+function temperaturaBrzegu(klimat = modyfikatoryKlimatu()) {
+    return temperaturaOdniesienia(klimat);
+}
+
+// Σ_j w_j · (T_j − T_i) po ośmiu kierunkach; kierunki poza siatką
+// wnoszą temperaturę brzegu. Każde pole ma więc zawsze łączną wagę 6.
+function wymianaZSasiadami(index, tBrzegu) {
+    const n = CONFIG.ROZMIAR_MIASTA;
+    const wiersz = Math.floor(index / n);
+    const kolumna = index % n;
+    const ti = stan.miasto[index].temperatura;
     let suma = 0;
 
-    for (const sasiad of pobierzSasiadow(index)) {
-        suma += wplywPokryciaNaSasiadow(stan.miasto[sasiad.id].pokrycie) * sasiad.waga;
+    for (const [dy, dx, waga] of KIERUNKI_SASIADOW) {
+        const w = wiersz + dy;
+        const k = kolumna + dx;
+        const tj = w >= 0 && w < n && k >= 0 && k < n
+            ? stan.miasto[w * n + k].temperatura
+            : tBrzegu;
+
+        suma += waga * (tj - ti);
     }
 
     return suma;
@@ -182,15 +202,25 @@ function policzZacienienie() {
 // liczby służą do obliczeń i do tooltipa, więc rozpiska zawsze sumuje się
 // do temperatury docelowej. Aktualna temperatura pola dochodzi do docelowej
 // stopniowo, w krokach czasu (zblizDoDocelowych).
-function policzSkladniki(index, klimat = modyfikatoryKlimatu()) {
+function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temperaturaBrzegu(klimat)) {
     const pole = stan.miasto[index];
+
+    // Bezwładność: jaka część różnicy temperatur zostaje po jednym kroku.
+    // UWAGA: współczynnik umowny i bez jednostek — w C2 zastąpi go
+    // stała czasowa wyliczona z pojemności cieplnej.
+    const pojemnosc = pole.teren.pojemnoscCieplna;
+    const b = pojemnosc / (pojemnosc + 2);
 
     const skladniki = {
         baza: klimat.tlo,                    // tło klimatyczne dnia (KLIMAT_TLA)
         teren: modyfikatorPokrycia(pole.pokrycie),
         zachmurzenie: klimat.zachmurzenie,
         wiatr: klimat.wiatr,
-        sasiedzi: wplywSasiadow(index),
+        // Wymiana ciepła z sąsiadami (dyfuzja) zapisana jako składnik celu:
+        // krok T += (1 − b)·(cel − T) z tym składnikiem daje dokładnie
+        // T += (1 − b)·(T_równ − T) + k·Σw·(T_j − T). Zależy od obecnych
+        // temperatur sąsiadów, więc cel zmienia się z każdym krokiem.
+        sasiedzi: WYMIANA_CIEPLA.WSPOLCZYNNIK_DYFUZJI / (1 - b) * wymianaZSasiadami(index, tBrzegu),
         cien: pole.wCieniu ? CONFIG.KARA_CIENIA : 0
     };
 
@@ -201,22 +231,22 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu()) {
         skladniki.baza + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
         skladniki.sasiedzi + skladniki.cien;
 
-    // Bezwładność: jaka część różnicy temperatur zostaje po jednym kroku.
-    // UWAGA: współczynnik umowny i bez jednostek — w v0.1 (B4) zastąpi go
-    // stała czasowa wyliczona z pojemności cieplnej.
-    const pojemnosc = pole.teren.pojemnoscCieplna;
-
-    skladniki.wspolczynnikBezwladnosci = pojemnosc / (pojemnosc + 2);
-    skladniki.bezwladnosc = zaokraglij(skladniki.wspolczynnikBezwladnosci, 2);
+    skladniki.wspolczynnikBezwladnosci = b;
+    skladniki.bezwladnosc = zaokraglij(b, 2);
 
     return skladniki;
 }
 
+// Wszystkie cele liczone z temperatur SPRZED kroku (dopiero potem
+// zblizDoDocelowych zmienia temperatury), więc kolejność pól nie ma
+// znaczenia, a wymiana z sąsiadami jest symetryczna.
 function policzDocelowe() {
     const klimat = modyfikatoryKlimatu();
+    const tBrzegu = temperaturaBrzegu(klimat);
+    const skladniki = stan.miasto.map((pole, index) => policzSkladniki(index, klimat, tBrzegu));
 
     stan.miasto.forEach((pole, index) => {
-        pole.skladniki = policzSkladniki(index, klimat);
+        pole.skladniki = skladniki[index];
     });
 }
 

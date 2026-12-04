@@ -48,20 +48,34 @@ test("wynik nie zależy od liczby kliknięć (cofnij/ponów, odświeżanie)", ()
     assert.deepEqual(temperatury(a), temperatury(b));
 });
 
-test("edycja działa stopniowo: temperatura dąży do docelowej w kolejnych turach", () => {
+test("edycja działa stopniowo: temperatury dążą monotonicznie do nowego stanu ustalonego", () => {
     const m = nowyModel();
-    m.ustawKlimat("mediumClouds", "mediumWind");      // stała pogoda — stały cel
-    m.zmienTeren([50], "water");
+    m.ustawKlimat("mediumClouds", "mediumWind");      // stała pogoda
+    m.zmienTeren([50], "house");                       // dom: < 20 m, nie rzuca cienia
+    m.CONFIG.TOLERANCJA_ROZRUCHU = 1e-12;              // dokładny stan ustalony przed edycją
+    m.CONFIG.MAKS_ITERACJI_ROZRUCHU = 10000;
+    m.rozruch();
+    m.zmienTeren([50], "water");                       // obniża temperaturę równowagową pola
 
-    const odleglosc = () => Math.abs(m.stan.miasto[50].temperatura - m.stan.miasto[50].skladniki.docelowa);
-    let poprzednia = odleglosc();
-    assert.ok(poprzednia > 0.5);
+    // Nowy stan ustalony liczony na kopii (ta sama data i pogoda).
+    const kopia = wczytajModel();
+    kopia.odtworzStan(JSON.parse(JSON.stringify(m.serializujStan())));
+    kopia.CONFIG.TOLERANCJA_ROZRUCHU = 1e-12;
+    kopia.CONFIG.MAKS_ITERACJI_ROZRUCHU = 10000;
+    kopia.rozruch();
+    const cel = temperatury(kopia);
 
-    for (let i = 0; i < 5; i++) {
-        m.nastepnaTura();
-        const teraz = odleglosc();
-        assert.ok(teraz < poprzednia, "temperatura powinna zbliżać się do docelowej");
-        poprzednia = teraz;
+    let poprzednie = temperatury(m);
+    for (let i = 0; i < 10; i++) {
+        m.krokCzasu();                                 // krok czasu bez zmiany daty
+        const teraz = temperatury(m);
+
+        teraz.forEach((t, j) => {
+            assert.ok(t <= poprzednie[j] + 1e-9, `pole ${j} nie powinno się ogrzewać`);
+            assert.ok(t >= cel[j] - 1e-9, `pole ${j} nie powinno przeskoczyć stanu ustalonego`);
+        });
+        assert.ok(teraz[50] < poprzednie[50], "edytowane pole powinno się ochładzać");
+        poprzednie = teraz;
     }
 });
 
