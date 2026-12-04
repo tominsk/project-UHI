@@ -757,6 +757,28 @@ function nowaSymulacja(udzialy, ziarno) {
     return { ok: true, ziarno };
 }
 
+// "Resetuj do tury 0": cofa CZAS, a nie miasto. Tereny, pokrycie, wysokości,
+// dzielnice, ziarno, data startowa i stos Cofnij zostają; historia temperatur
+// jest czyszczona, tura wraca do 0 z pogodą tego dnia (z ziarna albo ręczną,
+// jeśli jest zablokowana), a temperatury wynikają z rozruchu. Wynik jest taki
+// sam jak przy świeżym wygenerowaniu tego miasta (testy: tests/czas.test.js).
+function resetujDoTuryZero() {
+    stan.tura = 0;
+    stan.historiaMiasta = [];
+
+    // Ten sam punkt startu rozruchu co nowe pole (nowePole), więc wynik jest
+    // dokładnie taki sam jak po świeżym wygenerowaniu, a nie tylko z
+    // dokładnością do tolerancji rozruchu.
+    for (const pole of stan.miasto) {
+        pole.historiaTemperatur = [];
+        pole.temperatura = KLIMAT_TLA.srednia;
+    }
+
+    losujKlimat();
+    stan.temperaturaPodmiejska = null;      // rozruch zaczyna od równowagowej
+    rozruch();
+}
+
 function nastepnaTura() {
     stan.tura++;
     losujKlimat();

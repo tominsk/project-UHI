@@ -167,3 +167,45 @@ test("plik bez temperatur (starsza wersja) przechodzi rozruch", () => {
     assert.equal(b.odtworzStan(plik).ok, true);
     assert.ok(maksRoznica(temperatury(b), docelowe(b)) < 0.02);
 });
+
+test("reset do tury 0 = świeżo wygenerowane miasto (te same temperatury i pogoda)", () => {
+    const a = nowyModel(2468);
+    for (let i = 0; i < 120; i++) a.nastepnaTura();
+    a.zmienPoreRoku();
+    a.resetujDoTuryZero();
+
+    const b = nowyModel(2468);
+
+    assert.equal(a.stan.tura, 0);
+    assert.deepEqual(temperatury(a), temperatury(b));
+    assert.equal(a.stan.klimat.zachmurzenie + a.stan.klimat.wiatr, b.stan.klimat.zachmurzenie + b.stan.klimat.wiatr);
+    assert.equal(a.stan.historiaMiasta.length, 1);
+    assert.ok([...a.stan.miasto].every(p => p.historiaTemperatur.length === 1));
+
+    // po resecie symulacja toczy się dalej identycznie
+    for (let i = 0; i < 30; i++) { a.nastepnaTura(); b.nastepnaTura(); }
+    assert.deepEqual(temperatury(a), temperatury(b));
+});
+
+test("reset do tury 0 zachowuje edycje miasta, dzielnice i stos Cofnij", () => {
+    const m = nowyModel(13579);
+    m.zmienTeren([0, 1, 2], "park");
+    const teren = [...m.stan.miasto].map(p => p.teren.id + JSON.stringify(p.pokrycie) + p.wysokosc);
+    for (let i = 0; i < 40; i++) m.nastepnaTura();
+
+    m.resetujDoTuryZero();
+
+    assert.deepEqual([...m.stan.miasto].map(p => p.teren.id + JSON.stringify(p.pokrycie) + p.wysokosc), teren);
+    assert.equal(m.stan.losowanie.ziarno, 13579);
+    assert.equal(m.stan.cofnij.length, 1);
+});
+
+test("reset do tury 0 zachowuje zablokowaną ręczną pogodę", () => {
+    const m = nowyModel(1);
+    m.ustawKlimat("lowClouds", "noWind");
+    for (let i = 0; i < 10; i++) m.nastepnaTura();
+
+    m.resetujDoTuryZero();
+    assert.equal(m.stan.klimat.reczny, true);
+    assert.equal(m.stan.klimat.zachmurzenie, "lowClouds");
+});

@@ -16,7 +16,7 @@ const WYMAGANE_ELEMENTY = [
     "seedInput", "useCurrentSeed",
     "appTitle", "yearInfo", "turnInfo", "seasonInfo", "weatherInfo", "windInfo", "seedInfo",
     "undoButton", "redoButton", "saveButton", "loadButton", "loadInput",
-    "rollButton", "nextTurnButton", "langButton", "seasonButton",
+    "rollButton", "nextTurnButton", "langButton", "seasonButton", "resetTimeButton",
     "terrainSelect", "changeTerrainButton",
     "coverageRows", "coverageSum", "applyCoverage", "coverageMessage",
     "selectedInfo", "result",

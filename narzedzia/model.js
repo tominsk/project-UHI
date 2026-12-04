@@ -29,7 +29,7 @@ const PLIKI_MODELU = [
 const EKSPORT = [
     "stan", "CONFIG", "WYMIANA_CIEPLA", "STRUMIENIE", "typyTerenu", "terenyPoId", "ZACHMURZENIE", "WIATR",
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
-    "cofnij", "ponow", "odswiez", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
+    "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",
     "losowaZ", "poprawneZiarno", "poprawnaData", "tloKlimatyczne", "KLIMAT_TLA", "temperaturaOdniesienia", "rownowagaPodmiejska"
 ];
