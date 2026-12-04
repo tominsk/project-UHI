@@ -17,6 +17,9 @@
 //              typ staje się jedną dzielnicą (np. "Mieszkaniowa 1").
 //   2        — "dzielnice": [{ id, typ, numer, nazwa, kolor }],
 //              pole.district to id dzielnicy albo null.
+//   3        — jak 2 + "losowanie": { ziarno, licznikEdycji }, czyli stan
+//              generatora losowego. Starsze pliki dostają przy wczytaniu
+//              nowe ziarno (od tej chwili symulacja znów jest powtarzalna).
 // =====================================================================
 
 const WZORZEC_KOLORU = /^#[0-9a-f]{6}$/i;
@@ -26,6 +29,7 @@ function serializujStan() {
         format: CONFIG.FORMAT_ZAPISU,
         wersja: CONFIG.WERSJA_ZAPISU,
         tura: stan.tura,
+        losowanie: { ...stan.losowanie },
         klimat: { ...stan.klimat },
         dzielnice: stan.dzielnice.map(dzielnica => ({ ...dzielnica })),
         historiaMiasta: stan.historiaMiasta.map(wpis => ({ ...wpis })),
@@ -111,6 +115,20 @@ function dzielniceZeStaregoZapisu(surowePola) {
     return wynik;
 }
 
+// Stan losowania z pliku (wersja 3). Brak albo błędne dane -> nowe ziarno.
+function odczytajLosowanie(surowe) {
+    if (surowe && poprawneZiarno(surowe.ziarno)) {
+        return {
+            ziarno: surowe.ziarno,
+            licznikEdycji: Number.isInteger(surowe.licznikEdycji) && surowe.licznikEdycji >= 0
+                ? surowe.licznikEdycji
+                : 0
+        };
+    }
+
+    return { ziarno: noweZiarno(), licznikEdycji: 0 };
+}
+
 // Zwraca { ok: true, naprawione } albo { ok: false, klucz, parametry }
 // (klucz = klucz tłumaczenia z translations.js).
 function odtworzStan(dane) {
@@ -140,6 +158,12 @@ function odtworzStan(dane) {
         : dzielniceZeStaregoZapisu(dane.miasto);
 
     const idDzielnic = new Set(dzielnice.map(dzielnica => dzielnica.id));
+
+    const losowanie = odczytajLosowanie(dane.losowanie);
+
+    // Uzupełnianie brakujących danych (pokrycie, wysokość) też jest
+    // powtarzalne: ten sam plik daje zawsze to samo miasto.
+    const strumienWczytania = { ziarno: losowanie.ziarno, strumien: STRUMIENIE.WCZYTANIE, licznik: 0 };
 
     let naprawione = 0;
     const miasto = [];
@@ -179,7 +203,7 @@ function odtworzStan(dane) {
         }
 
         if (!pokrycie) {
-            pokrycie = generujPokrycie(idTerenu);
+            pokrycie = zeStrumieniem(strumienWczytania, () => generujPokrycie(idTerenu));
         }
 
         // Teren dominujący zawsze wynika z pokrycia (to ono decyduje o temperaturze).
@@ -195,7 +219,7 @@ function odtworzStan(dane) {
             pokrycie,
             wysokosc: Number.isFinite(surowe.wysokosc) && surowe.wysokosc >= 0
                 ? surowe.wysokosc
-                : losujWysokosc(teren),
+                : zeStrumieniem(strumienWczytania, () => losujWysokosc(teren)),
             district: dzielnicaPola,
             wCieniu: false,
             temperatura: CONFIG.TEMPERATURA_BAZOWA,
@@ -219,6 +243,7 @@ function odtworzStan(dane) {
     stan.dzielnice = dzielnice;
     stan.nastepnyIdDzielnicy = dzielnice.reduce((maks, dzielnica) => Math.max(maks, dzielnica.id), 0) + 1;
     stan.tura = tura;
+    stan.losowanie = losowanie;
     stan.klimat = {
         zachmurzenie: klimat.zachmurzenie in ZACHMURZENIE ? klimat.zachmurzenie : "mediumClouds",
         wiatr: klimat.wiatr in WIATR ? klimat.wiatr : "mediumWind"

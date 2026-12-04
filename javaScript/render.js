@@ -256,6 +256,7 @@ function renderujStatus() {
         `${t("weather")}: ${etykietaKlimatu("clouds", stan.klimat.zachmurzenie, ZACHMURZENIE)}`;
     el.windInfo.textContent =
         `${t("wind")}: ${etykietaKlimatu("winds", stan.klimat.wiatr, WIATR)}`;
+    el.seedInfo.textContent = `${t("seed")}: ${stan.losowanie.ziarno}`;
 
     el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
     el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;

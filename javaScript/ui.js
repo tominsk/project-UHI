@@ -97,6 +97,9 @@ function podlaczZdarzenia() {
 
     el.generatorEqual.addEventListener("click", () => wypelnijFormularzGeneratora(udzialyPoRowno()));
     el.generateCity.addEventListener("click", generujNoweMiasto);
+    el.useCurrentSeed.addEventListener("click", () => {
+        el.seedInput.value = String(stan.losowanie.ziarno);
+    });
 
     // --- narzędzia ---
 
@@ -299,6 +302,20 @@ function generujNoweMiasto() {
         return;
     }
 
+    // Ziarno: puste pole = nowe losowe ziarno; wpisane = powtórzenie
+    // dokładnie tego samego miasta i tej samej pogody.
+    const tekstZiarna = el.seedInput.value.trim();
+    let ziarno;
+
+    if (tekstZiarna !== "") {
+        ziarno = /^\d+$/.test(tekstZiarna) ? Number(tekstZiarna) : NaN;
+
+        if (!poprawneZiarno(ziarno)) {
+            pokazKomunikatGeneratora(t("seedInvalid", { maks: MAKS_ZIARNO }), "error");
+            return;
+        }
+    }
+
     // Generator zastępuje całą symulację — pytamy, gdy jest co stracić.
     const maDzielnice = Boolean(stan.dzielnice && stan.dzielnice.length > 0);
     const jestCoStracic = stan.tura > 0 || maDzielnice || stan.cofnij.length > 0;
@@ -307,11 +324,14 @@ function generujNoweMiasto() {
         return;
     }
 
-    nowaSymulacja(udzialy);
+    nowaSymulacja(udzialy, ziarno);
 
     wypelnijFormularzPokrycia();
     renderujWszystko();
-    pokazKomunikatGeneratora(t("generatorDone", { n: stan.miasto.length }), "ok");
+    pokazKomunikatGeneratora(
+        t("generatorDone", { n: stan.miasto.length, ziarno: stan.losowanie.ziarno }),
+        "ok"
+    );
 }
 
 function zmienZoom(krok) {

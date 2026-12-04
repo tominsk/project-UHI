@@ -2,8 +2,86 @@
 // utils.js — małe, czyste funkcje pomocnicze (bez DOM i bez stanu)
 // =====================================================================
 
+// ---------------------------------------------------------------------
+// Losowanie z ziarnem (powtarzalne symulacje)
+//
+// Model nie używa Math.random. Każda losowa liczba pochodzi z jednego
+// z "strumieni" i jest wyliczana z trzech liczb: ziarna symulacji, numeru
+// strumienia i licznika (generator licznikowy: liczba = hash(ziarno,
+// strumień, licznik)). Dzięki temu:
+//   - to samo ziarno daje zawsze to samo miasto i tę samą pogodę,
+//   - strumienie są od siebie niezależne: edycja pól nie zmienia pogody
+//     kolejnych dni (ważne przy porównaniu scenariuszy A/B),
+//   - stan generatora to zwykłe liczby, które łatwo zapisać do pliku.
+//
+// Funkcja mieszaj32 to hash "lowbias32" (C. Wellons, hash-prospector):
+// szybki, dobrze mieszający bity i łatwy do przeniesienia do innego języka.
+// ---------------------------------------------------------------------
+
+const STRUMIENIE = {
+    MIASTO: 1,       // generowanie miasta
+    POGODA: 2,       // pogoda kolejnych dni (licznik wynika z numeru tury)
+    EDYCJE: 3,       // losowe elementy edycji (wysokość, pokrycie domów)
+    WCZYTANIE: 4     // uzupełnianie brakujących danych przy wczytaniu pliku
+};
+
+const MAKS_ZIARNO = 4294967295;   // 2^32 - 1
+
+function mieszaj32(x) {
+    x = x >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+    x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+    return (x ^ (x >>> 16)) >>> 0;
+}
+
+// Liczba z przedziału [0, 1) dla (ziarno, strumień, licznik).
+function losowaZ(ziarno, strumien, licznik) {
+    const h = mieszaj32((mieszaj32(mieszaj32(ziarno) ^ strumien) + licznik) >>> 0);
+    return h / 4294967296;
+}
+
+function poprawneZiarno(ziarno) {
+    return Number.isInteger(ziarno) && ziarno >= 0 && ziarno <= MAKS_ZIARNO;
+}
+
+// Nowe ziarno, gdy użytkownik nie podał własnego. To jedyne miejsce
+// (poza rzutem kostką), gdzie wolno użyć losowości systemowej.
+function noweZiarno() {
+    return Math.floor(Math.random() * (MAKS_ZIARNO + 1));
+}
+
+// Aktywny strumień: { ziarno, strumien, licznik }. Ustawia go tylko
+// zeStrumieniem(), więc każde losowanie w modelu ma jawne źródło.
+let aktywnyStrumien = null;
+
+// Wykonuje funkcję z podanym strumieniem i zwraca jej wynik.
+// Licznik strumienia jest zwiększany przy każdym losowaniu, więc po
+// powrocie strumien.licznik mówi, ile liczb zużyto.
+function zeStrumieniem(strumien, funkcja) {
+    const poprzedni = aktywnyStrumien;
+    aktywnyStrumien = strumien;
+
+    try {
+        return funkcja();
+    } finally {
+        aktywnyStrumien = poprzedni;
+    }
+}
+
+// Liczba z przedziału [0, 1) z aktywnego strumienia. Bez strumienia
+// (np. rzut kostką w interfejsie, który nie należy do modelu) — Math.random.
+function losowa() {
+    const s = aktywnyStrumien;
+
+    if (!s) {
+        return Math.random();
+    }
+
+    return losowaZ(s.ziarno, s.strumien, s.licznik++);
+}
+
 function losowaCalkowita(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
+    return Math.floor(losowa() * (max - min + 1)) + min;
 }
 
 function rzutKostka(sciany = CONFIG.KOSTKA) {
@@ -15,7 +93,7 @@ function rzutKostka(sciany = CONFIG.KOSTKA) {
 function losujKlucz(tabela) {
     const klucze = Object.keys(tabela);
     const suma = klucze.reduce((s, k) => s + tabela[k].waga, 0);
-    let los = Math.random() * suma;
+    let los = losowa() * suma;
 
     for (const klucz of klucze) {
         los -= tabela[klucz].waga;

@@ -621,6 +621,30 @@ label[for="districtTypeSelect"] {
     margin: 10px 0 14px;
 }
 
+/* generator: ziarno losowania */
+.seed-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.seed-row label {
+    grid-column: 1 / -1;
+    font-size: 13px;
+}
+
+.seed-row input {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: monospace;
+}
+
+#seedInfo {
+    font-family: monospace;
+}
+
 #generatorSum.invalid {
     color: var(--danger);
 }
