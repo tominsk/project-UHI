@@ -116,3 +116,14 @@ test("poprawnaData odrzuca błędne daty", () => {
         assert.equal(m.poprawnaData(zla), false, String(zla));
     }
 });
+
+test("temperatura odniesienia = tło + pogoda; ΔT miasta liczone względem niej", () => {
+    const m = modelOd("2026-12-03");
+    m.ustawKlimat("mediumClouds", "strongWind");
+
+    const s = m.stan.statystyki;
+    const oczekiwane = m.tloKlimatyczne() + m.ZACHMURZENIE.mediumClouds.modyfikator + m.WIATR.strongWind.modyfikator;
+
+    assert.ok(Math.abs(s.odniesienie - oczekiwane) < 1e-9);
+    assert.ok(Math.abs(s.deltaSrednia - (s.srednia - s.odniesienie)) < 1e-9);
+});

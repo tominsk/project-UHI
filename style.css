@@ -654,3 +654,11 @@ label[for="districtTypeSelect"] {
     font-size: 13px;
     color: var(--text-muted);
 }
+
+/* nagłówek legendy ΔT (temperatura odniesienia dnia) */
+.legend-title {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    max-width: 220px;
+}

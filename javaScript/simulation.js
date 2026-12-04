@@ -31,6 +31,15 @@ function modyfikatoryKlimatu() {
     };
 }
 
+// Temperatura odniesienia dnia (°C): tło klimatyczne + wpływ pogody, czyli
+// temperatura, jaką model daje polu bez wpływu terenu, sąsiadów i cienia.
+// Od niej liczone jest ΔT w widoku temperatury i w statystykach.
+// TYMCZASOWE: po dodaniu brzegu podmiejskiego (B5) odniesieniem będzie
+// temperatura terenu podmiejskiego, czyli klasyczne ΔT(miasto–wieś).
+function temperaturaOdniesienia(klimat = modyfikatoryKlimatu()) {
+    return klimat.tlo + klimat.zachmurzenie + klimat.wiatr;
+}
+
 // Temperatura tła klimatycznego (°C) w dniu danej tury — krzywa roczna
 // dopasowana do norm 1991–2020 (wzór i źródło: KLIMAT_TLA w config.js).
 function tloKlimatyczne(tura = stan.tura) {
@@ -280,7 +289,11 @@ function obliczStatystyki() {
         udzialTerenu[id] = sumaPokrycia[id] / (n * 100) * 100;
     }
 
+    const odniesienie = temperaturaOdniesienia();
+
     return {
+        odniesienie,                            // °C, patrz temperaturaOdniesienia()
+        deltaSrednia: suma / n - odniesienie,   // o ile miasto jest średnio cieplejsze od odniesienia
         srednia: suma / n,          // bez zaokrąglania — zaokrągla dopiero wyświetlanie
                                     // (podwójne zaokrąglenie 0.01 -> 0.1 zawyżało wynik o 0.1°C)
         min: miasto[minIndex].temperatura,
