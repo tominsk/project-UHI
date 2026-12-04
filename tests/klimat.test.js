@@ -127,3 +127,26 @@ test("temperatura odniesienia = tło + pogoda; ΔT miasta liczone względem niej
     assert.ok(Math.abs(s.odniesienie - oczekiwane) < 1e-9);
     assert.ok(Math.abs(s.deltaSrednia - (s.srednia - s.odniesienie)) < 1e-9);
 });
+
+test("następna pora roku = symulacja każdego dnia (identycznie jak kolejne tury)", () => {
+    const a = modelOd("2026-06-15");
+    const b = modelOd("2026-06-15");
+
+    a.zmienPoreRoku();                                  // -> 1 września
+    while (b.kalendarz().data !== "2026-09-01") {
+        b.nastepnaTura();
+    }
+
+    assert.equal(a.stan.tura, b.stan.tura);
+    assert.deepEqual([...a.stan.miasto].map(p => p.temperatura), [...b.stan.miasto].map(p => p.temperatura));
+    assert.deepEqual([...a.stan.historiaMiasta].map(w => w.tura), [...b.stan.historiaMiasta].map(w => w.tura));
+});
+
+test("po przeskoku do zimy miasto nie niesie ciepła lata", () => {
+    const m = modelOd("2026-06-01");
+    m.zmienPoreRoku();
+    m.zmienPoreRoku();                                  // -> 1 grudnia
+
+    assert.equal(m.kalendarz().data, "2026-12-01");
+    assert.ok(m.stan.statystyki.deltaSrednia < 4, `średnie ΔT ${m.stan.statystyki.deltaSrednia.toFixed(2)}`);
+});
