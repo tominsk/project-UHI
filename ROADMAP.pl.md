@@ -62,7 +62,7 @@ gantt
 - [x] Tło klimatyczne z danych (normy miesięczne dla wybranego miasta) zamiast stałej 25°C — Warszawa-Okęcie 1991–2020
 - [x] Wpływ sąsiadów jako dyfuzja (różnica temperatur), brzeg siatki o warunkach podmiejskich
 - [x] Pole/obszar referencyjny „wieś” i wskaźnik ΔT(miasto–wieś) — brzeg siatki jako teren podmiejski
-- [ ] Przypisanie typów terenu do klas **LCZ** (Stewart & Oke, 2012) i tabela parametrów ze źródłem przy każdej wartości
+- [x] Przypisanie typów terenu do klas **LCZ** (Stewart & Oke, 2012) i tabela parametrów ze źródłem przy każdej wartości — docs/model.md, rozdz. 5–6
 
 **Gotowe, gdy:** te same dane i ziarno dają ten sam wynik, testy przechodzą, a każdy parametr ma źródło albo jest oznaczony jako „założenie”.
 

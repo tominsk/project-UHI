@@ -16,7 +16,11 @@ const CONFIG = {
     PROG_PRZEGRZANIA: 30,                // °C — pole cieplejsze jest "przegrzane"
 
     PROG_WYSOKOSCI_CIENIA: 20,           // m — od tej wysokości obiekt rzuca cień
-    KARA_CIENIA: -1,                     // °C dla pola w cieniu
+    KARA_CIENIA: 0,                      // °C dla pola w cieniu. Od C2 = 0 (było -1): modyfikatory LCZ
+                                         // opisują całe dzielnice i już zawierają zacienienie ulic,
+                                         // a -1°C na ok. 20% pól było większe niż różnice między
+                                         // klasami LCZ. Mechanizm zostaje (widok cienia); wróci
+                                         // w v0.3 z położeniem Słońca.
     KIERUNEK_CIENIA: { dx: 1, dy: 0 },   // cień pada na pole po prawej (wschód)
 
     KOSTKA: 24,                          // liczba ścianek kostki "Rzuć kostką"
@@ -168,15 +172,18 @@ const POCZATEK_PORY = { spring: 3, summer: 6, autumn: 9, winter: 12 };
 // bezwzględna od 15 do 35°C dawała zimą jeden kolor dla całego miasta).
 // Pole o ΔT dostaje kolor pierwszego przedziału, dla którego ΔT < do.
 
+// Progi dobrane do skali średniej dobowej temperatury powietrza (od C2):
+// różnice między klasami LCZ to dziesiąte części stopnia do ok. 1°C.
+// (Wcześniej, przy umownych modyfikatorach do +8°C: ±0,5 / 2 / 4 / 6°C.)
 const SKALA_DELTA_T = [
-    { do: -6,       kolor: "#1e3a8a" },
-    { do: -4,       kolor: "#2563eb" },
-    { do: -2,       kolor: "#60a5fa" },
-    { do: -0.5,     kolor: "#bfdbfe" },
-    { do: 0.5,      kolor: "#e2e8f0" },
-    { do: 2,        kolor: "#fecaca" },
-    { do: 4,        kolor: "#f87171" },
-    { do: 6,        kolor: "#dc2626" },
+    { do: -1.5,     kolor: "#1e3a8a" },
+    { do: -1,       kolor: "#2563eb" },
+    { do: -0.5,     kolor: "#60a5fa" },
+    { do: -0.1,     kolor: "#bfdbfe" },
+    { do: 0.1,      kolor: "#e2e8f0" },
+    { do: 0.5,      kolor: "#fecaca" },
+    { do: 1,        kolor: "#f87171" },
+    { do: 1.5,      kolor: "#dc2626" },
     { do: Infinity, kolor: "#7f1d1d" }
 ];
 
