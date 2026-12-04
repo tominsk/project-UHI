@@ -247,7 +247,7 @@ label[for="terrainSelect"] {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 20px 20px 80px 70px;      /* lewy odstęp na pasek zoomu, dolny na legendę */
+    padding: 20px 20px 20px 70px;      /* lewy odstęp na pasek zoomu (legenda jest pod mapą) */
 }
 
 #board {
@@ -304,15 +304,26 @@ label[for="terrainSelect"] {
     pointer-events: none;
 }
 
+/* Legenda (ΔT, dzielnice): poziomy pasek POD mapą, w normalnym układzie
+   panelu — nie nakłada się na planszę. Wcześniej była pozycjonowana
+   absolutnie w prawym dolnym rogu i po rozbudowie (9 przedziałów ΔT
+   + nagłówek) zasłaniała pola. */
 .temperature-legend {
-    position: absolute;
-    bottom: 20px;
-    right: 20px;
-    z-index: 100;
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0 20px 12px 70px;
+    padding: 8px 12px;
     background: rgba(15, 23, 42, 0.95);
     border: 1px solid var(--border-soft);
     border-radius: 10px;
-    padding: 12px;
+}
+
+/* display: flex nadpisałby atrybut hidden */
+.temperature-legend[hidden] {
+    display: none;
 }
 
 .legend-item {
@@ -655,10 +666,9 @@ label[for="districtTypeSelect"] {
     color: var(--text-muted);
 }
 
-/* nagłówek legendy ΔT (temperatura odniesienia dnia) */
+/* nagłówek legendy ΔT (temperatura odniesienia dnia) — w osobnym wierszu */
 .legend-title {
+    flex-basis: 100%;
     font-size: 12px;
     color: var(--text-muted);
-    margin-bottom: 6px;
-    max-width: 220px;
 }
