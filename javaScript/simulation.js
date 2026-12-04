@@ -31,13 +31,25 @@ function modyfikatoryKlimatu() {
     };
 }
 
-// Temperatura odniesienia dnia (°C) = temperatura terenu podmiejskiego:
-// tło klimatyczne + wpływ pogody + modyfikator brzegu (z definicji 0).
+// Temperatura RÓWNOWAGOWA terenu podmiejskiego (°C): tło klimatyczne +
+// wpływ pogody + modyfikator brzegu (z definicji 0).
+function rownowagaPodmiejska(klimat = modyfikatoryKlimatu()) {
+    return klimat.tlo + klimat.zachmurzenie + klimat.wiatr + WYMIANA_CIEPLA.MODYFIKATOR_BRZEGU;
+}
+
+// Temperatura odniesienia (°C) = obecna temperatura terenu podmiejskiego.
 // To temperatura brzegu siatki i punkt odniesienia ΔT w widoku temperatury
 // i w statystykach — czyli ΔT to kontrast miasto–teren podmiejski,
-// klasyczna miara intensywności miejskiej wyspy ciepła.
-function temperaturaOdniesienia(klimat = modyfikatoryKlimatu()) {
-    return klimat.tlo + klimat.zachmurzenie + klimat.wiatr + WYMIANA_CIEPLA.MODYFIKATOR_BRZEGU;
+// klasyczna miara intensywności miejskiej wyspy ciepła. Teren podmiejski
+// ma bezwładność (zblizDoDocelowych), więc nie skacze z każdą zmianą pogody.
+function temperaturaOdniesienia() {
+    return stan.temperaturaPodmiejska ?? rownowagaPodmiejska();
+}
+
+// Bezwładność terenu podmiejskiego — ten sam wzór co dla pól (policzSkladniki).
+function bezwladnoscPodmiejska() {
+    const c = WYMIANA_CIEPLA.POJEMNOSC_BRZEGU;
+    return c / (c + 2);
 }
 
 // Temperatura tła klimatycznego (°C) w dniu danej tury — krzywa roczna
@@ -147,8 +159,8 @@ function pobierzSasiadow(index, rozmiar = CONFIG.ROZMIAR_MIASTA) {
 // WYMIANA_CIEPLA). Wcześniej poza siatką "nic nie było", więc pole
 // w rogu miało 3 sąsiadów, przy krawędzi 5, a w środku 8 — i ten sam teren
 // miał inną temperaturę zależnie od położenia (artefakt krawędzi).
-function temperaturaBrzegu(klimat = modyfikatoryKlimatu()) {
-    return temperaturaOdniesienia(klimat);
+function temperaturaBrzegu() {
+    return temperaturaOdniesienia();
 }
 
 // Σ_j w_j · (T_j − T_i) po ośmiu kierunkach; kierunki poza siatką
@@ -207,7 +219,7 @@ function policzZacienienie() {
 // liczby służą do obliczeń i do tooltipa, więc rozpiska zawsze sumuje się
 // do temperatury docelowej. Aktualna temperatura pola dochodzi do docelowej
 // stopniowo, w krokach czasu (zblizDoDocelowych).
-function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temperaturaBrzegu(klimat)) {
+function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temperaturaBrzegu()) {
     const pole = stan.miasto[index];
 
     // Bezwładność: jaka część różnicy temperatur zostaje po jednym kroku.
@@ -247,7 +259,7 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temper
 // znaczenia, a wymiana z sąsiadami jest symetryczna.
 function policzDocelowe() {
     const klimat = modyfikatoryKlimatu();
-    const tBrzegu = temperaturaBrzegu(klimat);
+    const tBrzegu = temperaturaBrzegu();
     const skladniki = stan.miasto.map((pole, index) => policzSkladniki(index, klimat, tBrzegu));
 
     stan.miasto.forEach((pole, index) => {
@@ -255,10 +267,18 @@ function policzDocelowe() {
     });
 }
 
-// Jeden krok bezwładności dla wszystkich pól jednocześnie.
+// Jeden krok bezwładności dla wszystkich pól i terenu podmiejskiego
+// jednocześnie (cele pól policzone wcześniej z temperatur sprzed kroku).
 // Zwraca największą zmianę temperatury (°C) — do sprawdzania zbieżności.
 function zblizDoDocelowych() {
     let maksZmiana = 0;
+
+    const rownowaga = rownowagaPodmiejska();
+    const poprzednia = stan.temperaturaPodmiejska ?? rownowaga;
+    const bp = bezwladnoscPodmiejska();
+
+    stan.temperaturaPodmiejska = rownowaga * (1 - bp) + poprzednia * bp;
+    maksZmiana = Math.abs(stan.temperaturaPodmiejska - poprzednia);
 
     for (const pole of stan.miasto) {
         const b = pole.skladniki.wspolczynnikBezwladnosci;
@@ -731,6 +751,7 @@ function nowaSymulacja(udzialy, ziarno) {
         () => generujMiasto(udzialy)
     );
     losujKlimat();
+    stan.temperaturaPodmiejska = null;      // rozruch zaczyna od równowagowej
     rozruch();
 
     return { ok: true, ziarno };

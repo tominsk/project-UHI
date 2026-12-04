@@ -20,7 +20,7 @@
 //   3        — jak 2 + "losowanie": { ziarno, licznikEdycji }, czyli stan
 //              generatora losowego, aktualna temperatura każdego pola
 //              i klimat.reczny (zablokowana ręczna pogoda), "dataStartowa"
-//              (data tury 0). Starsze pliki dostają nowe ziarno, temperatury
+//              (data tury 0), "temperaturaPodmiejska" (brzeg / odniesienie ΔT). Starsze pliki dostają nowe ziarno, temperatury
 //              z rozruchu i domyślną datę startową (1 czerwca).
 // =====================================================================
 
@@ -32,6 +32,7 @@ function serializujStan() {
         wersja: CONFIG.WERSJA_ZAPISU,
         tura: stan.tura,
         dataStartowa: stan.dataStartowa,
+        temperaturaPodmiejska: stan.temperaturaPodmiejska,
         losowanie: { ...stan.losowanie },
         klimat: { ...stan.klimat },
         dzielnice: stan.dzielnice.map(dzielnica => ({ ...dzielnica })),
@@ -263,7 +264,11 @@ function odtworzStan(dane) {
     // Temperatury z pliku (wersja 3) — symulacja toczy się dalej dokładnie
     // tak, jak przed zapisem. Bez nich (starsze pliki albo brak choć jednej
     // wartości) liczymy rozruch od stanu ustalonego.
-    if (stan.miasto.every(pole => pole.temperatura !== null)) {
+    stan.temperaturaPodmiejska = Number.isFinite(dane.temperaturaPodmiejska)
+        ? dane.temperaturaPodmiejska
+        : null;
+
+    if (stan.miasto.every(pole => pole.temperatura !== null) && stan.temperaturaPodmiejska !== null) {
         odswiez();
     } else {
         for (const pole of stan.miasto) {
