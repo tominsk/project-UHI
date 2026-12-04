@@ -105,6 +105,42 @@ function losujKlucz(tabela) {
     return klucze[klucze.length - 1];
 }
 
+// ---------------------------------------------------------------------
+// Daty (kalendarz symulacji). Wszystko w UTC, żeby czas letni i strefa
+// czasowa komputera nie przesuwały dni.
+// ---------------------------------------------------------------------
+
+const MS_DZIEN = 86400000;
+
+// "2026-06-01" -> true; "2026-02-30", "1.06.2026" -> false
+function poprawnaData(tekst) {
+    if (typeof tekst !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(tekst)) {
+        return false;
+    }
+
+    const d = new Date(tekst + "T00:00:00Z");
+
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === tekst;
+}
+
+function dataDoMs(tekst) {
+    return Date.parse(tekst + "T00:00:00Z");
+}
+
+function msDoDaty(ms) {
+    return new Date(ms).toISOString().slice(0, 10);
+}
+
+// Data do wyświetlenia: "2026-06-01" -> "1.06.2026" (pl) albo bez zmian (en).
+function fmtData(tekst, jezyk = "pl") {
+    if (jezyk !== "pl") {
+        return tekst;
+    }
+
+    const [r, m, d] = tekst.split("-");
+    return `${Number(d)}.${m}.${r}`;
+}
+
 function zaokraglij(liczba, miejsca = 1) {
     const mnoznik = 10 ** miejsca;
     return Math.round(liczba * mnoznik) / mnoznik;

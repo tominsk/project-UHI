@@ -17,7 +17,7 @@ odtwarza się z scenariusza i commita modelu zapisanego w `metadane.json`).
 | `opis` | nie | dowolny tekst, trafia do metadanych |
 | `ziarna` | nie (domyślnie `[1]`) | lista ziaren; każde to osobna symulacja (seria Monte Carlo). Zamiast listy można podać `"ziarno": 7` |
 | `miasto` | nie | `{ "udzialy": { "block": 50, ... } }` — generator (suma 100%), albo `{ "plik": "mapa.json" }` — mapa zapisana w symulatorze (ścieżka względem pliku scenariusza); bez tego pola: miasto losowe |
-| `dataStartowa` | nie | data tury 0, np. `"2026-06-01"` (od kroku B3) |
+| `dataStartowa` | nie | data tury 0, np. `"2026-07-01"`; domyślnie z pliku mapy albo `CONFIG.DATA_STARTOWA` (1 czerwca 2026) |
 | `edycje` | nie | lista zmian stosowanych po zbudowaniu miasta (patrz niżej) |
 | `pogoda` | nie (domyślnie `"losowa"`) | `"losowa"` (z ziarna) albo stała: `{ "zachmurzenie": "lowClouds", "wiatr": "noWind" }` |
 | `tury` | tak | liczba kroków czasu (dni) po turze 0 |

@@ -248,7 +248,7 @@ function renderujLegendeDzielnic() {
 function renderujStatus() {
     const data = kalendarz();
 
-    el.yearInfo.textContent = `${t("year")}: ${data.rok}`;
+    el.yearInfo.textContent = `${t("date")}: ${fmtData(data.data, stan.lang)}`;
     el.turnInfo.textContent = `${t("turn")}: ${stan.tura}`;
     el.seasonInfo.textContent =
         `${t("season")}: ${t("seasons." + data.pora)} · ${t("phases." + data.faza)}`;
@@ -392,7 +392,6 @@ function tekstTooltipu(index) {
         `${t("tipTerrain")}: ${fmtZnak(s.teren)}°C`,
         `${t("tipWeather")}: ${fmtZnak(s.zachmurzenie)}°C`,
         `${t("tipWind")}: ${fmtZnak(s.wiatr)}°C`,
-        `${t("tipSeason")} (${t("phases." + kalendarz().faza)}): ${fmtZnak(s.pora)}°C`,
         `${t("tipNeighbors")}: ${fmtZnak(s.sasiedzi)}°C`,
         `${t("tipHeatStorage")}: ${fmt(s.bezwladnosc * 100, 0)}%`
     );

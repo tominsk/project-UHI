@@ -18,6 +18,7 @@ const texts = {
 
         // pasek górny
         year: "Rok",
+        date: "Data",
         turn: "Tura",
         season: "Pora roku",
         weather: "Pogoda",
@@ -141,11 +142,10 @@ const texts = {
 
         // tooltip pola
         tipCoverage: "Pokrycie powierzchni pola",
-        tipBase: "Bazowa",
+        tipBase: "Tło klimatyczne (Warszawa, normy 1991–2020)",
         tipTerrain: "Teren (pokrycie)",
         tipWeather: "Pogoda",
         tipWind: "Wiatr",
-        tipSeason: "Pora roku",
         tipNeighbors: "Wpływ sąsiadów",
         tipShade: "Cień",
         tipRecent: "Ostatnie temperatury",
@@ -221,6 +221,7 @@ const texts = {
         button: "Polski",
 
         year: "Year",
+        date: "Date",
         turn: "Turn",
         season: "Season",
         weather: "Weather",
@@ -340,11 +341,10 @@ const texts = {
         expertOverheated: "Overheated fields",
 
         tipCoverage: "Field surface coverage",
-        tipBase: "Base",
+        tipBase: "Climate background (Warsaw, 1991–2020 normals)",
         tipTerrain: "Terrain (coverage)",
         tipWeather: "Weather",
         tipWind: "Wind",
-        tipSeason: "Season",
         tipNeighbors: "Neighbour influence",
         tipShade: "Shade",
         tipRecent: "Recent temperatures",

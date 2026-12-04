@@ -25,10 +25,19 @@ function modyfikatoryKlimatu() {
     const k = stan.klimat;
 
     return {
+        tlo: tloKlimatyczne(),
         zachmurzenie: ZACHMURZENIE[k.zachmurzenie].modyfikator,
-        wiatr: WIATR[k.wiatr].modyfikator,
-        pora: modyfikatorPory()
+        wiatr: WIATR[k.wiatr].modyfikator
     };
+}
+
+// Temperatura tła klimatycznego (°C) w dniu danej tury — krzywa roczna
+// dopasowana do norm 1991–2020 (wzór i źródło: KLIMAT_TLA w config.js).
+function tloKlimatyczne(tura = stan.tura) {
+    const { dzienRoku } = kalendarz(tura);
+    const k = KLIMAT_TLA;
+
+    return k.srednia + k.amplituda * Math.cos(2 * Math.PI * (dzienRoku - k.dzienMaksimum) / 365.25);
 }
 
 // Pogoda dnia zależy tylko od ziarna i numeru tury (strumień POGODA),
@@ -54,40 +63,46 @@ function losujKlimat() {
 }
 
 // --- Kalendarz -------------------------------------------------------------
-// Jedna tura = jeden dzień. Pora roku, jej część i rok wynikają z numeru tury
-// (nie są osobno zapisanym stanem, więc nie mogą się z nim rozjechać):
-// pory następują po sobie (KOLEJNOSC_POR), każda trwa CONFIG.DNI_W_PORZE dni
-// i dzieli się na trzy części (początek, środek, koniec).
-// Zwraca { rok, pora, faza, dzienPory (1..91), dzienRoku (1..364) }.
+// Jedna tura = jeden dzień prawdziwego kalendarza (z latami przestępnymi):
+// tura 0 to stan.dataStartowa, tura t to t dni później. Data, pora roku
+// i jej część wynikają z numeru tury (nie są osobno zapisanym stanem, więc
+// nie mogą się z nim rozjechać). Pory są meteorologiczne (config.js).
+// Zwraca { data ("RRRR-MM-DD"), rok, miesiac (1–12), dzien, dzienRoku
+// (1–366), pora, faza }.
 function kalendarz(tura = stan.tura) {
-    const dniWRoku = KOLEJNOSC_POR.length * CONFIG.DNI_W_PORZE;
-    const przesuniecie = KOLEJNOSC_POR.indexOf(CONFIG.POCZATKOWA_PORA) * CONFIG.DNI_W_PORZE;
-    const dzienRoku = (tura + przesuniecie) % dniWRoku;
-    const dzienPory = dzienRoku % CONFIG.DNI_W_PORZE;
+    const ms = dataDoMs(stan.dataStartowa) + tura * MS_DZIEN;
+    const d = new Date(ms);
+    const rok = d.getUTCFullYear();
+    const miesiac = d.getUTCMonth() + 1;
+    const pora = KOLEJNOSC_POR.find(
+        p => (miesiac - POCZATEK_PORY[p] + 12) % 12 < 3
+    );
 
     return {
-        rok: CONFIG.ROK_STARTOWY + Math.floor(tura / dniWRoku),
-        pora: KOLEJNOSC_POR[Math.floor(dzienRoku / CONFIG.DNI_W_PORZE)],
-        faza: FAZY_PORY[Math.floor(dzienPory * FAZY_PORY.length / CONFIG.DNI_W_PORZE)],
-        dzienPory: dzienPory + 1,
-        dzienRoku: dzienRoku + 1
+        data: msDoDaty(ms),
+        rok,
+        miesiac,
+        dzien: d.getUTCDate(),
+        dzienRoku: Math.round((ms - Date.UTC(rok, 0, 1)) / MS_DZIEN) + 1,
+        pora,
+        faza: FAZY_PORY[(miesiac - POCZATEK_PORY[pora] + 12) % 12]
     };
 }
 
-// Wpływ pory roku i jej części na temperaturę (°C).
-function modyfikatorPory(tura = stan.tura) {
-    const { pora, faza } = kalendarz(tura);
-
-    return PORY_ROKU[pora].fazy[faza];
-}
-
-// "Zmień porę roku" przeskakuje na pierwszy dzień następnej pory (po zimie
-// jest wiosna i zaczyna się nowy rok kalendarzowy symulacji). Pominięte dni
-// nie są symulowane — w historii temperatur zostaje jeden punkt.
+// "Następna pora roku" przeskakuje na pierwszy dzień następnej pory
+// (1 marca, 1 czerwca, 1 września albo 1 grudnia). Pominięte dni nie są
+// symulowane — w historii temperatur zostaje jeden punkt.
 function zmienPoreRoku() {
-    const { dzienPory } = kalendarz();
+    const { rok, miesiac, pora } = kalendarz();
+    const nastepna = KOLEJNOSC_POR[(KOLEJNOSC_POR.indexOf(pora) + 1) % KOLEJNOSC_POR.length];
+    const miesiacNastepnej = POCZATEK_PORY[nastepna];
 
-    stan.tura += CONFIG.DNI_W_PORZE - dzienPory + 1;
+    // Zima obejmuje przełom roku: z grudnia na wiosnę przechodzimy do
+    // następnego roku; ze stycznia i lutego — w tym samym roku.
+    const rokNastepnej = miesiacNastepnej > miesiac ? rok : rok + 1;
+    const ms = Date.UTC(rokNastepnej, miesiacNastepnej - 1, 1);
+
+    stan.tura = Math.round((ms - dataDoMs(stan.dataStartowa)) / MS_DZIEN);
     losujKlimat();
     krokCzasu();
 }
@@ -162,11 +177,10 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu()) {
     const pole = stan.miasto[index];
 
     const skladniki = {
-        baza: CONFIG.TEMPERATURA_BAZOWA,
+        baza: klimat.tlo,                    // tło klimatyczne dnia (KLIMAT_TLA)
         teren: modyfikatorPokrycia(pole.pokrycie),
         zachmurzenie: klimat.zachmurzenie,
         wiatr: klimat.wiatr,
-        pora: klimat.pora,
         sasiedzi: wplywSasiadow(index),
         cien: pole.wCieniu ? CONFIG.KARA_CIENIA : 0
     };
@@ -176,7 +190,7 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu()) {
     // temperaturę ok. 0.01°C przed celem i kumulowało błąd w długich seriach.
     skladniki.docelowa =
         skladniki.baza + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
-        skladniki.pora + skladniki.sasiedzi + skladniki.cien;
+        skladniki.sasiedzi + skladniki.cien;
 
     // Bezwładność: jaka część różnicy temperatur zostaje po jednym kroku.
     // UWAGA: współczynnik umowny i bez jednostek — w v0.1 (B4) zastąpi go
@@ -518,7 +532,7 @@ function nowePole(teren) {
         wysokosc: losujWysokosc(teren),
         district: null,
         wCieniu: false,
-        temperatura: CONFIG.TEMPERATURA_BAZOWA,
+        temperatura: KLIMAT_TLA.srednia,    // tylko punkt startu rozruchu
         skladniki: null,
         historiaTemperatur: []
     };
@@ -624,8 +638,8 @@ function generujMiasto(udzialy) {
     stan.miasto = potasuj(typyPol).map(id => nowePole(terenyPoId[id]));
 }
 
-// Nowa symulacja zaczyna od tury 0 = pierwszego dnia pory CONFIG.POCZATKOWA_PORA
-// (domyślnie lato), a pora i jej modyfikator wynikają z kalendarza.
+// Nowa symulacja zaczyna od tury 0 = CONFIG.DATA_STARTOWA (domyślnie 1 czerwca),
+// a data, pora roku i tło klimatyczne wynikają z kalendarza.
 function nowaSymulacja(udzialy, ziarno) {
     // udzialy (opcjonalne): { idTerenu: procent } z generatora, patrz generujMiasto().
     // ziarno (opcjonalne): liczba całkowita 0..2^32-1; bez niego losujemy nowe.
@@ -651,6 +665,7 @@ function nowaSymulacja(udzialy, ziarno) {
     stan.losowanie = { ziarno, licznikEdycji: 0 };
     stan.klimat.reczny = false;
     stan.tura = 0;
+    stan.dataStartowa = CONFIG.DATA_STARTOWA;
     stan.historiaMiasta = [];
     stan.cofnij = [];
     stan.ponow = [];

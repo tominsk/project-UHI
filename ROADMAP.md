@@ -55,11 +55,11 @@ gantt
 
 - [x] Separate "refresh view" from "time step" (inertia only when time passes) + spin-up
 - [x] Seeded random generator
-- [ ] Headless Node runner + batch runs from a config file
+- [x] Headless Node runner + batch runs from a config file
 - [ ] Model tests (reproducibility, energy conservation in diffusion, grid edges)
 - [ ] Output variable: land surface temperature (LST); air temperature as a later option
 - [ ] Cell size in metres (default 100 m → 2×2 km area)
-- [ ] Climate background from data (monthly normals for the chosen city) instead of fixed 25°C
+- [x] Climate background from data (monthly normals for the chosen city) instead of fixed 25°C — Warsaw-Okęcie 1991–2020
 - [ ] Neighbour influence as diffusion (temperature difference), rural boundary conditions
 - [ ] Rural reference cell/area and ΔT(urban–rural) indicator
 - [ ] Map terrain types to **Local Climate Zones** (Stewart & Oke, 2012); parameter table with a source for every value
