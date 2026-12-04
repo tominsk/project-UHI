@@ -296,6 +296,11 @@ function zblizDoDocelowych() {
 // Statystyki
 // ---------------------------------------------------------------------
 
+// Powierzchnia zbioru pól w hektarach (1 ha = 10 000 m²).
+function powierzchniaHa(liczbaPol) {
+    return liczbaPol * CONFIG.ROZMIAR_POLA_M ** 2 / 10000;
+}
+
 function obliczStatystyki() {
     const miasto = stan.miasto;
     const n = miasto.length;
@@ -347,6 +352,7 @@ function obliczStatystyki() {
     const odniesienie = temperaturaOdniesienia();
 
     return {
+        powierzchniaHa: powierzchniaHa(n),
         odniesienie,                            // °C, patrz temperaturaOdniesienia()
         deltaSrednia: suma / n - odniesienie,   // o ile miasto jest średnio cieplejsze od odniesienia
         srednia: suma / n,          // bez zaokrąglania — zaokrągla dopiero wyświetlanie
@@ -436,6 +442,7 @@ function statystykiDlaPol(indeksy) {
 
     return {
         liczbaPol: n,
+        powierzchniaHa: powierzchniaHa(n),
         srednia: suma / n,          // bez zaokrąglania — zaokrągla dopiero wyświetlanie
         min: miasto[minIndex].temperatura,
         max: miasto[maxIndex].temperatura,

@@ -180,3 +180,12 @@ test("po przeskoku do zimy miasto nie niesie ciepła lata", () => {
     assert.equal(m.kalendarz().data, "2026-12-01");
     assert.ok(m.stan.statystyki.deltaSrednia < 4, `średnie ΔT ${m.stan.statystyki.deltaSrednia.toFixed(2)}`);
 });
+
+test("B1: pole 100 m, miasto 20 x 20 = 400 ha; powierzchnia dzielnic w ha", () => {
+    const m = wczytajModel();
+    m.nowaSymulacja(undefined, 1);
+
+    assert.equal(m.CONFIG.ROZMIAR_POLA_M, 100);
+    assert.equal(m.stan.statystyki.powierzchniaHa, 400);
+    assert.equal(m.stan.statystykiDzielnic.bezDzielnicy.powierzchniaHa, 400);
+});

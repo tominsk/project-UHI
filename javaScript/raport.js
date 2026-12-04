@@ -33,7 +33,9 @@ function wierszRaportu() {
         nazwaDoRaportu("clouds." + stan.klimat.zachmurzenie),
         nazwaDoRaportu("winds." + stan.klimat.wiatr),
         liczbaDoRaportu(stan.miasto[0].skladniki.baza),
+        liczbaDoRaportu(s.odniesienie),
         liczbaDoRaportu(s.srednia),
+        liczbaDoRaportu(s.deltaSrednia),
         liczbaDoRaportu(s.min),
         liczbaDoRaportu(s.max),
         s.przegrzane,
@@ -43,9 +45,9 @@ function wierszRaportu() {
 
 function zbudujCsv(wiersze) {
     const naglowek = stan.lang === "pl"
-        ? ["ziarno", "tura", "data", "pora_roku", "czesc_pory", "pogoda", "wiatr", "tlo_C", "srednia_C",
+        ? ["ziarno", "tura", "data", "pora_roku", "czesc_pory", "pogoda", "wiatr", "tlo_C", "odniesienie_C", "srednia_C", "deltaT_C",
            "minimum_C", "maksimum_C", "przegrzane_pola", "przegrzane_procent"]
-        : ["seed", "turn", "date", "season", "season_part", "weather", "wind", "background_C", "average_C",
+        : ["seed", "turn", "date", "season", "season_part", "weather", "wind", "background_C", "reference_C", "average_C", "deltaT_C",
            "minimum_C", "maximum_C", "overheated_fields", "overheated_percent"];
 
     return [naglowek, ...wiersze]

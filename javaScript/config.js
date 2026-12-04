@@ -10,6 +10,9 @@
 
 const CONFIG = {
     ROZMIAR_MIASTA: 20,                  // siatka ROZMIAR x ROZMIAR pól
+    ROZMIAR_POLA_M: 100,                 // m — bok pola; siatka 20 x 20 = obszar 2 x 2 km (400 ha).
+                                         // Skala dzielnicy (mikroskala/lokalna); taką samą wielkość
+                                         // oczek dostanie siatka z QGIS (v0.2).
     PROG_PRZEGRZANIA: 30,                // °C — pole cieplejsze jest "przegrzane"
 
     PROG_WYSOKOSCI_CIENIA: 20,           // m — od tej wysokości obiekt rzuca cień

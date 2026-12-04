@@ -56,9 +56,9 @@ gantt
 - [x] Rozdzielić „przelicz widok” od „krok czasowy” (bezwładność tylko przy upływie czasu) + rozruch
 - [x] Generator losowy z ziarnem (seed)
 - [x] Uruchamianie modelu w Node bez interfejsu + seria symulacji z pliku konfiguracyjnego
-- [ ] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki)
-- [ ] Zmienna wynikowa: temperatura powierzchni (LST); temperatura powietrza jako opcja późniejsza
-- [ ] Rozmiar pola w metrach (domyślnie 100 m → obszar 2×2 km)
+- [x] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki) — 46 testów w tests/
+- [x] Zmienna wynikowa: temperatura powierzchni (LST); temperatura powietrza jako opcja późniejsza — opisane w docs/model.md (LST od kalibracji v0.4)
+- [x] Rozmiar pola w metrach (domyślnie 100 m → obszar 2×2 km)
 - [x] Tło klimatyczne z danych (normy miesięczne dla wybranego miasta) zamiast stałej 25°C — Warszawa-Okęcie 1991–2020
 - [x] Wpływ sąsiadów jako dyfuzja (różnica temperatur), brzeg siatki o warunkach podmiejskich
 - [x] Pole/obszar referencyjny „wieś” i wskaźnik ΔT(miasto–wieś) — brzeg siatki jako teren podmiejski

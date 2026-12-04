@@ -224,7 +224,9 @@ function wierszPrzebiegu(m, ziarno) {
     }
 
     Object.assign(wiersz, {
+        odniesienie_C: st.odniesienie,          // teren podmiejski (brzeg siatki)
         srednia_C: st.srednia,
+        deltaT_C: st.deltaSrednia,              // intensywność UHI: miasto − teren podmiejski
         min_C: st.min,
         max_C: st.max,
         przegrzane_pola: st.przegrzane,
@@ -234,19 +236,27 @@ function wierszPrzebiegu(m, ziarno) {
     return wiersz;
 }
 
+// x_m, y_m — środek pola w metrach w lokalnym układzie siatki: początek
+// w lewym dolnym rogu, x na wschód, y na północ (jak w GIS). Po
+// georeferencji (v0.2) wystarczy dodać współrzędne narożnika siatki.
 function wierszePol(m, ziarno) {
     const n = m.CONFIG.ROZMIAR_MIASTA;
+    const L = m.CONFIG.ROZMIAR_POLA_M;
+    const odniesienie = m.stan.statystyki.odniesienie;
 
     return m.stan.miasto.map((pole, i) => ({
         ziarno,
         pole: i,
         wiersz: Math.floor(i / n),
         kolumna: i % n,
+        x_m: (i % n + 0.5) * L,
+        y_m: (n - Math.floor(i / n) - 0.5) * L,
         teren: pole.teren.id,
         pokrycie: Object.entries(pole.pokrycie).map(([id, p]) => `${id}:${p}`).join(" "),
         wysokosc_m: pole.wysokosc,
         dzielnica: pole.district ?? "",
         temperatura_C: pole.temperatura,
+        deltaT_C: pole.temperatura - odniesienie,
         docelowa_C: pole.skladniki.docelowa
     }));
 }
@@ -322,10 +332,12 @@ function uruchomScenariusz(plik) {
     }
 
     const wersja = wersjaModelu();
+    const m0 = wczytajModel();
     const metadane = {
         scenariusz: JSON.parse(fs.readFileSync(plik, "utf8")),
         plikScenariusza: path.relative(KATALOG_PROJEKTU, path.resolve(plik)),
         model: wersja,
+        siatka: { pola: `${m0.CONFIG.ROZMIAR_MIASTA} x ${m0.CONFIG.ROZMIAR_MIASTA}`, rozmiarPolaM: m0.CONFIG.ROZMIAR_POLA_M },
         node: process.version,
         uruchomiono: new Date().toISOString(),
         czasSekundy: (Date.now() - start) / 1000,

@@ -56,9 +56,9 @@ gantt
 - [x] Separate "refresh view" from "time step" (inertia only when time passes) + spin-up
 - [x] Seeded random generator
 - [x] Headless Node runner + batch runs from a config file
-- [ ] Model tests (reproducibility, energy conservation in diffusion, grid edges)
-- [ ] Output variable: land surface temperature (LST); air temperature as a later option
-- [ ] Cell size in metres (default 100 m → 2×2 km area)
+- [x] Model tests (reproducibility, energy conservation in diffusion, grid edges) — 46 tests in tests/
+- [x] Output variable: land surface temperature (LST); air temperature as a later option — documented in docs/model.md (LST from v0.4 calibration)
+- [x] Cell size in metres (default 100 m → 2×2 km area)
 - [x] Climate background from data (monthly normals for the chosen city) instead of fixed 25°C — Warsaw-Okęcie 1991–2020
 - [x] Neighbour influence as diffusion (temperature difference), rural boundary conditions
 - [x] Rural reference cell/area and ΔT(urban–rural) indicator — grid boundary as rural surroundings
