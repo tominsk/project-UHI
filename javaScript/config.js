@@ -113,13 +113,24 @@ const POCZATEK_PORY = { spring: 3, summer: 6, autumn: 9, winter: 12 };
 // Pole o temperaturze T dostaje kolor pierwszego przedziału, dla którego T < do.
 // Legenda na mapie jest generowana z tej samej tabeli.
 
-const SKALA_TEMPERATURY = [
-    { do: 15,       kolor: "#2563eb" },
-    { do: 20,       kolor: "#0891b2" },
-    { do: 25,       kolor: "#16a34a" },
-    { do: 30,       kolor: "#ca8a04" },
-    { do: 35,       kolor: "#ea580c" },
-    { do: Infinity, kolor: "#dc2626" }
+// Widok temperatury koloruje pola według ΔT = T − T_odniesienia, czyli o ile
+// pole jest cieplejsze lub chłodniejsze od temperatury odniesienia dnia
+// (temperaturaOdniesienia() w simulation.js). Skala dywergentna: niebieski
+// = chłodniej, biały = jak odniesienie, czerwony = cieplej. Dzięki temu
+// rozkład przestrzenny jest czytelny o każdej porze roku (wcześniej skala
+// bezwzględna od 15 do 35°C dawała zimą jeden kolor dla całego miasta).
+// Pole o ΔT dostaje kolor pierwszego przedziału, dla którego ΔT < do.
+
+const SKALA_DELTA_T = [
+    { do: -6,       kolor: "#1e3a8a" },
+    { do: -4,       kolor: "#2563eb" },
+    { do: -2,       kolor: "#60a5fa" },
+    { do: -0.5,     kolor: "#bfdbfe" },
+    { do: 0.5,      kolor: "#e2e8f0" },
+    { do: 2,        kolor: "#fecaca" },
+    { do: 4,        kolor: "#f87171" },
+    { do: 6,        kolor: "#dc2626" },
+    { do: Infinity, kolor: "#7f1d1d" }
 ];
 
 // --- Kolory dzielnic (widok "Dzielnice" na mapie) ----------------------------

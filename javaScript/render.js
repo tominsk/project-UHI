@@ -15,14 +15,21 @@ let licznikKomunikatu = null;
 // Pomocnicze
 // ---------------------------------------------------------------------
 
-function kolorTemperatury(temperatura) {
-    for (const przedzial of SKALA_TEMPERATURY) {
-        if (temperatura < przedzial.do) {
+// Kolor pola w widoku temperatury: według ΔT względem odniesienia dnia.
+function kolorDeltaT(deltaT) {
+    for (const przedzial of SKALA_DELTA_T) {
+        if (deltaT < przedzial.do) {
             return przedzial.kolor;
         }
     }
 
-    return SKALA_TEMPERATURY[SKALA_TEMPERATURY.length - 1].kolor;
+    return SKALA_DELTA_T[SKALA_DELTA_T.length - 1].kolor;
+}
+
+// Liczba ze znakiem do legendy: -6 -> "−6", 0.5 -> "+0,5" (pl) / "+0.5" (en)
+function fmtProg(liczba) {
+    const tekst = (liczba > 0 ? "+" : liczba < 0 ? "−" : "") + String(Math.abs(liczba));
+    return stan.lang === "pl" ? tekst.replace(".", ",") : tekst;
 }
 
 // "☀️ Małe zachmurzenie (+2°C)" — liczba pochodzi z config.js, nie z tłumaczenia
@@ -166,19 +173,27 @@ function renderujLegende() {
     el.legendPanel.innerHTML = linie.join("");
 }
 
-// Legenda skali temperatur na mapie — z tej samej tabeli, której używa kolorowanie.
+// Legenda skali ΔT na mapie — z tej samej tabeli, której używa kolorowanie.
+// Nagłówek podaje temperaturę odniesienia dnia, więc legenda zmienia się
+// razem z datą i pogodą.
 function renderujLegendeTemperatur() {
-    const wiersze = SKALA_TEMPERATURY.map((przedzial, i) => {
-        const poprzedni = i === 0 ? null : SKALA_TEMPERATURY[i - 1].do;
+    const naglowek = document.createElement("div");
+    naglowek.className = "legend-title";
+    naglowek.textContent = stan.statystyki
+        ? t("legendDeltaT", { t: fmt(stan.statystyki.odniesienie) })
+        : "ΔT";
+
+    const wiersze = SKALA_DELTA_T.map((przedzial, i) => {
+        const poprzedni = i === 0 ? null : SKALA_DELTA_T[i - 1].do;
 
         let opis;
 
         if (poprzedni === null) {
-            opis = `<${przedzial.do}°C`;
+            opis = `< ${fmtProg(przedzial.do)}°C`;
         } else if (przedzial.do === Infinity) {
-            opis = `${poprzedni}°C+`;
+            opis = `> ${fmtProg(poprzedni)}°C`;
         } else {
-            opis = `${poprzedni}–${przedzial.do}°C`;
+            opis = `${fmtProg(poprzedni)} … ${fmtProg(przedzial.do)}°C`;
         }
 
         const wiersz = document.createElement("div");
@@ -196,7 +211,7 @@ function renderujLegendeTemperatur() {
         return wiersz;
     });
 
-    el.temperatureLegend.replaceChildren(...wiersze);
+    el.temperatureLegend.replaceChildren(naglowek, ...wiersze);
 }
 
 // Lista utworzonych dzielnic (cel przypisania / usunięcia). Pierwsza pozycja
@@ -402,7 +417,8 @@ function tekstTooltipu(index) {
 
     linie.push(
         `= ${fmt(s.docelowa)}°C (${t("tipTarget")})`,
-        `${t("tipCurrent")}: ${fmt(pole.temperatura)}°C`,
+        `${t("tipCurrent")}: ${fmt(pole.temperatura)}°C ` +
+            `(ΔT ${fmtZnak(pole.temperatura - stan.statystyki.odniesienie)}°C)`,
         "",
         `${t("tipRecent")}:`,
         ...pole.historiaTemperatur
@@ -426,7 +442,7 @@ function czyscPodswietlenie() {
 // Kolor tła komórki zależy od widoku: typ terenu, temperatura albo dzielnica.
 function kolorKomorki(pole, koloryDzielnic) {
     if (stan.widok === "temperature") {
-        return kolorTemperatury(pole.temperatura);
+        return kolorDeltaT(pole.temperatura - stan.statystyki.odniesienie);
     }
 
     if (stan.widok === "districts") {
@@ -459,6 +475,11 @@ function renderujMape() {
     }
 
     el.temperatureLegend.hidden = stan.widok !== "temperature";
+
+    // Odniesienie zmienia się z każdym dniem i pogodą — legenda też.
+    if (stan.widok === "temperature") {
+        renderujLegendeTemperatur();
+    }
     el.districtsLegend.hidden = stan.widok !== "districts";
 
     if (stan.widok === "districts") {
@@ -511,7 +532,8 @@ function renderujPole() {
         <strong>${t("dominantTerrain")}:</strong><br>
         ${dominujacy.teren.ikona} ${nazwaTerenu(dominujacy.teren)} (${dominujacy.procent}%)<br><br>
 
-        🌡️ ${t("temperature")}: ${fmt(pole.temperatura)}°C<br>
+        🌡️ ${t("temperature")}: ${fmt(pole.temperatura)}°C
+        (ΔT ${fmtZnak(pole.temperatura - stan.statystyki.odniesienie)}°C)<br>
         🎯 ${t("targetTemperature")}: ${fmt(pole.skladniki.docelowa)}°C
         (${fmtZnak(pole.skladniki.docelowa - pole.temperatura)}°C)<br>
         🏙️ ${t("district")}: ${esc(opisDzielnicyPola(pole))}<br>
