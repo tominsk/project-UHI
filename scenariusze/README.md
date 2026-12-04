@@ -1,0 +1,55 @@
+# Scenariusze symulacji
+
+Pliki JSON opisujące serie symulacji uruchamiane bez interfejsu:
+
+```
+node narzedzia/uruchom.js scenariusze/przyklad-A-bez-parku.json scenariusze/przyklad-B-park.json
+```
+
+Wyniki trafiają do `wyniki/<nazwa>/` (folder jest w `.gitignore` — wyniki
+odtwarza się z scenariusza i commita modelu zapisanego w `metadane.json`).
+
+## Pola scenariusza
+
+| Pole | Wymagane | Opis |
+|---|---|---|
+| `nazwa` | nie (domyślnie nazwa pliku) | nazwa folderu wyników; litery, cyfry, spacje, `. _ -` |
+| `opis` | nie | dowolny tekst, trafia do metadanych |
+| `ziarna` | nie (domyślnie `[1]`) | lista ziaren; każde to osobna symulacja (seria Monte Carlo). Zamiast listy można podać `"ziarno": 7` |
+| `miasto` | nie | `{ "udzialy": { "block": 50, ... } }` — generator (suma 100%), albo `{ "plik": "mapa.json" }` — mapa zapisana w symulatorze (ścieżka względem pliku scenariusza); bez tego pola: miasto losowe |
+| `dataStartowa` | nie | data tury 0, np. `"2026-06-01"` (od kroku B3) |
+| `edycje` | nie | lista zmian stosowanych po zbudowaniu miasta (patrz niżej) |
+| `pogoda` | nie (domyślnie `"losowa"`) | `"losowa"` (z ziarna) albo stała: `{ "zachmurzenie": "lowClouds", "wiatr": "noWind" }` |
+| `tury` | tak | liczba kroków czasu (dni) po turze 0 |
+| `wyniki` | nie | `{ "katalog": "wyniki", "polaKoncowe": true, "formatPl": false }`; `formatPl: true` = `;` i przecinek dziesiętny (polski Excel) |
+
+### Edycje
+
+Każda edycja wskazuje pola i to, co z nimi zrobić:
+
+```json
+{ "pola": [0, 1, 2], "teren": "park" }
+{ "prostokat": { "wiersze": [7, 12], "kolumny": [7, 12] }, "teren": "water" }
+{ "pola": [45], "pokrycie": { "block": 60, "park": 40 } }
+```
+
+Pole o numerze `i` leży w wierszu `i / 20` i kolumnie `i % 20` (siatka 20 × 20,
+numeracja od 0, od lewego górnego rogu). Prostokąt obejmuje podane wiersze
+i kolumny włącznie.
+
+## Jak liczona jest jedna symulacja
+
+1. Miasto z generatora / pliku, ziarno scenariusza.
+2. Edycje (losowe elementy edycji też wynikają z ziarna).
+3. Pogoda stała albo losowa.
+4. Rozruch — stan ustalony miasta **po** edycjach (tura 0 bez stanu przejściowego).
+5. `tury` kroków czasu; po każdym wiersz w `przebieg.csv`.
+
+Scenariusze A i B z tymi samymi ziarnami mają to samo miasto wyjściowe
+i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
+
+## Pliki wyników
+
+- `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, średnia, minimum, maksimum, pola przegrzane
+- `pola_koncowe.csv` — stan każdego pola po ostatniej turze (teren, pokrycie, wysokość, temperatura, temperatura docelowa)
+- `metadane.json` — pełny scenariusz, commit modelu, wersja Node, czas obliczeń
