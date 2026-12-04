@@ -62,7 +62,7 @@ gantt
 - [x] Climate background from data (monthly normals for the chosen city) instead of fixed 25°C — Warsaw-Okęcie 1991–2020
 - [x] Neighbour influence as diffusion (temperature difference), rural boundary conditions
 - [x] Rural reference cell/area and ΔT(urban–rural) indicator — grid boundary as rural surroundings
-- [ ] Map terrain types to **Local Climate Zones** (Stewart & Oke, 2012); parameter table with a source for every value
+- [x] Map terrain types to **Local Climate Zones** (Stewart & Oke, 2012); parameter table with a source for every value — docs/model.md, sections 5–6
 
 **Done when:** the same input and seed give the same result, tests pass, and every parameter has a source or is marked as an assumption.
 

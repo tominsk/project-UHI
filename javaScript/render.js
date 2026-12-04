@@ -154,8 +154,11 @@ function renderujListy() {
 }
 
 function renderujLegende() {
-    const linie = typyTerenu.map(
-        teren => `<p>${teren.ikona} ${nazwaTerenu(teren)} (${fmtMod(teren.modyfikator)}°C)</p>`
+    // Modyfikator terenu: lato / zima (°C względem terenu podmiejskiego, LCZ D)
+    const linie = typyTerenu.map(teren =>
+        `<p title="${esc(teren.zrodloModyfikatora)}">${teren.ikona} ${nazwaTerenu(teren)} ` +
+        `(LCZ ${teren.lcz}; ${t("summerShort")} ${fmtMod(teren.modyfikator.lato)}, ` +
+        `${t("winterShort")} ${fmtMod(teren.modyfikator.zima)}°C)</p>`
     );
 
     linie.push("<hr>");

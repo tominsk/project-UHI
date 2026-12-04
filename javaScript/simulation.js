@@ -25,6 +25,7 @@ function modyfikatoryKlimatu() {
     const k = stan.klimat;
 
     return {
+        dzienRoku: kalendarz().dzienRoku,      // do modyfikatorów terenu zależnych od pory roku
         tlo: tloKlimatyczne(),
         zachmurzenie: ZACHMURZENIE[k.zachmurzenie].modyfikator,
         wiatr: WIATR[k.wiatr].modyfikator
@@ -230,7 +231,7 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temper
 
     const skladniki = {
         baza: klimat.tlo,                    // tło klimatyczne dnia (KLIMAT_TLA)
-        teren: modyfikatorPokrycia(pole.pokrycie),
+        teren: modyfikatorPokrycia(pole.pokrycie, klimat.dzienRoku),
         zachmurzenie: klimat.zachmurzenie,
         wiatr: klimat.wiatr,
         // Wymiana ciepła z sąsiadami (dyfuzja) zapisana jako składnik celu:

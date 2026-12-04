@@ -1,4 +1,4 @@
-# Opis modelu — stan po bloku B (v0.1 w toku)
+# Opis modelu — stan po v0.1 (bloki A, B, C)
 
 _Ostatnia aktualizacja: 2026-12-04. Dokument opisuje model w obecnej postaci;
 zmienia się razem z kodem. Numery kroków odnoszą się do `ROADMAP.pl.md`._
@@ -7,34 +7,35 @@ zmienia się razem z kodem. Numery kroków odnoszą się do `ROADMAP.pl.md`._
 
 Model o zredukowanej złożoności (ang. *reduced-complexity / screening model*)
 na regularnej siatce pól. Nie rozwiązuje równań przepływu powietrza ani pełnego
-bilansu energii — temperatura pola wynika z tła klimatycznego, pokrycia terenu,
-pogody, zacienienia, bezwładności cieplnej i wymiany ciepła z sąsiadami.
-Przeznaczenie: porównywanie **względnych** efektów scenariuszy zagospodarowania,
-a po kalibracji (v0.4) — odtwarzanie rozkładu przestrzennego wyspy ciepła.
+bilansu energii — temperatura pola wynika z tła klimatycznego, klasy pokrycia
+terenu (Local Climate Zones), pogody, bezwładności cieplnej i wymiany ciepła
+z sąsiadami. Przeznaczenie: porównywanie scenariuszy zagospodarowania w skali
+dzielnicy; po kalibracji (v0.4) — odtwarzanie rozkładu przestrzennego wyspy ciepła.
 
-## 2. Zmienna wynikowa (B2)
+## 2. Zmienna wynikowa
 
-**Obecnie** model liczy dla każdego pola `T_i` [°C] — *temperaturę
-reprezentatywną pola*. Jej tło to średnia dobowa temperatura powietrza
-(normy klimatyczne), a wpływ terenu i pogody to modyfikatory umowne.
-`T_i` **nie jest jeszcze** ani temperaturą powietrza na 2 m, ani temperaturą
-powierzchni — dlatego wyników nie należy porównywać z pomiarami wprost.
+**Średnia dobowa temperatura powietrza** w polu, `T_i` [°C] (poziom pomiarów
+meteorologicznych, kilka metrów nad gruntem). Spójnie z tym:
 
-**Docelowo** (decyzja z planu, realizacja w v0.4) zmienną wynikową będzie
-**temperatura powierzchni (LST)** w bezchmurny dzień, w porze przelotu
-satelity Landsat. Uzasadnienie: dane LST (Landsat 8/9 Collection 2 Level-2)
-są bezpłatne i pokrywają każde pole siatki, więc pozwalają skalibrować
-i zwalidować model przestrzennie. Kalibracja ustali przesunięcie między tłem
-a LST oraz współczynniki terenu.
+- tło klimatyczne = normy średniej dobowej temperatury powietrza (IMGW/WMO),
+- modyfikatory terenu = zmierzone różnice średniej dobowej temperatury powietrza
+  między klasami LCZ a terenem otwartym (LCZ D).
 
 **Wskaźnik główny** — intensywność miejskiej wyspy ciepła:
 
     ΔT_i = T_i − T_podm          (pole)
     ΔT   = średnia(T_i) − T_podm (miasto, dzielnica)
 
-gdzie `T_podm` to temperatura terenu podmiejskiego (brzeg siatki, p. 4.4).
+`T_podm` — temperatura terenu podmiejskiego (brzeg siatki, p. 4.4).
 
-## 3. Skala (B1)
+**Temperatura powierzchni (LST)** zostanie dodana w v0.4 jako drugi zestaw
+parametrów, kalibrowany na danych Landsat 8/9. Kontrasty LST są wielokrotnie
+większe niż kontrasty temperatury powietrza, więc oba warianty muszą mieć
+osobne parametry. _Decyzja z 2026-12-04 (wcześniej planowano od razu LST):
+dla temperatury powietrza są dane pomiarowe z Europy Środkowej, dla LST tylko
+kolejność klas (Geletič i in. 2016)._
+
+## 3. Skala
 
 | | |
 |---|---|
@@ -46,102 +47,154 @@ gdzie `T_podm` to temperatura terenu podmiejskiego (brzeg siatki, p. 4.4).
 
 ## 4. Równania
 
-### 4.1. Tło klimatyczne (B3)
+### 4.1. Tło klimatyczne
 
     T_tło(d) = 9,02 + 10,69 · cos(2π · (d − 197,8) / 365,25)   [°C]
 
 `d` — dzień roku. Krzywa dopasowana metodą najmniejszych kwadratów do 12 norm
 średniej miesięcznej temperatury powietrza 1991–2020 dla stacji
 Warszawa-Okęcie (WMO 12375); RMSE 0,36°C, największa różnica 0,80°C (sierpień).
-Kod: `KLIMAT_TLA` w `config.js`, `tloKlimatyczne()` w `simulation.js`.
 
 ### 4.2. Temperatura równowagowa pola
 
-    R_i = T_tło + M_teren,i + M_chm + M_wiatr + M_cień,i
-    M_teren,i = Σ_k (p_ik / 100) · M_k
+    R_i = T_tło + M_teren,i(d) + M_chm + M_wiatr + M_cień,i
+    M_teren,i(d) = Σ_k (p_ik / 100) · M_k(d)
 
-`p_ik` — udział [%] typu terenu `k` w polu `i` (mieszane pokrycie),
-`M_k` — modyfikator typu terenu, `M_chm`, `M_wiatr` — modyfikatory pogody dnia
-(jednakowe dla wszystkich pól), `M_cień,i` = −1°C, jeśli pole leży w cieniu.
+`p_ik` — udział [%] typu terenu `k` w polu `i` (mieszane pokrycie).
+Modyfikator typu terenu zmienia się w ciągu roku:
 
-### 4.3. Krok czasu: bezwładność i wymiana ciepła z sąsiadami (A2, B4)
+    M_k(d) = (L_k + Z_k)/2 + A_k · cos(2π · (d − 197,8) / 365,25)
+    A_k    = (L_k − Z_k)/2 / 0,899
+
+`L_k`, `Z_k` — różnica względem LCZ D średnio w VI–VIII i XII–II (tab. 5.1).
+Czynnik 0,899 to średnia cosinusa w 92-dniowej porze wokół maksimum, dzięki
+czemu średnie M_k z lata i zimy są dokładnie równe `L_k` i `Z_k`.
+`M_chm`, `M_wiatr` — modyfikatory pogody (jednakowe dla wszystkich pól);
+`M_cień` = 0 od C2 (p. 6).
+
+### 4.3. Krok czasu: bezwładność i wymiana ciepła z sąsiadami
 
     T_i(n+1) = T_i(n) + (1 − b_i) · (R_i − T_i(n)) + k · Σ_j w_j · (T_j(n) − T_i(n))
 
-- `b_i = C_i / (C_i + 2)` — bezwładność (część różnicy, która zostaje po
-  kroku); `C_i` — umowna pojemność cieplna dominującego typu terenu,
-- `k = 0,03` — współczynnik wymiany ciepła z sąsiadami [1/dzień],
-- `w_j` = 1 dla sąsiadów bocznych, 0,5 dla narożnych (sąsiedztwo Moore'a;
-  łączna waga 6 dla każdego pola),
-- sąsiad poza siatką ma temperaturę `T_podm` (p. 4.4).
+- `b_i = C_i / (C_i + 2)`; `C_i = 1,2` dla wszystkich terenów lądowych
+  (`b = 0,375`, jak teren podmiejski) i `2,5` dla wody (`b ≈ 0,56`),
+- `k = 0,03` na dzień, `w_j` = 1 (sąsiedzi boczni) / 0,5 (narożni), łącznie 6,
+- sąsiad poza siatką ma temperaturę `T_podm`.
 
-Wszystkie pola są aktualizowane jednocześnie z temperatur sprzed kroku.
-**Stabilność** (brak oscylacji): `(1 − b_i) + 6k ≤ 1` dla każdego pola;
-przy najmniejszej bezwładności (park, `b ≈ 0,26`) granica to `k ≈ 0,043`.
-W kodzie wymiana z sąsiadami jest zapisana jako składnik celu
-`(k / (1 − b_i)) · Σ_j w_j (T_j − T_i)`, co daje dokładnie to samo równanie.
+Stabilność: `(1 − b_i) + 6k ≤ 1` — spełniona z zapasem (0,805 dla lądu).
 
-### 4.4. Teren podmiejski (brzeg siatki, odniesienie ΔT)
+### 4.4. Teren podmiejski (brzeg siatki, LCZ D)
 
-    R_podm = T_tło + M_chm + M_wiatr + M_brzeg          (M_brzeg = 0)
-    T_podm(n+1) = T_podm(n) + (1 − b_p) · (R_podm − T_podm(n)),   b_p = 1,2 / 3,2
+    R_podm = T_tło + M_chm + M_wiatr
+    T_podm(n+1) = T_podm(n) + (1 − b_p) · (R_podm − T_podm(n)),   b_p = 0,375
 
-Teren otwarty z niską roślinnością (LCZ D). Bezwładność brzegu jest konieczna:
-bez niej odniesienie zmieniało się z pogodą natychmiast, a miasto powoli,
-co dawało odwróconą zależność ΔT od pogody (p. 7).
+### 4.5. Rozruch i reset
 
-### 4.5. Rozruch i reset (A2)
+Kroki 4.3–4.4 bez upływu czasu, aż zmiana < 10⁻⁴°C (ok. 20 iteracji).
 
-Po wygenerowaniu lub wczytaniu miasta (bez zapisanych temperatur) oraz po
-„Resetuj do tury 0” model powtarza krok 4.3–4.4 **bez upływu czasu**, aż
-największa zmiana temperatury spadnie poniżej 10⁻⁴°C (zwykle ok. 20 iteracji).
-Wynik nie zależy od arbitralnego stanu początkowego.
+## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 
-## 5. Losowość (A1)
+### 5.1. Przypisanie typów terenu i modyfikatory
 
-Każda liczba losowa = hash(ziarno, strumień, licznik). Strumienie: MIASTO,
-POGODA, EDYCJE, WCZYTANIE. Pogoda dnia `t` zależy tylko od ziarna i `t`, więc
-scenariusze A/B z tym samym ziarnem mają identyczną pogodę. Pogoda losowana
-jest niezależnie z dnia na dzień (3 stany zachmurzenia × 4 stany wiatru,
-równe wagi) — trwała pogoda jest w planie.
+Wartości: różnica średniej dobowej temperatury powietrza względem LCZ D [°C].
+
+| Typ w symulatorze | LCZ | lato (VI–VIII) | zima (XII–II) | status | źródło |
+|---|---|---|---|---|---|
+| Zabudowa średnia | 2 | +1,1 | +0,7 | pomiar | Skarbit i in. 2017 |
+| Dom jednorodzinny | 6 | +0,6 | +0,3 | pomiar | Skarbit i in. 2017 |
+| Obszar przemysłowy | 8 | +0,4 | +0,3 | pomiar | Skarbit i in. 2017 |
+| Wieżowiec | 1 | +1,1 | +0,7 | szacunek | jak LCZ 2; LCZ 1–2 najcieplejsze (Stewart i Oke 2012) |
+| Zabudowa wysoka | 4 | +0,8 | +0,7 | szacunek | jak LCZ 5 (podobny udział zieleni), Skarbit i in. 2017 |
+| Droga | E | +0,6 | +0,3 | szacunek | brak pomiarów dla LCZ E; jak LCZ 6 |
+| Plac miejski | E | +0,6 | +0,3 | szacunek | jak droga |
+| Park | B | 0 | 0 | szacunek | klasa naturalna jak LCZ D; park ok. 0,94°C chłodniejszy od zabudowy w dzień (Bowler i in. 2010) — wynika z różnicy |
+| Las | A | −0,5 | 0 | szacunek | pod drzewami ok. 0,8°C chłodniej w dzień, nocą cieplej (Knight i in. 2021) |
+| Woda | G | −1,0 | +0,5 | szacunek | ok. 2,5 K chłodniej w ciepłych miesiącach w dzień (Völker i in. 2013); nocą i jesienią woda ogrzewa (Theeuwes i in. 2013) |
+| teren podmiejski (brzeg) | D | 0 | 0 | definicja | punkt odniesienia |
+
+Pomiary Skarbit i in. (2017): sieć 20 stacji w Szegedzie (Węgry), VI 2014 –
+V 2015, czujniki na wysokości 4 m. Szeged leży w tej samej strefie klimatu
+umiarkowanego kontynentalnego co Warszawa; transfer wartości na Warszawę jest
+założeniem do sprawdzenia w v0.4.
+
+**Uwaga o polach mieszanych.** Wartości LCZ dotyczą całych dzielnic (z ulicami
+i zielenią). Pole z szablonu, np. 70% zabudowy średniej + 20% drogi + 10% parku,
+dostaje latem 0,7·1,1 + 0,2·0,6 + 0,1·0 = 0,89°C, czyli nieco mniej niż
+zmierzone 1,1°C dla LCZ 2. Do korekty przy kalibracji.
+
+### 5.2. Parametry klas LCZ (Stewart i Oke 2012)
+
+Do opisu i do klasyfikacji pól z danych GIS w v0.2 (`KLASY_LCZ` w `terrain.js`).
+
+| LCZ | nazwa | λB [%] | λI [%] | λV [%] | H [m] | SVF |
+|---|---|---|---|---|---|---|
+| 1 | zwarta zabudowa wysoka | 40–60 | 40–60 | <10 | >25 | 0,2–0,4 |
+| 2 | zwarta zabudowa średnia | 40–70 | 30–50 | <20 | 10–25 | 0,3–0,6 |
+| 4 | otwarta zabudowa wysoka | 20–40 | 30–40 | 30–40 | >25 | 0,5–0,7 |
+| 6 | otwarta zabudowa niska | 20–40 | 20–50 | 30–60 | 3–10 | 0,6–0,9 |
+| 8 | duże budynki niskie | 30–50 | 40–50 | <20 | 3–10 | >0,7 |
+| A | gęste drzewa | <10 | <10 | >90 | 3–30 | <0,4 |
+| B | rozproszone drzewa | <10 | <10 | >90 | 3–15 | 0,5–0,8 |
+| D | niska roślinność | <10 | <10 | >90 | <1 | >0,9 |
+| E | skała / utwardzone | <10 | >90 | <10 | <0,25 | >0,9 |
+| G | woda | <10 | <10 | >90 | — | >0,9 |
+
+λB, λI, λV — udział powierzchni zabudowanej, nieprzepuszczalnej
+i przepuszczalnej; H — wysokość elementów szorstkości; SVF — wskaźnik widoku
+nieba. Zakresy wysokości budynków w symulatorze dopasowano do H: dom 3–10 m,
+zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 
 ## 6. Parametry i ich status
 
-| Parametr | Wartość | Status | Do zastąpienia |
+| Parametr | Wartość | Status | Do zastąpienia / weryfikacji |
 |---|---|---|---|
-| tło klimatyczne `KLIMAT_TLA` | 9,02 / 10,69 / 197,8 | **dane** (normy WMO/IMGW 1991–2020) | wybór miasta w generatorze (v0.2) |
-| modyfikatory terenu `M_k` | od −5 (woda) do +8°C (wieżowiec) | umowne (prototyp) | parametry LCZ (C1–C2), kalibracja (v0.4) |
-| pojemność cieplna `C_k` | 0,7–2,5 | umowna, bez jednostek | stała czasowa z literatury (C2) |
+| tło klimatyczne | 9,02 / 10,69 / 197,8 | **dane** (normy 1991–2020) | wybór miasta w generatorze (v0.2) |
+| modyfikatory terenu | tab. 5.1 | **pomiar** (3 klasy) / szacunek z literatury (7 klas) | kalibracja (v0.4) |
+| bezwładność `C` | 1,2 ląd, 2,5 woda | umowna; jednakowa dla lądu z braku danych o różnicach | kalibracja (v0.4) |
 | wymiana z sąsiadami `k` | 0,03 / dzień | umowna, ograniczona stabilnością | kalibracja (v0.4) |
-| wagi sąsiadów `w_j` | 1 / 0,5 | umowne | — |
-| pojemność brzegu `C_p` | 1,2 | umowna (neutralne ΔT względem pogody) | LCZ D (C2) |
-| modyfikatory pogody | zachmurzenie ±2, wiatr −2…+2°C | umowne, addytywne | wpływ na intensywność UHI (v0.3) |
-| cień | próg 20 m, −1°C, na wschód | umowne | położenie Słońca (v0.3) |
-| próg przegrzania | 30°C | umowny, nieaktualny po B3 | decyzja otwarta |
+| modyfikatory pogody | zachmurzenie ±2, wiatr −2…+2°C | umowne; jednakowe dla pól, więc nie zmieniają ΔT | wpływ na intensywność UHI (v0.3) |
+| kara za cień | 0 (było −1°C) | wyłączona: wartości LCZ już zawierają zacienienie ulic, a −1°C na ok. 20% pól przewyższało różnice między klasami | położenie Słońca (v0.3) |
+| próg przegrzania | 30°C | umowny, nieaktualny dla średniej dobowej | decyzja otwarta |
 
 ## 7. Weryfikacja
 
-Automatyczne testy (`node --test "tests/*.test.js"`, 46 testów) sprawdzają
-m.in.: powtarzalność z ziarnem, niezależność wyniku od liczby kliknięć,
-zgodność krzywej tła z normami (< 1°C), kalendarz z latami przestępnymi,
-stabilność schematu, brak artefaktu krawędzi, symetrię, zasadę maksimum,
-zapis i odczyt.
+Automatyczne testy (`node --test "tests/*.test.js"`, 52 testy), m.in.:
+powtarzalność, niezależność od liczby kliknięć, zgodność tła z normami,
+kalendarz, stabilność, brak artefaktu krawędzi, zasada maksimum, zapis,
+**średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
+z pomiarami, intensywność UHI w zakresie 0–1,5°C i większa latem**.
 
-Roczne przebiegi (1 tura = 1 dzień, 365 tur):
+Rok symulacji, to samo losowe miasto (ziarno 836822064), ΔT względem terenu
+podmiejskiego:
 
-| | przed poprawkami | po blokach A–B |
+| | przed C2 (umowne) | po C2 (LCZ) |
 |---|---|---|
-| ΔT przy silnym wietrze / bez wiatru | +3,10 / +1,43°C | +2,21 / +2,13°C |
-| odchylenie std ΔT w roku | 1,02°C | 0,05°C |
-| średnie ΔT w roku | — | +2,17°C |
+| średnie ΔT miasta (lipiec / styczeń) | +1,40 / +1,41°C | +0,30 / +0,32°C |
+| rozstęp ΔT na mapie (lipiec / styczeń) | 10,1 / 10,1°C | 1,8 / 0,8°C |
+| woda (lipiec / styczeń) | −3,5 / −3,5°C | −0,7 / **+0,5°C** |
+
+Dla porównania: w Szegedzie roczna różnica dla LCZ 2–9 wynosiła +0,3…+0,9°C
+(średnia dobowa), nocą do ok. 3°C i więcej (Skarbit i in. 2017).
 
 ## 8. Znane ograniczenia
 
-1. Zmienna wynikowa nie jest jeszcze mierzalną wielkością fizyczną (p. 2).
-2. Intensywność UHI nie zależy od pory roku ani pogody; rozkład przestrzenny
-   jest w ciągu roku stały (rozstęp ok. 11°C) — v0.3, C2.
-3. Modyfikatory terenu są stałe w roku (np. woda zimą ok. 8°C chłodniejsza
-   od terenu podmiejskiego, choć w rzeczywistości zimą zwykle go ogrzewa) — C2.
-4. Pogoda bez pamięci (zmiana średniej miasta > 2°C w ok. 20% dni) — plan.
-5. Brak cyklu dobowego (maksimum UHI nocą) — v0.3.
-6. Obszar nie jest jeszcze rzeczywistym fragmentem miasta — v0.2.
+1. Brak cyklu dobowego — nocne maksimum UHI (kilka °C) nie jest widoczne
+   w średniej dobowej (v0.3).
+2. Intensywność UHI nie zależy od pogody (wiatr, chmury) — v0.3.
+3. Siedem z dziesięciu modyfikatorów to szacunki z literatury; trzy pochodzą
+   z pomiarów w innym mieście (Szeged) — kalibracja na danych z Warszawy (v0.4).
+4. Pogoda bez pamięci — plan.
+5. Obszar nie jest jeszcze rzeczywistym fragmentem miasta — v0.2.
+6. LST nie jest jeszcze liczona — v0.4.
+
+## Bibliografia
+
+- Bowler D.E., Buyung-Ali L., Knight T.M., Pullin A.S. (2010). Urban greening to cool towns and cities: A systematic review of the empirical evidence. *Landscape and Urban Planning* 97(3), 147–155.
+- Demuzere M., Bechtel B., Middel A., Mills G. (2019). Mapping Europe into local climate zones. *PLoS ONE* 14(4), e0214474. doi:10.1371/journal.pone.0214474
+- Geletič J., Lehnert M., Dobrovolný P. (2016). Land Surface Temperature Differences within Local Climate Zones, Based on Two Central European Cities. *Remote Sensing* 8, 788. doi:10.3390/rs8100788
+- Knight T., Price S., Bowler D. i in. (2021). How effective is 'greening' of urban areas in reducing human exposure to ground-level ozone concentrations, UV exposure and the 'urban heat island effect'? An updated systematic review. *Environmental Evidence* 10, 12. doi:10.1186/s13750-021-00226-y
+- Skarbit N., Stewart I.D., Unger J., Gál T. (2017). Employing an urban meteorological network to monitor air temperature conditions in the 'local climate zones' of Szeged, Hungary. *International Journal of Climatology* 37(S1), 582–596. doi:10.1002/joc.5023
+- Stewart I.D., Oke T.R. (2012). Local Climate Zones for urban temperature studies. *Bulletin of the American Meteorological Society* 93(12), 1879–1900.
+- Theeuwes N.E., Solcerová A., Steeneveld G.J. (2013). Modeling the influence of open water surfaces on the summertime temperature and thermal comfort in the city. *Journal of Geophysical Research: Atmospheres* 118, 8881–8896. doi:10.1002/jgrd.50704
+- Völker S., Baumeister H., Claßen T., Hornberg C., Kistemann T. (2013). Evidence for the temperature-mitigating capacity of urban blue space – a health geographic perspective. *Erdkunde* 67(4), 355–371. doi:10.3112/erdkunde.2013.04.05
+- Normy klimatyczne WMO 1991–2020, stacja 12375 Warszawa-Okęcie (dane IMGW-PIB, za JMA ClimatView).

@@ -27,7 +27,7 @@ const PLIKI_MODELU = [
 // Nazwy udostępniane na zewnątrz. const/let z globalnego zakresu skryptów
 // nie są własnościami kontekstu vm, więc trzeba je wymienić jawnie.
 const EKSPORT = [
-    "stan", "CONFIG", "WYMIANA_CIEPLA", "STRUMIENIE", "typyTerenu", "terenyPoId", "ZACHMURZENIE", "WIATR",
+    "stan", "CONFIG", "WYMIANA_CIEPLA", "STRUMIENIE", "typyTerenu", "terenyPoId", "KLASY_LCZ", "modyfikatorTerenu", "ZACHMURZENIE", "WIATR",
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
     "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",
