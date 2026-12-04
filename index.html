@@ -37,6 +37,7 @@
             <div id="seasonInfo"></div>
             <div id="weatherInfo"></div>
             <div id="windInfo"></div>
+            <div id="seedInfo" data-i18n-title="seedTitle"></div>
         </div>
 
         <div class="top-actions">
@@ -146,6 +147,12 @@
             <div id="generatorRows"></div>
 
             <p id="generatorSum"></p>
+
+            <div class="seed-row">
+                <label for="seedInput" data-i18n="seedLabel"></label>
+                <input id="seedInput" type="text" inputmode="numeric" autocomplete="off">
+                <button id="useCurrentSeed" type="button" data-i18n="useCurrentSeed" data-i18n-title="useCurrentSeedTitle"></button>
+            </div>
 
             <button id="generatorEqual" data-i18n="generatorEqual" data-i18n-title="generatorEqualTitle"></button>
             <button id="generateCity" data-i18n="generateCity"></button>

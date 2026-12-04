@@ -23,9 +23,20 @@ function modyfikatoryKlimatu() {
     };
 }
 
+// Pogoda dnia zależy tylko od ziarna i numeru tury (strumień POGODA),
+// więc dwa scenariusze z tym samym ziarnem mają identyczną pogodę,
+// nawet jeśli różnią się zabudową albo liczbą edycji.
 function losujKlimat() {
-    stan.klimat.zachmurzenie = losujKlucz(ZACHMURZENIE);
-    stan.klimat.wiatr = losujKlucz(WIATR);
+    const strumien = {
+        ziarno: stan.losowanie.ziarno,
+        strumien: STRUMIENIE.POGODA,
+        licznik: stan.tura * CONFIG.LOSOWANIA_POGODY_NA_DZIEN
+    };
+
+    zeStrumieniem(strumien, () => {
+        stan.klimat.zachmurzenie = losujKlucz(ZACHMURZENIE);
+        stan.klimat.wiatr = losujKlucz(WIATR);
+    });
 }
 
 // --- Kalendarz -------------------------------------------------------------
@@ -553,10 +564,16 @@ function generujMiasto(udzialy) {
 
 // Nowa symulacja zaczyna od tury 0 = pierwszego dnia pory CONFIG.POCZATKOWA_PORA
 // (domyślnie lato), a pora i jej modyfikator wynikają z kalendarza.
-function nowaSymulacja(udzialy) {
+function nowaSymulacja(udzialy, ziarno) {
     // udzialy (opcjonalne): { idTerenu: procent } z generatora, patrz generujMiasto().
-    // Zwraca { ok: true } albo wynik sprawdzUdzialy() z ok: false — wtedy stan
+    // ziarno (opcjonalne): liczba całkowita 0..2^32-1; bez niego losujemy nowe.
+    // To samo ziarno i te same udziały dają identyczne miasto i pogodę.
+    // Zwraca { ok: true, ziarno } albo { ok: false, powod } — wtedy stan
     // zostaje nietknięty.
+    if (ziarno !== undefined && !poprawneZiarno(ziarno)) {
+        return { ok: false, powod: "ziarno" };
+    }
+
     if (udzialy !== undefined) {
         const kontrola = sprawdzUdzialy(udzialy);
 
@@ -565,6 +582,11 @@ function nowaSymulacja(udzialy) {
         }
     }
 
+    if (ziarno === undefined) {
+        ziarno = noweZiarno();
+    }
+
+    stan.losowanie = { ziarno, licznikEdycji: 0 };
     stan.tura = 0;
     stan.historiaMiasta = [];
     stan.cofnij = [];
@@ -578,11 +600,14 @@ function nowaSymulacja(udzialy) {
         stan.nastepnyIdDzielnicy = 1;
     }
 
-    generujMiasto(udzialy);
+    zeStrumieniem(
+        { ziarno, strumien: STRUMIENIE.MIASTO, licznik: 0 },
+        () => generujMiasto(udzialy)
+    );
     losujKlimat();
     przelicz();
 
-    return { ok: true };
+    return { ok: true, ziarno };
 }
 
 function nastepnaTura() {
@@ -649,14 +674,25 @@ function ustawPokrycie(pole, pokrycie) {
 }
 
 function wykonajEdycje(indeksy, zmien) {
-    const zmiany = indeksy.map((index) => {
+    // Losowe elementy edycji (wysokość, pokrycie domu) biorą liczby ze
+    // strumienia EDYCJE, więc ta sama sekwencja edycji daje ten sam wynik,
+    // a pogoda kolejnych dni się nie zmienia.
+    const strumien = {
+        ziarno: stan.losowanie.ziarno,
+        strumien: STRUMIENIE.EDYCJE,
+        licznik: stan.losowanie.licznikEdycji
+    };
+
+    const zmiany = zeStrumieniem(strumien, () => indeksy.map((index) => {
         const pole = stan.miasto[index];
         const przed = zrobMigawke(pole);
 
         zmien(pole);
 
         return { index, przed, po: zrobMigawke(pole) };
-    });
+    }));
+
+    stan.losowanie.licznikEdycji = strumien.licznik;
 
     stan.cofnij.push({ zmiany });
 

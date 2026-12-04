@@ -13,6 +13,14 @@ const stan = {
     lang: "pl",
     tura: 0,
 
+    // Losowanie z ziarnem (utils.js). ziarno decyduje o wygenerowanym mieście
+    // i pogodzie kolejnych dni; licznikEdycji to stan strumienia edycji
+    // (ile liczb losowych zużyły dotąd edycje pól). Oba trafiają do zapisu.
+    losowanie: {
+        ziarno: 0,
+        licznikEdycji: 0
+    },
+
     // Siatka pól. Pole:
     // { teren, pokrycie, wysokosc, district, wCieniu,
     //   temperatura, skladniki, historiaTemperatur }

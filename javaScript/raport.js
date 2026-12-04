@@ -25,6 +25,7 @@ function wierszRaportu() {
     const s = stan.statystyki;
 
     return [
+        stan.losowanie.ziarno,
         stan.tura,
         data.rok,
         nazwaDoRaportu("seasons." + data.pora),
@@ -41,9 +42,9 @@ function wierszRaportu() {
 
 function zbudujCsv(wiersze) {
     const naglowek = stan.lang === "pl"
-        ? ["tura", "rok", "pora_roku", "czesc_pory", "pogoda", "wiatr", "srednia_C",
+        ? ["ziarno", "tura", "rok", "pora_roku", "czesc_pory", "pogoda", "wiatr", "srednia_C",
            "minimum_C", "maksimum_C", "przegrzane_pola", "przegrzane_procent"]
-        : ["turn", "year", "season", "season_part", "weather", "wind", "average_C",
+        : ["seed", "turn", "year", "season", "season_part", "weather", "wind", "average_C",
            "minimum_C", "maximum_C", "overheated_fields", "overheated_percent"];
 
     return [naglowek, ...wiersze]
