@@ -98,9 +98,12 @@ function kalendarz(tura = stan.tura) {
     };
 }
 
-// "Następna pora roku" przeskakuje na pierwszy dzień następnej pory
-// (1 marca, 1 czerwca, 1 września albo 1 grudnia). Pominięte dni nie są
-// symulowane — w historii temperatur zostaje jeden punkt.
+// "Następna pora roku" przechodzi do pierwszego dnia następnej pory
+// (1 marca, 1 czerwca, 1 września albo 1 grudnia), symulując KAŻDY dzień
+// po drodze — wynik jest identyczny z wielokrotnym "Następna tura".
+// Wcześniej przeskok robił tylko jeden krok czasu, więc pola z dużą
+// bezwładnością przenosiły ciepło lata do grudnia (np. średnie ΔT +8,7°C
+// 1 grudnia po dwóch przeskokach od lata).
 function zmienPoreRoku() {
     const { rok, miesiac, pora } = kalendarz();
     const nastepna = KOLEJNOSC_POR[(KOLEJNOSC_POR.indexOf(pora) + 1) % KOLEJNOSC_POR.length];
@@ -111,9 +114,11 @@ function zmienPoreRoku() {
     const rokNastepnej = miesiacNastepnej > miesiac ? rok : rok + 1;
     const ms = Date.UTC(rokNastepnej, miesiacNastepnej - 1, 1);
 
-    stan.tura = Math.round((ms - dataDoMs(stan.dataStartowa)) / MS_DZIEN);
-    losujKlimat();
-    krokCzasu();
+    const cel = Math.round((ms - dataDoMs(stan.dataStartowa)) / MS_DZIEN);
+
+    while (stan.tura < cel) {
+        nastepnaTura();
+    }
 }
 
 
