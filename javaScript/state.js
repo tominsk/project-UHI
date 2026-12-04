@@ -48,6 +48,11 @@ const stan = {
         reczny: false        // true = pogoda ustawiona ręcznie, nie losuje się w kolejnych turach
     },
 
+    // Temperatura terenu podmiejskiego (brzeg siatki, odniesienie ΔT), °C.
+    // Zmienia się z bezwładnością w krokach czasu jak pola miasta;
+    // null = jeszcze nie policzona (rozruch ustawia ją na równowagową).
+    temperaturaPodmiejska: null,
+
     iteracjeRozruchu: 0,     // ile kroków zajął ostatni rozruch (panel ekspercki)
 
     historiaMiasta: [],      // [{ tura, temperatura }] — średnia miasta

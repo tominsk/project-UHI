@@ -117,15 +117,45 @@ test("poprawnaData odrzuca błędne daty", () => {
     }
 });
 
-test("temperatura odniesienia = tło + pogoda; ΔT miasta liczone względem niej", () => {
+test("teren podmiejski: w stanie ustalonym = tło + pogoda; ΔT miasta liczone względem niego", () => {
     const m = modelOd("2026-12-03");
     m.ustawKlimat("mediumClouds", "strongWind");
+    m.CONFIG.TOLERANCJA_ROZRUCHU = 1e-12;
+    m.CONFIG.MAKS_ITERACJI_ROZRUCHU = 20000;
+    m.rozruch();
 
     const s = m.stan.statystyki;
     const oczekiwane = m.tloKlimatyczne() + m.ZACHMURZENIE.mediumClouds.modyfikator + m.WIATR.strongWind.modyfikator;
 
-    assert.ok(Math.abs(s.odniesienie - oczekiwane) < 1e-9);
+    assert.ok(Math.abs(s.odniesienie - oczekiwane) < 1e-6);
     assert.ok(Math.abs(s.deltaSrednia - (s.srednia - s.odniesienie)) < 1e-9);
+});
+
+test("teren podmiejski ma bezwładność: zmiana pogody nie przesuwa odniesienia skokowo", () => {
+    const m = modelOd("2026-12-03");
+    m.ustawKlimat("mediumClouds", "mediumWind");
+    m.CONFIG.TOLERANCJA_ROZRUCHU = 1e-12;
+    m.CONFIG.MAKS_ITERACJI_ROZRUCHU = 20000;
+    m.rozruch();
+    const przed = m.temperaturaOdniesienia();
+
+    m.ustawKlimat("mediumClouds", "strongWind");        // równowaga spada o 2°C
+    assert.equal(m.temperaturaOdniesienia(), przed, "sama zmiana pogody nie zmienia temperatury");
+
+    m.krokCzasu();
+    const b = m.WYMIANA_CIEPLA.POJEMNOSC_BRZEGU / (m.WYMIANA_CIEPLA.POJEMNOSC_BRZEGU + 2);
+    const spadek = przed - m.temperaturaOdniesienia();
+    assert.ok(Math.abs(spadek - 2 * (1 - b)) < 1e-9, `spadek po jednym kroku ${spadek.toFixed(3)}`);
+});
+
+test("zapis i odczyt zachowują temperaturę terenu podmiejskiego", () => {
+    const a = modelOd("2026-07-01");
+    a.ustawKlimat("lowClouds", "noWind");
+    a.nastepnaTura();
+
+    const b = wczytajModel();
+    b.odtworzStan(JSON.parse(JSON.stringify(a.serializujStan())));
+    assert.equal(b.stan.temperaturaPodmiejska, a.stan.temperaturaPodmiejska);
 });
 
 test("następna pora roku = symulacja każdego dnia (identycznie jak kolejne tury)", () => {

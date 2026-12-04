@@ -89,14 +89,28 @@ const KLIMAT_TLA = {
 // 0,03 z zapasem. Pilnuje tego test (tests/dyfuzja.test.js).
 // WARTOŚĆ UMOWNA — do kalibracji (v0.4).
 //
-// Pola poza siatką (brzeg) mają temperaturę terenu podmiejskiego:
-// temperatura odniesienia dnia (tło + pogoda) + MODYFIKATOR_BRZEGU. Teren
-// podmiejski to teren otwarty / niska roślinność (LCZ D) i z definicji ma
-// modyfikator 0 — jest tym, względem czego liczy się ΔT miasta.
+// Pola poza siatką (brzeg) mają temperaturę terenu podmiejskiego — teren
+// otwarty / niska roślinność (LCZ D), względem którego liczy się ΔT miasta.
+// Jego temperatura równowagowa = tło + pogoda + MODYFIKATOR_BRZEGU (z definicji
+// 0), a temperatura dochodzi do niej z bezwładnością, tym samym wzorem co pola
+// miasta: b = POJEMNOSC_BRZEGU / (POJEMNOSC_BRZEGU + 2).
+//
+// Bezwładność brzegu jest konieczna: bez niej odniesienie zmieniało się
+// natychmiast z pogodą, a miasto powoli, więc ΔT rosło przy silnym wietrze
+// i dużym zachmurzeniu (rok symulacji: ΔT +3,1°C przy silnym wietrze, +1,4°C
+// bez wiatru) — odwrotnie niż w rzeczywistości. POJEMNOSC_BRZEGU jak park
+// (niska roślinność); WARTOŚĆ UMOWNA — do zastąpienia parametrami LCZ D (C2).
+// Wrażliwość (rok, ziarno 374698051, ΔT silny wiatr / brak wiatru, odch. std ΔT):
+//   brak bezwładności: 2,65 / 0,85 °C, sd 1,09 °C
+//   pojemność 0,7:     2,06 / 1,33 °C, sd 0,42 °C   <- przyjęte
+//   pojemność 1,2:     1,78 / 1,55 °C, sd 0,13 °C
+// Resztkowa zależność od pogody wynika z tego, że miasto (średnio większa
+// pojemność cieplna) reaguje wolniej niż teren otwarty.
 
 const WYMIANA_CIEPLA = {
     WSPOLCZYNNIK_DYFUZJI: 0.03,
-    MODYFIKATOR_BRZEGU: 0
+    MODYFIKATOR_BRZEGU: 0,
+    POJEMNOSC_BRZEGU: 0.7
 };
 
 // Sąsiedztwo Moore'a: [dy, dx, waga]. Sąsiedzi po przekątnej wpływają o połowę słabiej.
@@ -140,7 +154,7 @@ const POCZATEK_PORY = { spring: 3, summer: 6, autumn: 9, winter: 12 };
 // Legenda na mapie jest generowana z tej samej tabeli.
 
 // Widok temperatury koloruje pola według ΔT = T − T_odniesienia, czyli o ile
-// pole jest cieplejsze lub chłodniejsze od temperatury odniesienia dnia
+// pole jest cieplejsze lub chłodniejsze od terenu podmiejskiego
 // (temperaturaOdniesienia() w simulation.js). Skala dywergentna: niebieski
 // = chłodniej, biały = jak odniesienie, czerwony = cieplej. Dzięki temu
 // rozkład przestrzenny jest czytelny o każdej porze roku (wcześniej skala
