@@ -508,6 +508,13 @@ function renderujAnalize() {
     el.buildingHeightInfo.textContent = s.sredniaWysokoscZabudowy === null
         ? `${t("buildingHeight")}: -`
         : `${t("buildingHeight")}: ${fmt(s.sredniaWysokoscZabudowy)} m`;
+
+    const bokKm = CONFIG.ROZMIAR_MIASTA * CONFIG.ROZMIAR_POLA_M / 1000;
+    el.areaInfo.textContent = t("areaInfo", {
+        bok: fmt(bokKm, 1),
+        ha: fmt(s.powierzchniaHa, 0),
+        pole: CONFIG.ROZMIAR_POLA_M
+    });
 }
 
 function renderujPole() {
@@ -604,7 +611,7 @@ function kartaDzielnicy(nazwa, kolor, stat) {
     karta.append(nowyWezel(
         "p",
         "district-fields",
-        `${t("districtFields")}: ${stat.liczbaPol} · ${fmt(stat.udzialMiasta)}% ${t("ofCity")}`
+        `${t("districtFields")}: ${stat.liczbaPol} (${fmt(stat.powierzchniaHa, 0)} ha) · ${fmt(stat.udzialMiasta)}% ${t("ofCity")}`
     ));
 
     const roznica = nowyWezel("dd", "", `${fmtZnak(stat.roznicaDoMiasta)}°C`);

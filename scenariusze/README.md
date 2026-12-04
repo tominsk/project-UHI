@@ -50,6 +50,6 @@ i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
 
 ## Pliki wyników
 
-- `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, średnia, minimum, maksimum, pola przegrzane
-- `pola_koncowe.csv` — stan każdego pola po ostatniej turze (teren, pokrycie, wysokość, temperatura, temperatura docelowa)
-- `metadane.json` — pełny scenariusz, commit modelu, wersja Node, czas obliczeń
+- `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, tło (`tlo_C`), temperatura terenu podmiejskiego (`odniesienie_C`), średnia, **ΔT miasto − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane
+- `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa
+- `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Node, czas obliczeń
