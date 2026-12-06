@@ -1,5 +1,5 @@
 // =====================================================================
-// state.js — jedyny obiekt stanu aplikacji (zastępuje globals.js)
+// state.js — jedyny obiekt stanu aplikacji
 //
 // Wcześniej: ~25 luźnych zmiennych globalnych (turn, miasto, lang,
 // seasonModifier, windModifier, modyfikatorPogody, sredniaTemp,

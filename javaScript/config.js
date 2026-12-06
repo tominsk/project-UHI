@@ -66,8 +66,8 @@ const CONFIG = {
 // Druga harmoniczna nie zmniejsza błędu, więc wystarcza jedna sinusoida.
 //
 // UWAGA: to średnia DOBOWA temperatura POWIETRZA na stacji poza zwartą
-// zabudową. Model docelowo liczy temperaturę powierzchni (LST) w bezchmurny
-// dzień; różnicę między nimi ustali kalibracja na danych Landsat (v0.4).
+// zabudową — ta sama zmienna, którą liczy model (docs/model.md, rozdz. 2).
+// Temperatura powierzchni (LST) dojdzie w v0.4 jako osobny zestaw parametrów.
 
 const KLIMAT_TLA = {
     stacja: "Warszawa-Okęcie (WMO 12375; 52,16°N 20,96°E; 107 m n.p.m.)",
@@ -92,8 +92,8 @@ const KLIMAT_TLA = {
 //
 // Stabilność schematu jawnego (brak oscylacji): (1 − b) + k · Σw ≤ 1 dla
 // każdego pola, czyli k ≤ b_min / 6 (Σw = 6). Przy najmniejszej
-// bezwładności (park, b = 0,7 / 2,7 ≈ 0,26) granica to ≈ 0,043; przyjęto
-// 0,03 z zapasem. Pilnuje tego test (tests/dyfuzja.test.js).
+// bezwładności (tereny lądowe, b = 1,2 / 3,2 = 0,375) granica to ≈ 0,0625;
+// przyjęte 0,03 ma zapas. Pilnuje tego test (tests/dyfuzja.test.js).
 // WARTOŚĆ UMOWNA — do kalibracji (v0.4).
 //
 // Pola poza siatką (brzeg) mają temperaturę terenu podmiejskiego — teren
@@ -110,13 +110,14 @@ const KLIMAT_TLA = {
 // i ΔT prawie nie zależało od pogody. Model nie ma jeszcze mechanizmu, przez
 // który wiatr i chmury osłabiają wyspę ciepła (v0.3), więc neutralne ΔT jest
 // uczciwszym stanem wyjściowym niż zależność o złym znaku.
-// Do zastąpienia parametrami LCZ D (C2).
-// Wrażliwość (rok, ziarno 374698051, ΔT silny wiatr / brak wiatru, odch. std ΔT):
+// Od C2 tereny lądowe miasta mają tę samą pojemność (1,2), więc reagują na
+// pogodę tak samo jak brzeg; inaczej reaguje tylko woda (2,5). Pojemność
+// brzegu pozostaje umowna — do kalibracji (v0.4).
+// Wrażliwość zmierzona PRZED C2 (umowne modyfikatory i różne pojemności
+// terenów; rok, ziarno 374698051, ΔT silny wiatr / brak wiatru, odch. std ΔT):
 //   brak bezwładności: 2,65 / 0,85 °C, sd 1,09 °C
-//   pojemność 0,7:     2,06 / 1,33 °C, sd 0,42 °C   (jak park)
+//   pojemność 0,7:     2,06 / 1,33 °C, sd 0,42 °C
 //   pojemność 1,2:     1,78 / 1,55 °C, sd 0,13 °C   <- przyjęte
-// Resztkowa zależność od pogody wynika z tego, że miasto (średnio większa
-// pojemność cieplna) reaguje wolniej niż teren otwarty.
 
 const WYMIANA_CIEPLA = {
     WSPOLCZYNNIK_DYFUZJI: 0.03,
