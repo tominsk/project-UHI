@@ -53,6 +53,16 @@ const stan = {
     // null = jeszcze nie policzona (rozruch ustawia ją na równowagową).
     temperaturaPodmiejska: null,
 
+    // Położenie siatki w terenie — tylko dla mapy zaimportowanej z QGIS
+    // (import.js), inaczej null: { uklad ("EPSG:2180" albo null),
+    // x0, y0 (lewy górny róg siatki, jednostki układu), rozmiarPola (m) }.
+    // Wiersz 0 to północny skraj siatki.
+    georeferencja: null,
+
+    // Parametry modelu zmienione ręcznie (parametry.js): { id: wartość },
+    // tylko różne od domyślnych. {} = model z wartościami z config.js / terrain.js.
+    parametry: {},
+
     iteracjeRozruchu: 0,     // ile kroków zajął ostatni rozruch (panel ekspercki)
 
     historiaMiasta: [],      // [{ tura, temperatura }] — średnia miasta
@@ -65,7 +75,7 @@ const stan = {
     // Interfejs
     widok: "terrain",        // "terrain" | "temperature" | "districts"
     panel: "analysis",       // aktywna zakładka prawego panelu
-    panelLewy: "tools",      // aktywna karta lewego panelu: "tools" | "generator"
+    panelLewy: "tools",      // aktywna karta lewego panelu: "tools" | "generator" | "params"
     ostatniRzut: "-",
     rozmiarKomorki: CONFIG.DOMYSLNY_ROZMIAR_KOMORKI
 };

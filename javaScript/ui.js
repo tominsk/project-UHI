@@ -101,6 +101,27 @@ function podlaczZdarzenia() {
         el.seedInput.value = String(stan.losowanie.ziarno);
     });
 
+    // --- parametry modelu ---
+
+    el.paramsGroups.addEventListener("input", () => renderujStanParametrow());
+
+    el.paramsGroups.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Enter") {
+            zastosujParametryZFormularza(odczytajParametryZFormularza());
+        }
+    });
+
+    el.paramsApply.addEventListener("click", () => zastosujParametryZFormularza(odczytajParametryZFormularza()));
+    el.paramsReset.addEventListener("click", () => zastosujParametryZFormularza({}));
+
+    el.paramsSave.addEventListener("click", () => {
+        // Ten sam obiekt "parametry" można wkleić do scenariusza (uruchom.js).
+        pobierzPlik("parametry.json", JSON.stringify({ parametry: stan.parametry }, null, 2) + "\n");
+    });
+
+    el.paramsLoad.addEventListener("click", () => el.paramsInput.click());
+    el.paramsInput.addEventListener("change", wczytajPlikParametrow);
+
     // --- narzędzia ---
 
     el.rollButton.addEventListener("click", () => {
@@ -206,6 +227,8 @@ function podlaczZdarzenia() {
 
     el.loadButton.addEventListener("click", () => el.loadInput.click());
     el.loadInput.addEventListener("change", wczytajPlik);
+    el.importButton.addEventListener("click", () => el.importInput.click());
+    el.importInput.addEventListener("change", importujPlikQgis);
 
     // --- widok ---
 
@@ -345,6 +368,58 @@ function generujNoweMiasto() {
     );
 }
 
+// Parametry modelu (parametry.js): sprawdzenie, pytanie o utratę historii,
+// zastosowanie i powrót do tury 0 — model z nowymi parametrami startuje ze
+// stanu ustalonego, jak po wygenerowaniu miasta. Przy błędzie nic się nie zmienia.
+// Zwraca true, jeśli parametry zastosowano.
+function zastosujParametryZFormularza(nadpisania, komunikatOk = "paramsApplied") {
+    const kontrola = sprawdzParametry(nadpisania);
+
+    if (!kontrola.ok) {
+        renderujStanParametrow(`${t("paramsErrorPrefix")}: ${tekstBleduParametrow(kontrola)}`, "error");
+        return false;
+    }
+
+    if (stan.tura > 0 && !window.confirm(t("confirmParams"))) {
+        return false;
+    }
+
+    zastosujParametry(nadpisania);
+    resetujDoTuryZero();
+
+    wypelnijFormularzParametrow();
+    renderujLegende();
+    renderujWszystko();
+    renderujStanParametrow(t(komunikatOk, { n: liczbaZmienionychParametrow() }), "ok");
+    return true;
+}
+
+// Plik z parametrami: { "parametry": { id: wartość } } (jak zapisuje
+// przycisk "Zapisz" i jak w scenariuszach) albo sam obiekt { id: wartość }.
+async function wczytajPlikParametrow(zdarzenie) {
+    const plik = zdarzenie.target.files[0];
+
+    if (!plik) {
+        return;
+    }
+
+    try {
+        let dane;
+
+        try {
+            dane = JSON.parse(await plik.text());
+        } catch (blad) {
+            renderujStanParametrow(`${t("paramsErrorPrefix")}: ${t("loadBadJson")}`, "error");
+            return;
+        }
+
+        const nadpisania = dane && typeof dane === "object" && "parametry" in dane ? dane.parametry : dane;
+        zastosujParametryZFormularza(nadpisania, "paramsLoaded");
+    } finally {
+        zdarzenie.target.value = "";
+    }
+}
+
 function zmienZoom(krok) {
     const rozmiary = CONFIG.ROZMIARY_KOMORKI;
     let pozycja = rozmiary.indexOf(stan.rozmiarKomorki);
@@ -404,6 +479,8 @@ async function wczytajPlik(zdarzenie) {
         }
 
         wypelnijFormularzPokrycia();
+        wypelnijFormularzParametrow();     // plik w wersji 5 ustawia też parametry
+        renderujLegende();
         renderujWszystko();
 
         pokazKomunikat(
@@ -411,6 +488,45 @@ async function wczytajPlik(zdarzenie) {
                 ? t("loadFixed", { n: stan.tura, fixed: wynik.naprawione })
                 : t("loadOk", { n: stan.tura })
         );
+    } finally {
+        zdarzenie.target.value = "";
+    }
+}
+
+// Siatka z QGIS (CSV / GeoJSON) -> nowa mapa w turze 0 (import.js).
+async function importujPlikQgis(zdarzenie) {
+    const plik = zdarzenie.target.files[0];
+
+    if (!plik) {
+        return;
+    }
+
+    try {
+        const wynik = importujZQgis(await plik.text(), plik.name);
+
+        if (!wynik.ok) {
+            pokazKomunikat(`${t("importErrorPrefix")}: ${t(wynik.klucz, wynik.parametry)}`, "error");
+            return;
+        }
+
+        const r = wynik.raport;
+        const czesci = [t("importOk", { n: r.liczbaPol, ziarno: r.ziarno })];
+
+        if (r.przeskalowane) {
+            const maks = fmt(r.maksOdchylenie, 1);
+            czesci.push(t("importRescaled", {
+                liczba: r.przeskalowane,
+                maks: stan.lang === "pl" ? maks.replace(".", ",") : maks
+            }));
+        }
+
+        if (!r.kolumnaWysokosci) {
+            czesci.push(t("importNoHeight"));
+        }
+
+        wypelnijFormularzPokrycia();
+        renderujWszystko();
+        pokazKomunikat(czesci.join(" "));
     } finally {
         zdarzenie.target.value = "";
     }

@@ -75,8 +75,8 @@ gantt
   - [ ] imperviousness and tree cover density (Copernicus HRL)
   - [ ] building and tree height (nDSM from Polish Geoportal LiDAR, or BDOT10k)
   - [ ] NDVI (Sentinel-2)
-- [ ] GeoJSON/CSV import (fills land cover, height, coordinates)
-- [ ] GeoJSON export of results and maps in QGIS
+- [x] GeoJSON/CSV import (fills land cover, height, coordinates) — docs/import-qgis.md, "QGIS import" button and `miasto.qgis` in scenarios
+- [x] GeoJSON export of results and maps in QGIS — QGIS plugin "Symulator UHI" (qgis/README.md): grid from layers or Urban Atlas, results styled by ΔT
 - [ ] Comparison with the WUDAPT LCZ map
 - [ ] Weather input from files: IMGW synoptic station or ERA5 reanalysis, hourly
 - [ ] Generator: choose a city / weather station — enter or import 12 monthly normals and fit the background curve automatically (currently fixed to Warsaw-Okęcie), so the simulator works for any city with temperature data

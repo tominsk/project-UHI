@@ -75,8 +75,8 @@ gantt
   - [ ] nieprzepuszczalność i gęstość koron drzew (Copernicus HRL)
   - [ ] wysokość budynków i drzew (NMPT − NMT z Geoportalu lub BDOT10k)
   - [ ] NDVI (Sentinel-2)
-- [ ] Import GeoJSON/CSV do symulatora (wypełnia `pokrycie`, `wysokosc`, współrzędne)
-- [ ] Eksport wyników do GeoJSON i mapy w QGIS
+- [x] Import GeoJSON/CSV do symulatora (wypełnia `pokrycie`, `wysokosc`, współrzędne) — docs/import-qgis.md, przycisk „Import QGIS” i `miasto.qgis` w scenariuszach
+- [x] Eksport wyników do GeoJSON i mapy w QGIS — wtyczka QGIS „Symulator UHI” (qgis/README.md): siatka z warstw albo z Urban Atlas, wyniki z kolorami ΔT
 - [ ] Porównanie z mapą LCZ (WUDAPT)
 - [ ] Dane pogodowe z pliku: IMGW (stacja synoptyczna) lub reanaliza ERA5, krok godzinowy
 - [ ] Generator: wybór miasta / stacji meteorologicznej — wpisanie lub import 12 norm miesięcznych i automatyczne dopasowanie krzywej tła (dziś na stałe Warszawa-Okęcie), żeby symulator działał dla każdego miasta z danymi temperatury

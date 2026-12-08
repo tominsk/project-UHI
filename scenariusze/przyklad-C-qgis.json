@@ -1,0 +1,11 @@
+{
+    "nazwa": "przyklad-C-qgis",
+    "opis": "Miasto z siatki QGIS (syntetyczny przykład: dane/przyklad-qgis/siatka.csv). Wyniki pól mają współrzędne EPSG:2180 (x_uklad, y_uklad).",
+    "ziarna": [1, 2, 3],
+    "miasto": {
+        "qgis": "../dane/przyklad-qgis/siatka.csv"
+    },
+    "pogoda": "losowa",
+    "tury": 30,
+    "wyniki": { "formatPl": false }
+}

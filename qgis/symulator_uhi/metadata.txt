@@ -1,0 +1,18 @@
+[general]
+name=Symulator UHI
+qgisMinimumVersion=3.30
+qgisMaximumVersion=4.99
+supportsQt6=True
+description=Przygotowuje siatkę 20 × 20 oczek po 100 m dla Symulatora Miejskiej Wyspy Ciepła i wczytuje jego wyniki z powrotem na mapę.
+about=Algorytmy Processing: (1) siatka z warstw pokrycia — warstwa na każdy typ terenu, (2) siatka z jednej warstwy z klasą, np. Urban Atlas 2018, (3) wyniki symulacji (pola_koncowe.csv) jako oczka pokolorowane według ΔT. Liczy udział typów terenu w oczkach bez podwójnego liczenia nakładających się warstw i średnią wysokość obiektów z nDSM albo NMPT − NMT. Format wyniku: docs/import-qgis.md w repozytorium symulatora.
+version=0.2.0
+author=tominsk
+email=
+homepage=https://github.com/tominsk/project-UHI
+repository=https://github.com/tominsk/project-UHI
+tracker=https://github.com/tominsk/project-UHI/issues
+category=Analysis
+tags=urban heat island, UHI, LCZ, grid, processing
+hasProcessingProvider=yes
+experimental=True
+icon=icon.svg

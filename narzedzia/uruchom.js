@@ -50,6 +50,7 @@ function wczytajScenariusz(plik) {
         dataStartowa: dane.dataStartowa,
         pogoda: dane.pogoda ?? "losowa",
         edycje: dane.edycje ?? [],
+        parametry: dane.parametry ?? {},
         tury: dane.tury,
         wyniki: { katalog: "wyniki", polaKoncowe: true, formatPl: false, ...(dane.wyniki || {}) }
     };
@@ -66,8 +67,12 @@ function wczytajScenariusz(plik) {
         blad(plik, "\"tury\" musi być liczbą całkowitą >= 0");
     }
 
-    if (s.miasto.udzialy && s.miasto.plik) {
-        blad(plik, "\"miasto\" może mieć \"udzialy\" albo \"plik\", nie oba");
+    if (["udzialy", "plik", "qgis"].filter(klucz => s.miasto[klucz] !== undefined).length > 1) {
+        blad(plik, "\"miasto\" może mieć tylko jedno z: \"udzialy\", \"plik\", \"qgis\"");
+    }
+
+    if (!s.parametry || typeof s.parametry !== "object" || Array.isArray(s.parametry)) {
+        blad(plik, "\"parametry\" musi być obiektem { \"id parametru\": liczba }");
     }
 
     if (!Array.isArray(s.edycje)) {
@@ -126,14 +131,38 @@ function symuluj(s, ziarno) {
         blad(s.plik, `niepoprawne ziarno ${ziarno}`);
     }
 
-    // Miasto: z pliku zapisu, z generatora z udziałami albo losowe.
-    if (s.miasto.plik) {
+    // Parametry modelu zmienione w scenariuszu (javaScript/parametry.js) —
+    // przed budową miasta, bo wpływają też na losowane wysokości.
+    ustawParametry(m, s.parametry, s.plik);
+
+    // Miasto: z siatki QGIS, z pliku zapisu, z generatora z udziałami albo losowe.
+    if (s.miasto.qgis) {
+        const sciezka = path.resolve(path.dirname(s.plik), s.miasto.qgis);
+        let tekst;
+
+        try {
+            tekst = fs.readFileSync(sciezka, "utf8");
+        } catch (e) {
+            blad(s.plik, `nie można odczytać siatki QGIS ${s.miasto.qgis} (${e.message})`);
+        }
+
+        // Ziarno scenariusza decyduje o pogodzie i brakujących wysokościach.
+        const wynik = m.importujZQgis(tekst, sciezka, { ziarno });
+
+        if (!wynik.ok) {
+            blad(s.plik, `nie można zaimportować siatki ${s.miasto.qgis} (${wynik.klucz} ${JSON.stringify(wynik.parametry ?? {})})`);
+        }
+    } else if (s.miasto.plik) {
         const sciezka = path.resolve(path.dirname(s.plik), s.miasto.plik);
         const wynik = m.odtworzStan(JSON.parse(fs.readFileSync(sciezka, "utf8")));
 
         if (!wynik.ok) {
             blad(s.plik, `nie można wczytać mapy ${s.miasto.plik} (${wynik.klucz})`);
         }
+
+        // Plik mapy (wersja 5) mógł ustawić swoje parametry; parametry
+        // scenariusza mają pierwszeństwo przed nimi.
+        ustawParametry(m, { ...m.stan.parametry, ...s.parametry }, s.plik);
 
         // Ziarno scenariusza zastępuje ziarno z pliku: decyduje o pogodzie.
         m.stan.losowanie = { ziarno, licznikEdycji: 0 };
@@ -198,7 +227,20 @@ function symuluj(s, ziarno) {
         przebieg.push(wierszPrzebiegu(m, ziarno));
     }
 
-    return { przebieg, pola: wierszePol(m, ziarno), iteracjeRozruchu: m.stan.iteracjeRozruchu };
+    return {
+        przebieg,
+        pola: wierszePol(m, ziarno),
+        iteracjeRozruchu: m.stan.iteracjeRozruchu,
+        parametry: { ...m.stan.parametry }
+    };
+}
+
+function ustawParametry(m, parametry, plik) {
+    const wynik = m.zastosujParametry(parametry);
+
+    if (!wynik.ok) {
+        blad(plik, `"parametry": ${wynik.klucz} ${JSON.stringify(wynik.parametry ?? {})}`);
+    }
 }
 
 function wierszPrzebiegu(m, ziarno) {
@@ -237,12 +279,15 @@ function wierszPrzebiegu(m, ziarno) {
 }
 
 // x_m, y_m — środek pola w metrach w lokalnym układzie siatki: początek
-// w lewym dolnym rogu, x na wschód, y na północ (jak w GIS). Po
-// georeferencji (v0.2) wystarczy dodać współrzędne narożnika siatki.
+// w lewym dolnym rogu, x na wschód, y na północ (jak w GIS).
+// x_uklad, y_uklad — środek pola we współrzędnych układu mapy
+// zaimportowanej z QGIS (np. EPSG:2180); puste, gdy mapa nie ma georeferencji.
+// W QGIS: Warstwa z tekstu rozdzielanego, X = x_uklad, Y = y_uklad.
 function wierszePol(m, ziarno) {
     const n = m.CONFIG.ROZMIAR_MIASTA;
     const L = m.CONFIG.ROZMIAR_POLA_M;
     const odniesienie = m.stan.statystyki.odniesienie;
+    const geo = m.stan.georeferencja;
 
     return m.stan.miasto.map((pole, i) => ({
         ziarno,
@@ -251,6 +296,8 @@ function wierszePol(m, ziarno) {
         kolumna: i % n,
         x_m: (i % n + 0.5) * L,
         y_m: (n - Math.floor(i / n) - 0.5) * L,
+        x_uklad: geo ? geo.x0 + (i % n + 0.5) * geo.rozmiarPola : "",
+        y_uklad: geo ? geo.y0 - (Math.floor(i / n) + 0.5) * geo.rozmiarPola : "",
         teren: pole.teren.id,
         pokrycie: Object.entries(pole.pokrycie).map(([id, p]) => `${id}:${p}`).join(" "),
         wysokosc_m: pole.wysokosc,
@@ -313,6 +360,7 @@ function uruchomScenariusz(plik) {
     const przebieg = [];
     const pola = [];
     const rozruchy = [];
+    let parametry = {};
 
     for (const ziarno of s.ziarna) {
         const wynik = symuluj(s, ziarno);
@@ -320,6 +368,7 @@ function uruchomScenariusz(plik) {
         przebieg.push(...wynik.przebieg);
         pola.push(...wynik.pola);
         rozruchy.push(wynik.iteracjeRozruchu);
+        parametry = wynik.parametry;
     }
 
     const katalog = path.resolve(KATALOG_PROJEKTU, s.wyniki.katalog, s.nazwa);
@@ -337,6 +386,8 @@ function uruchomScenariusz(plik) {
         scenariusz: JSON.parse(fs.readFileSync(plik, "utf8")),
         plikScenariusza: path.relative(KATALOG_PROJEKTU, path.resolve(plik)),
         model: wersja,
+        // Parametry różne od domyślnych (javaScript/parametry.js); {} = bez zmian.
+        parametryZmienione: parametry,
         siatka: { pola: `${m0.CONFIG.ROZMIAR_MIASTA} x ${m0.CONFIG.ROZMIAR_MIASTA}`, rozmiarPolaM: m0.CONFIG.ROZMIAR_POLA_M },
         node: process.version,
         uruchomiono: new Date().toISOString(),

@@ -20,8 +20,8 @@ const KATALOG_MODELU = path.join(__dirname, "..", "javaScript");
 
 // Kolejność jak w index.html; bez plików interfejsu (dom, render, ui...).
 const PLIKI_MODELU = [
-    "config.js", "utils.js", "terrain.js", "translations.js",
-    "state.js", "simulation.js", "storage.js"
+    "config.js", "utils.js", "terrain.js", "parametry.js", "translations.js",
+    "state.js", "simulation.js", "storage.js", "import.js"
 ];
 
 // Nazwy udostępniane na zewnątrz. const/let z globalnego zakresu skryptów
@@ -29,7 +29,8 @@ const PLIKI_MODELU = [
 const EKSPORT = [
     "stan", "CONFIG", "WYMIANA_CIEPLA", "STRUMIENIE", "typyTerenu", "terenyPoId", "KLASY_LCZ", "modyfikatorTerenu", "ZACHMURZENIE", "WIATR",
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
-    "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
+    "importujZQgis", "parsujCsv", "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
+    "PARAMETRY", "DOMYSLNE_PARAMETRY", "wartosciParametrow", "sprawdzParametry", "zastosujParametry", "KIERUNKI_SASIADOW",
     "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",
     "losowaZ", "poprawneZiarno", "poprawnaData", "tloKlimatyczne", "KLIMAT_TLA", "temperaturaOdniesienia", "rownowagaPodmiejska"
 ];

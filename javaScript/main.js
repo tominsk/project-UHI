@@ -2,7 +2,7 @@
 // main.js — start aplikacji
 //
 // Kolejność ładowania skryptów (patrz index.html):
-//   config -> utils -> terrain -> translations -> state     (dane, bez zależności od DOM)
+//   config -> utils -> terrain -> parametry -> translations -> state   (dane, bez DOM)
 //   simulation -> storage                                   (model, też bez DOM)
 //   dom -> charts -> render -> ui                           (interfejs)
 //   main                                                    (ten plik)
@@ -13,6 +13,7 @@ function uruchom() {
     podlaczZdarzenia();
 
     nowaSymulacja();
+    wypelnijFormularzParametrow();
     odswiezJezyk();
     wypelnijFormularzPokrycia();
 }

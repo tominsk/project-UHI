@@ -4,3 +4,9 @@ node_modules/
 Thumbs.db
 ~$*
 wyniki/
+__pycache__/
+*.pyc
+symulator_uhi.zip
+
+# lokalna konfiguracja podglądu (ścieżki z tego komputera)
+.claude/launch.json

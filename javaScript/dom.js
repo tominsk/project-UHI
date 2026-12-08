@@ -14,8 +14,9 @@ const el = {};
 const WYMAGANE_ELEMENTY = [
     "generatorRows", "generatorSum", "generatorEqual", "generateCity", "generatorMessage",
     "seedInput", "useCurrentSeed",
+    "paramsGroups", "paramsInfo", "paramsApply", "paramsReset", "paramsSave", "paramsLoad", "paramsInput", "paramsStatus",
     "appTitle", "yearInfo", "turnInfo", "seasonInfo", "weatherInfo", "windInfo", "seedInfo",
-    "undoButton", "redoButton", "saveButton", "loadButton", "loadInput",
+    "undoButton", "redoButton", "saveButton", "loadButton", "loadInput", "importButton", "importInput",
     "rollButton", "nextTurnButton", "langButton", "seasonButton", "resetTimeButton",
     "terrainSelect", "changeTerrainButton",
     "coverageRows", "coverageSum", "applyCoverage", "coverageMessage",
@@ -57,7 +58,69 @@ function zbudujDom() {
 
     zbudujFormularzPokrycia();
     zbudujFormularzGeneratora();
+    zbudujFormularzParametrow();
     zbudujSiatke();
+}
+
+// Parametry: rozwijana sekcja na każdą grupę z PARAMETRY (parametry.js),
+// a w grupie "teren" osobna sekcja na każdy typ terenu. Wiersz = etykieta,
+// pole liczbowe, jednostka. Napisy wstawia render (zależą od języka).
+function zbudujFormularzParametrow() {
+    el.parametryWejscia = {};
+    el.parametryWiersze = {};
+    el.paramsGroups.replaceChildren();
+
+    const sekcja = (naglowekDataset) => {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        Object.assign(summary.dataset, naglowekDataset);
+        details.append(summary);
+        return details;
+    };
+
+    const wiersz = (p) => {
+        const div = document.createElement("div");
+        div.className = "param-row";
+
+        const etykieta = document.createElement("label");
+        etykieta.htmlFor = "param-" + p.id;
+        etykieta.dataset.param = p.id;
+
+        const pole = document.createElement("input");
+        pole.type = "number";
+        pole.id = "param-" + p.id;
+        pole.min = String(p.min);
+        pole.max = String(p.max);
+        pole.step = String(p.krok);
+        pole.dataset.param = p.id;
+
+        const jednostka = document.createElement("span");
+        jednostka.className = "unit";
+        jednostka.textContent = p.jednostka;
+
+        div.append(etykieta, pole, jednostka);
+        el.parametryWejscia[p.id] = pole;
+        el.parametryWiersze[p.id] = div;
+        return div;
+    };
+
+    for (const grupa of GRUPY_PARAMETROW) {
+        const details = sekcja({ paramGroup: grupa });
+        const wGrupie = PARAMETRY.filter(p => p.grupa === grupa);
+
+        if (grupa === "teren") {
+            for (const teren of typyTerenu) {
+                const podsekcja = sekcja({ terrain: teren.id });
+                podsekcja.className = "param-subgroup";
+                wGrupie.filter(p => terenParametru(p) === teren).forEach(p => podsekcja.append(wiersz(p)));
+                details.append(podsekcja);
+            }
+        } else {
+            wGrupie.forEach(p => details.append(wiersz(p)));
+        }
+
+        el.paramsGroups.append(details);
+    }
 }
 
 // Jeden wiersz formularza na każdy typ terenu z terrain.js
