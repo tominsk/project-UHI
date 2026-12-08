@@ -38,6 +38,7 @@
             <div id="weatherInfo"></div>
             <div id="windInfo"></div>
             <div id="seedInfo" data-i18n-title="seedTitle"></div>
+            <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
         </div>
 
         <div class="top-actions">
@@ -45,6 +46,7 @@
             <button id="redoButton" data-i18n="redo"></button>
             <button id="saveButton" data-i18n="save"></button>
             <button id="loadButton" data-i18n="load"></button>
+            <button id="importButton" data-i18n="importQgis" data-i18n-title="importQgisTitle"></button>
         </div>
 
     </header>
@@ -58,6 +60,7 @@
         <div class="left-tabs">
             <button id="toolsTab" data-left-panel="tools" data-i18n="tools"></button>
             <button id="generatorTab" data-left-panel="generator" data-i18n="generator"></button>
+            <button id="paramsTab" data-left-panel="params" data-i18n="paramsTab"></button>
         </div>
 
         <!-- NARZĘDZIA -->
@@ -158,6 +161,28 @@
             <button id="generateCity" data-i18n="generateCity"></button>
 
             <p id="generatorMessage" class="message" role="status"></p>
+
+        </div>
+
+        <!-- PARAMETRY: ręczna zmiana każdej liczby modelu (parametry.js) -->
+
+        <div id="paramsPanel" data-left-panel="params" hidden>
+
+            <h3 data-i18n="paramsTitle"></h3>
+
+            <p class="hint" data-i18n="paramsIntro"></p>
+
+            <div id="paramsGroups"></div>
+
+            <div class="params-actions">
+                <p id="paramsInfo" class="message" role="status"></p>
+                <div class="params-buttons">
+                    <button id="paramsApply" data-i18n="paramsApply"></button>
+                    <button id="paramsReset" data-i18n="paramsReset" data-i18n-title="paramsResetTitle"></button>
+                    <button id="paramsSave" data-i18n="paramsSave" data-i18n-title="paramsSaveTitle"></button>
+                    <button id="paramsLoad" data-i18n="paramsLoad" data-i18n-title="paramsLoadTitle"></button>
+                </div>
+            </div>
 
         </div>
 
@@ -304,14 +329,18 @@
 </div>
 
 <input type="file" id="loadInput" accept=".json,application/json" hidden>
+<input type="file" id="paramsInput" accept=".json,application/json" hidden>
+<input type="file" id="importInput" accept=".csv,.geojson,.json,text/csv,application/geo+json" hidden>
 
 <script src="javaScript/config.js"></script>
 <script src="javaScript/utils.js"></script>
 <script src="javaScript/terrain.js"></script>
+<script src="javaScript/parametry.js"></script>
 <script src="javaScript/translations.js"></script>
 <script src="javaScript/state.js"></script>
 <script src="javaScript/simulation.js"></script>
 <script src="javaScript/storage.js"></script>
+<script src="javaScript/import.js"></script>
 <script src="javaScript/dom.js"></script>
 <script src="javaScript/charts.js"></script>
 <script src="javaScript/render.js"></script>

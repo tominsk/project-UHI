@@ -742,6 +742,7 @@ function nowaSymulacja(udzialy, ziarno) {
     stan.klimat.reczny = false;
     stan.tura = 0;
     stan.dataStartowa = CONFIG.DATA_STARTOWA;
+    stan.georeferencja = null;              // losowe miasto nie leży w terenie
     stan.historiaMiasta = [];
     stan.cofnij = [];
     stan.ponow = [];

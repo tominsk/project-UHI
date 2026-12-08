@@ -16,10 +16,11 @@ odtwarza się z scenariusza i commita modelu zapisanego w `metadane.json`).
 | `nazwa` | nie (domyślnie nazwa pliku) | nazwa folderu wyników; litery, cyfry, spacje, `. _ -` |
 | `opis` | nie | dowolny tekst, trafia do metadanych |
 | `ziarna` | nie (domyślnie `[1]`) | lista ziaren; każde to osobna symulacja (seria Monte Carlo). Zamiast listy można podać `"ziarno": 7` |
-| `miasto` | nie | `{ "udzialy": { "block": 50, ... } }` — generator (suma 100%), albo `{ "plik": "mapa.json" }` — mapa zapisana w symulatorze (ścieżka względem pliku scenariusza); bez tego pola: miasto losowe |
+| `miasto` | nie | `{ "udzialy": { "block": 50, ... } }` — generator (suma 100%), albo `{ "plik": "mapa.json" }` — mapa zapisana w symulatorze, albo `{ "qgis": "siatka.csv" }` — siatka z QGIS, CSV lub GeoJSON (docs/import-qgis.md; ścieżki względem pliku scenariusza); bez tego pola: miasto losowe |
 | `dataStartowa` | nie | data tury 0, np. `"2026-07-01"`; domyślnie z pliku mapy albo `CONFIG.DATA_STARTOWA` (1 czerwca 2026) |
 | `edycje` | nie | lista zmian stosowanych po zbudowaniu miasta (patrz niżej) |
 | `pogoda` | nie (domyślnie `"losowa"`) | `"losowa"` (z ziarna) albo stała: `{ "zachmurzenie": "lowClouds", "wiatr": "noWind" }` |
+| `parametry` | nie (domyślnie `{}`) | parametry modelu zmienione ręcznie, np. `{ "teren.block.lato": 1.3, "wymiana.dyfuzja": 0.04 }` (patrz niżej) |
 | `tury` | tak | liczba kroków czasu (dni) po turze 0 |
 | `wyniki` | nie | `{ "katalog": "wyniki", "polaKoncowe": true, "formatPl": false }`; `formatPl: true` = `;` i przecinek dziesiętny (polski Excel) |
 
@@ -36,6 +37,31 @@ Każda edycja wskazuje pola i to, co z nimi zrobić:
 Pole o numerze `i` leży w wierszu `i / 20` i kolumnie `i % 20` (siatka 20 × 20,
 numeracja od 0, od lewego górnego rogu). Prostokąt obejmuje podane wiersze
 i kolumny włącznie.
+
+### Parametry
+
+Każdą liczbę modelu można zmienić bez edycji kodu. Identyfikatory i zakresy
+są w `javaScript/parametry.js`; te same parametry zmienia zakładka
+„Parametry” w symulatorze, a jej przycisk „Zapisz” daje plik
+`{ "parametry": { ... } }` gotowy do wklejenia do scenariusza.
+
+| Identyfikator | Znaczenie |
+|---|---|
+| `tlo.srednia`, `tlo.amplituda`, `tlo.dzienMaksimum` | krzywa tła klimatycznego |
+| `wymiana.dyfuzja`, `wymiana.wagaNaroznikow` | wymiana ciepła z sąsiadami (`k` i waga narożnych) |
+| `wymiana.pojemnoscBrzegu`, `wymiana.modyfikatorBrzegu` | teren podmiejski (brzeg siatki) |
+| `pogoda.<klucz>.modyfikator`, `pogoda.<klucz>.waga` | klucze z `ZACHMURZENIE` i `WIATR`, np. `pogoda.noWind.waga` |
+| `progi.przegrzanie`, `progi.wysokoscCienia`, `progi.karaCienia` | próg przegrzania i cień |
+| `teren.<typ>.lato`, `.zima`, `.pojemnosc`, `.minWysokosc`, `.maxWysokosc` | typ terenu, np. `teren.block.lato` |
+
+Model sprawdza zakresy, `min ≤ max` wysokości i stabilność schematu
+(`k · Σw ≤ b_min`); błędny scenariusz kończy się komunikatem. Parametry
+scenariusza mają pierwszeństwo przed parametrami zapisanymi w pliku mapy
+(`miasto.plik`). Lista zmienionych parametrów trafia do `metadane.json`
+(`parametryZmienione`).
+
+Wartości zmienione ręcznie nie mają źródła w literaturze: nadają się do
+analizy wrażliwości i eksperymentów, a w pracy trzeba je podać jawnie.
 
 ## Jak liczona jest jedna symulacja
 

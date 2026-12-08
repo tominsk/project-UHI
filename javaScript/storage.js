@@ -22,6 +22,12 @@
 //              i klimat.reczny (zablokowana ręczna pogoda), "dataStartowa"
 //              (data tury 0), "temperaturaPodmiejska" (brzeg / odniesienie ΔT). Starsze pliki dostają nowe ziarno, temperatury
 //              z rozruchu i domyślną datę startową (1 czerwca).
+//   4        — jak 3 + "georeferencja" (mapa z importu QGIS, import.js)
+//              albo null.
+//   5        — jak 4 + "parametry": { id: wartość } — parametry modelu
+//              zmienione ręcznie (parametry.js); {} = wartości domyślne.
+//              Wczytanie pliku ustawia te parametry. Starsze pliki nie
+//              zmieniają parametrów, które są ustawione w tej chwili.
 // =====================================================================
 
 const WZORZEC_KOLORU = /^#[0-9a-f]{6}$/i;
@@ -34,6 +40,8 @@ function serializujStan() {
         dataStartowa: stan.dataStartowa,
         temperaturaPodmiejska: stan.temperaturaPodmiejska,
         losowanie: { ...stan.losowanie },
+        georeferencja: stan.georeferencja ? { ...stan.georeferencja } : null,
+        parametry: { ...stan.parametry },
         klimat: { ...stan.klimat },
         dzielnice: stan.dzielnice.map(dzielnica => ({ ...dzielnica })),
         historiaMiasta: stan.historiaMiasta.map(wpis => ({ ...wpis })),
@@ -134,6 +142,22 @@ function odczytajLosowanie(surowe) {
     return { ziarno: noweZiarno(), licznikEdycji: 0 };
 }
 
+// Georeferencja z pliku (wersja 4). Niepoprawna albo brak -> null.
+function odczytajGeoreferencje(surowe) {
+    if (!surowe || typeof surowe !== "object" ||
+        !Number.isFinite(surowe.x0) || !Number.isFinite(surowe.y0) ||
+        !Number.isFinite(surowe.rozmiarPola) || surowe.rozmiarPola <= 0) {
+        return null;
+    }
+
+    return {
+        uklad: typeof surowe.uklad === "string" ? surowe.uklad.slice(0, 100) : null,
+        x0: surowe.x0,
+        y0: surowe.y0,
+        rozmiarPola: surowe.rozmiarPola
+    };
+}
+
 // Zwraca { ok: true, naprawione } albo { ok: false, klucz, parametry }
 // (klucz = klucz tłumaczenia z translations.js).
 function odtworzStan(dane) {
@@ -154,6 +178,16 @@ function odtworzStan(dane) {
 
     if (!Array.isArray(dane.miasto) || dane.miasto.length !== liczbaPol) {
         return { ok: false, klucz: "loadBadSize", parametry: { n: liczbaPol } };
+    }
+
+    // Parametry z pliku sprawdzamy przed zmianą czegokolwiek (atomowość);
+    // ustawiamy je razem z resztą stanu, przed liczeniem temperatur.
+    if (dane.parametry !== undefined) {
+        const kontrola = sprawdzParametry(dane.parametry);
+
+        if (!kontrola.ok) {
+            return { ok: false, klucz: "loadBadParams", parametry: { powod: t(kontrola.klucz, kontrola.parametry) } };
+        }
     }
 
     const wersja2 = Number.isInteger(dane.wersja) && dane.wersja >= 2;
@@ -244,12 +278,17 @@ function odtworzStan(dane) {
 
     // --- od tego miejsca podmieniamy stan ---
 
+    if (dane.parametry !== undefined) {
+        zastosujParametry(dane.parametry);
+    }
+
     stan.miasto = miasto;
     stan.dzielnice = dzielnice;
     stan.nastepnyIdDzielnicy = dzielnice.reduce((maks, dzielnica) => Math.max(maks, dzielnica.id), 0) + 1;
     stan.tura = tura;
     stan.dataStartowa = poprawnaData(dane.dataStartowa) ? dane.dataStartowa : CONFIG.DATA_STARTOWA;
     stan.losowanie = losowanie;
+    stan.georeferencja = odczytajGeoreferencje(dane.georeferencja);
     stan.klimat = {
         zachmurzenie: klimat.zachmurzenie in ZACHMURZENIE ? klimat.zachmurzenie : "mediumClouds",
         wiatr: klimat.wiatr in WIATR ? klimat.wiatr : "mediumWind",

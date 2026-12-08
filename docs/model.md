@@ -156,6 +156,13 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 | kara za cień | 0 (było −1°C) | wyłączona: wartości LCZ już zawierają zacienienie ulic, a −1°C na ok. 20% pól przewyższało różnice między klasami | położenie Słońca (v0.3) |
 | próg przegrzania | 30°C | umowny, nieaktualny dla średniej dobowej | decyzja otwarta |
 
+Wartości z tabeli są domyślne. Każdą z nich (i wysokości typów terenu) można
+zmienić bez edycji kodu: zakładką „Parametry” w symulatorze albo polem
+`parametry` w scenariuszu (`javaScript/parametry.js`, `scenariusze/README.md`).
+Model z takimi zmianami jest wariantem do analizy wrażliwości, nie modelem
+opisanym w tym dokumencie; lista zmian zapisuje się w pliku mapy (wersja 5),
+w panelu eksperckim i w `metadane.json`.
+
 ## 7. Weryfikacja
 
 Automatyczne testy (`node --test "tests/*.test.js"`, 52 testy), m.in.:

@@ -33,7 +33,8 @@ const CONFIG = {
     DOMYSLNY_ROZMIAR_KOMORKI: 40,
 
     FORMAT_ZAPISU: "uhi-simulator",
-    WERSJA_ZAPISU: 3,                    // 3: ziarno i stan losowania; 2: dzielnice jako obiekty (w wersji 1 pole.district = nazwa typu)
+    WERSJA_ZAPISU: 5,                    // 5: parametry zmienione ręcznie; 4: georeferencja (import z QGIS); 3: ziarno i stan losowania;
+                                         // 2: dzielnice jako obiekty (w wersji 1 pole.district = nazwa typu)
 
     // Pogoda dnia (tury) t używa liczb losowych o numerach
     // t * LOSOWANIA_POGODY_NA_DZIEN ... w strumieniu POGODA, więc nie zależy

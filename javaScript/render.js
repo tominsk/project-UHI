@@ -123,6 +123,135 @@ function zastosujJezyk() {
         const teren = znajdzTeren(etykieta.dataset.terrain);
         etykieta.textContent = `${teren.ikona} ${nazwaTerenu(teren)}`;
     });
+
+    renderujEtykietyParametrow();
+}
+
+
+// ---------------------------------------------------------------------
+// Zakładka "Parametry" (parametry.js)
+// ---------------------------------------------------------------------
+
+// Liczba z przecinkiem dziesiętnym po polsku (bez zaokrąglania).
+function fmtParametr(wartosc) {
+    const tekst = String(wartosc);
+    return stan.lang === "pl" ? tekst.replace(".", ",") : tekst;
+}
+
+function etykietaParametru(p) {
+    const opis = p.etykieta[stan.lang] ?? p.etykieta.pl;
+    return p.etykieta.tekst ? `${t(p.etykieta.tekst)} — ${opis}` : opis;
+}
+
+// Pełna nazwa parametru do komunikatów: typ terenu + etykieta.
+function opisParametru(id) {
+    const p = PARAMETRY_PO_ID[id];
+
+    if (!p) {
+        return id;
+    }
+
+    const teren = terenParametru(p);
+    return teren ? `${nazwaTerenu(teren)} — ${etykietaParametru(p)}` : etykietaParametru(p);
+}
+
+// Komunikat błędu sprawdzParametry w języku interfejsu: nazwy zamiast
+// identyfikatorów, liczby z przecinkiem po polsku.
+function tekstBleduParametrow(kontrola) {
+    const parametry = Object.fromEntries(
+        Object.entries(kontrola.parametry ?? {}).map(([klucz, wartosc]) => {
+            if (klucz === "id") {
+                return [klucz, opisParametru(wartosc)];
+            }
+
+            if (klucz === "teren") {
+                return [klucz, nazwaTerenu(znajdzTeren(wartosc))];
+            }
+
+            if (klucz === "grupa") {
+                return [klucz, t(wartosc === "clouds" ? "weather" : "wind").toLowerCase()];
+            }
+
+            return [klucz, typeof wartosc === "number" ? fmtParametr(wartosc) : wartosc];
+        })
+    );
+
+    return t(kontrola.klucz, parametry);
+}
+
+function renderujEtykietyParametrow() {
+    el.paramsGroups.querySelectorAll("summary[data-param-group]").forEach((naglowek) => {
+        naglowek.textContent = t("paramsGroups." + naglowek.dataset.paramGroup);
+    });
+
+    el.paramsGroups.querySelectorAll("summary[data-terrain]").forEach((naglowek) => {
+        const teren = znajdzTeren(naglowek.dataset.terrain);
+        naglowek.textContent = `${teren.ikona} ${nazwaTerenu(teren)}`;
+        naglowek.title = `LCZ ${teren.lcz} — ${teren.zrodloModyfikatora}`;
+    });
+
+    for (const p of PARAMETRY) {
+        const etykieta = el.parametryWiersze[p.id].querySelector("label");
+        etykieta.textContent = etykietaParametru(p);
+        el.parametryWejscia[p.id].title = t("paramDefault", { v: fmtParametr(DOMYSLNE_PARAMETRY[p.id]) });
+    }
+}
+
+// Formularz pokazuje parametry, z którymi model liczy w tej chwili.
+function wypelnijFormularzParametrow() {
+    const wartosci = wartosciParametrow();
+
+    for (const p of PARAMETRY) {
+        el.parametryWejscia[p.id].value = wartosci[p.id];
+    }
+
+    renderujStanParametrow();
+}
+
+// Zmiany wpisane w formularzu: { id: wartość } tylko dla wartości różnych
+// od domyślnych. Puste pole = wartość domyślna; tekst, którego nie da się
+// odczytać jako liczby, zostaje jako NaN i odrzuci go sprawdzParametry.
+function odczytajParametryZFormularza() {
+    const nadpisania = {};
+
+    for (const p of PARAMETRY) {
+        const tekst = el.parametryWejscia[p.id].value.trim();
+        const wartosc = tekst === "" ? DOMYSLNE_PARAMETRY[p.id] : Number(tekst);
+
+        if (wartosc !== DOMYSLNE_PARAMETRY[p.id]) {
+            nadpisania[p.id] = wartosc;
+        }
+    }
+
+    return nadpisania;
+}
+
+// Wyróżnia wiersze różne od wartości domyślnych i pisze, czy formularz
+// różni się od parametrów, z którymi model liczy.
+function renderujStanParametrow(komunikat, rodzaj = "info") {
+    const wFormularzu = odczytajParametryZFormularza();
+    const zastosowane = stan.parametry;
+
+    for (const p of PARAMETRY) {
+        el.parametryWiersze[p.id].classList.toggle("changed", p.id in wFormularzu);
+        el.parametryWiersze[p.id].classList.toggle("pending", wFormularzu[p.id] !== zastosowane[p.id]);
+    }
+
+    // Grupa, w której coś zmieniono, też jest wyróżniona (widać to po zwinięciu).
+    el.paramsGroups.querySelectorAll("details").forEach((sekcja) => {
+        sekcja.classList.toggle("changed", Boolean(sekcja.querySelector(".param-row.changed")));
+    });
+
+    const oczekujace = PARAMETRY.some(p => wFormularzu[p.id] !== zastosowane[p.id]);
+
+    if (komunikat === undefined) {
+        const n = liczbaZmienionychParametrow();
+        komunikat = oczekujace ? t("paramsPending") : (n ? t("paramsChanged", { n }) : t("paramsNone"));
+        rodzaj = oczekujace ? "error" : "info";
+    }
+
+    el.paramsInfo.textContent = komunikat;
+    el.paramsInfo.className = "message " + rodzaj;
 }
 
 // Listy wyboru powstają z danych (wcześniej: statyczne <option> w HTML bez
@@ -281,6 +410,10 @@ function renderujStatus() {
 
     el.randomClimate.disabled = !stan.klimat.reczny;
     el.seedInfo.textContent = `${t("seed")}: ${stan.losowanie.ziarno}`;
+
+    const zmienione = liczbaZmienionychParametrow();
+    el.paramsStatus.hidden = zmienione === 0;
+    el.paramsStatus.textContent = t("paramsStatus", { n: zmienione });
 
     el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
     el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;
@@ -577,7 +710,13 @@ function renderujEksperta() {
         [t("expertAverage"), `${fmt(s.srednia)}°C`],
         [t("expertHottest"), opisPola(s.maxIndex)],
         [t("expertColdest"), opisPola(s.minIndex)],
-        [t("expertOverheated"), `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`]
+        [t("expertOverheated"), `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`],
+        [
+            t("expertParams"),
+            Object.entries(stan.parametry)
+                .map(([id, wartosc]) => `${opisParametru(id)} = ${fmtParametr(wartosc)} (${t("paramDefault", { v: fmtParametr(DOMYSLNE_PARAMETRY[id]) })})`)
+                .join("; ") || "—"
+        ]
     ];
 
     const wezly = [];
@@ -726,7 +865,7 @@ function renderujPanele() {
 // Całość
 // ---------------------------------------------------------------------
 
-// Zakładki lewego panelu ("Narzędzia" / "Generator").
+// Zakładki lewego panelu ("Narzędzia" / "Generator" / "Parametry").
 function renderujPaneleLewe() {
     el.paneleLewe.forEach((panel) => {
         panel.hidden = panel.dataset.leftPanel !== stan.panelLewy;
@@ -753,6 +892,7 @@ function odswiezJezyk() {
     aktualizujSumePokrycia();
     renderujPodgladGeneratora();
     pokazKomunikatGeneratora("");
+    renderujStanParametrow();
     renderujPaneleLewe();
     renderujWszystko();
 }
