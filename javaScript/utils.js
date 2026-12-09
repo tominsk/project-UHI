@@ -22,7 +22,8 @@ const STRUMIENIE = {
     MIASTO: 1,       // generowanie miasta
     POGODA: 2,       // pogoda kolejnych dni (licznik wynika z numeru tury)
     EDYCJE: 3,       // losowe elementy edycji (wysokość, pokrycie domów)
-    WCZYTANIE: 4     // uzupełnianie brakujących danych przy wczytaniu pliku
+    WCZYTANIE: 4,    // uzupełnianie brakujących danych przy wczytaniu pliku
+    ANOMALIE: 5      // losowe fale upałów i mrozów (licznik wynika z roku)
 };
 
 const MAKS_ZIARNO = 4294967295;   // 2^32 - 1

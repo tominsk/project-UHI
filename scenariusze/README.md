@@ -52,6 +52,7 @@ są w `javaScript/parametry.js`; te same parametry zmienia zakładka
 | `wymiana.dyfuzja`, `wymiana.wagaNaroznikow` | wymiana ciepła z sąsiadami (`k` i waga narożnych) |
 | `wymiana.pojemnoscBrzegu`, `wymiana.modyfikatorBrzegu` | teren podmiejski (brzeg siatki) |
 | `pogoda.<klucz>.modyfikator`, `.waga`, `.natezenieUHI` | klucze z `ZACHMURZENIE` i `WIATR`, np. `pogoda.noWind.waga` |
+| `anomalie.<heatWave/coldWave>.szansa`, `.silaMin`, `.silaMax`, `.dniMin`, `.dniMax` | losowe fale upałów / mrozów: szansa na sezon [%], zakres siły [°C] i czasu trwania [dni]; `szansa: 0` wyłącza |
 | `pogoda.trwalosc`, `pogoda.anomaliaLato`, `pogoda.anomaliaZima`, `pogoda.anomaliaAutokorelacja` | trwałość pogody i losowa anomalia temperatury |
 | `progi.przegrzanie`, `progi.wysokoscCienia`, `progi.karaCienia` | próg przegrzania i cień |
 | `teren.<typ>.lato`, `.zima`, `.pojemnosc`, `.minWysokosc`, `.maxWysokosc` | typ terenu, np. `teren.block.lato` |

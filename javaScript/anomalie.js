@@ -11,7 +11,8 @@
 
 const ELEMENTY_ANOMALII = [
     "anomalyPreset", "anomalyValue", "anomalyDays", "anomalyStart", "anomalyToday",
-    "anomalyClouds", "anomalyWind", "anomalyAdd", "anomalyMessage", "anomalyNow", "anomaliesList"
+    "anomalyClouds", "anomalyWind", "anomalyAdd", "anomalyMessage", "anomalyNow", "anomaliesList",
+    "randomChances", "randomApply", "randomMessage", "randomYearTitle", "randomList"
 ];
 
 function zbudujZakladkeAnomalii() {
@@ -37,6 +38,28 @@ function zbudujZakladkeAnomalii() {
         el.anomalyStart.value = kalendarz().data;
     });
     el.anomalyAdd.addEventListener("click", dodajAnomalieZFormularza);
+
+    // Szansa na losowe fale = parametry "anomalie.<typ>.szansa" (parametry.js),
+    // więc zapisuje się w pliku mapy i działa w scenariuszach.
+    el.szanseFal = {};
+    for (const typ of Object.keys(LOSOWE_ANOMALIE)) {
+        const etykieta = document.createElement("label");
+        etykieta.htmlFor = "randomChance-" + typ;
+        etykieta.dataset.typ = typ;
+
+        const pole = document.createElement("input");
+        pole.type = "number";
+        pole.id = "randomChance-" + typ;
+        pole.min = "0";
+        pole.max = "100";
+        pole.step = "1";
+        pole.addEventListener("input", () => { pole.dataset.edytowane = "1"; });
+        pole.addEventListener("keydown", (z) => z.key === "Enter" && zastosujSzanseFal());
+
+        el.randomChances.append(etykieta, pole);
+        el.szanseFal[typ] = pole;
+    }
+    el.randomApply.addEventListener("click", zastosujSzanseFal);
     el.anomalyValue.addEventListener("keydown", (z) => z.key === "Enter" && dodajAnomalieZFormularza());
     el.anomalyDays.addEventListener("keydown", (z) => z.key === "Enter" && dodajAnomalieZFormularza());
 
@@ -72,6 +95,31 @@ function zbudujZakladkeAnomalii() {
             wykonajNaAnomalii(() => zmienAnomalie(id, { dni: anomalia.dni + (akcja === "dluzej" ? 1 : -1) }));
         }
     });
+}
+
+function zastosujSzanseFal() {
+    const nadpisania = { ...stan.parametry };
+
+    for (const [typ, pole] of Object.entries(el.szanseFal)) {
+        nadpisania[`anomalie.${typ}.szansa`] = pole.value.trim() === "" ? NaN : Number(pole.value);
+    }
+
+    const kontrola = sprawdzParametry(nadpisania);
+
+    if (!kontrola.ok) {
+        el.randomMessage.textContent = t("paramsErrorPrefix") + ": " + tekstBleduParametrow(kontrola);
+        el.randomMessage.className = "message error";
+        return;
+    }
+
+    for (const pole of Object.values(el.szanseFal)) {
+        delete pole.dataset.edytowane;
+    }
+
+    if (zastosujParametryZFormularza(nadpisania)) {
+        el.randomMessage.textContent = t("paramsApplied", { n: liczbaZmienionychParametrow() });
+        el.randomMessage.className = "message ok";
+    }
 }
 
 function wypelnijFormularzAnomalii(wzorzec) {
@@ -141,6 +189,10 @@ function renderujListyAnomalii() {
     wypelnijSelect(el.anomalyWind, [{ wartosc: "", etykieta: t("anomalyRandomWeather") },
         ...Object.keys(WIATR).map(id => ({ wartosc: id, etykieta: t("winds." + id) }))]);
 
+    for (const etykieta of el.randomChances.querySelectorAll("label")) {
+        etykieta.textContent = t("randomChance", { typ: t("randomAnomalies." + etykieta.dataset.typ) });
+    }
+
     // Pierwsze wypełnienie formularza — dopiero gdy listy pogody mają opcje.
     if (!el.anomalyValue.value) {
         wypelnijFormularzAnomalii(el.anomalyPreset.value);
@@ -157,6 +209,33 @@ function stanAnomalii(a) {
     return dzis > koniecAnomalii(a) ? "finished" : "active";
 }
 
+// Szanse (pola formularza) i fale wylosowane w bieżącym roku kalendarzowym.
+function renderujLosoweFale() {
+    for (const [typ, pole] of Object.entries(el.szanseFal)) {
+        if (!pole.dataset.edytowane) {
+            pole.value = String(LOSOWE_ANOMALIE[typ].szansa);
+        }
+    }
+
+    const { rok } = kalendarz();
+    const fale = losoweFaleRoku(rok).filter(a => a.start.startsWith(String(rok)) || koniecAnomalii(a).startsWith(String(rok)));
+    el.randomYearTitle.textContent = t("randomThisYear", { rok });
+
+    el.randomList.innerHTML = fale.length
+        ? fale.map((a) => {
+            const s = stanAnomalii(a);
+            return `
+            <div class="anomaly-card ${s}">
+                <div class="anomaly-head">
+                    <strong>${a.wartosc >= 0 ? "🔥" : "❄️"} ${fmtZnak(a.wartosc)}°C</strong>
+                    <span class="anomaly-state">${t("anomalyRandomLabel")} · ${t("anomalyState." + s)}</span>
+                </div>
+                <div class="anomaly-dates">${fmtData(a.start, stan.lang)} – ${fmtData(koniecAnomalii(a), stan.lang)} (${a.dni} d)</div>
+            </div>`;
+        }).join("")
+        : `<p class="hint">${t("randomNone")}</p>`;
+}
+
 function renderujAnomalie() {
     if (!el.anomaliesList) {
         return;
@@ -164,8 +243,12 @@ function renderujAnomalie() {
 
     const aktywne = aktywneAnomalie();
     const dzisiaj = anomaliaDnia();
-    el.anomalyNow.textContent = t(aktywne.length ? "anomalyNowManual" : (stan.klimat.reczny ? "anomalyNowNone" : "anomalyNowRandom"),
-        { v: fmtZnak(dzisiaj) });
+    const klucz = aktywne.length ? "anomalyNowManual"
+        : stan.klimat.reczny ? "anomalyNowNone"
+        : losoweAnomalieDnia().length ? "anomalyNowRandomWave" : "anomalyNowRandom";
+    el.anomalyNow.textContent = t(klucz, { v: fmtZnak(dzisiaj) });
+
+    renderujLosoweFale();
 
     if (!el.anomalyStart.dataset.reczna || !el.anomalyStart.value) {
         el.anomalyStart.value = kalendarz().data;

@@ -171,7 +171,8 @@ function losujKlimat() {
 
     // Anomalia wywołana ręcznie może wymusić pogodę (np. wyż w czasie
     // fali upałów); obowiązuje pogoda ostatnio dodanej z nich.
-    const wymuszona = aktywneAnomalie(stan.tura).filter(a => a.pogoda).pop();
+    const wymuszona = aktywneAnomalie(stan.tura).filter(a => a.pogoda).pop() ??
+        losoweAnomalieDnia(stan.tura).filter(a => a.pogoda).pop();
     const { zachmurzenie, wiatr } = wymuszona ? wymuszona.pogoda : pogodaDnia(stan.tura);
     stan.klimat.zachmurzenie = zachmurzenie;
     stan.klimat.wiatr = wiatr;
@@ -242,6 +243,7 @@ function aktywneAnomalie(tura = stan.tura) {
     });
 }
 
+// Kolejność: anomalie ręczne > losowe fale (szansa na sezon) > AR(1).
 function anomaliaDnia(tura = stan.tura) {
     const aktywne = aktywneAnomalie(tura);
 
@@ -249,7 +251,96 @@ function anomaliaDnia(tura = stan.tura) {
         return aktywne.reduce((suma, a) => suma + a.wartosc, 0);
     }
 
-    return stan.klimat.reczny ? 0 : anomaliaTemperatury(tura);
+    if (stan.klimat.reczny) {
+        return 0;
+    }
+
+    const fale = losoweAnomalieDnia(tura);
+
+    if (fale.length) {
+        return fale.reduce((suma, a) => suma + a.wartosc, 0);
+    }
+
+    return anomaliaTemperatury(tura);
+}
+
+// --- Losowe fale upałów i mrozów (config.js, LOSOWE_ANOMALIE) ----------------
+
+// Pierwszy dzień i długość sezonu, który zaczyna się w roku "rok".
+function sezonAnomalii(pora, rok) {
+    const start = pora === "winter" ? `${rok}-12-01` : `${rok}-06-01`;
+    const koniec = pora === "winter" ? Date.UTC(rok + 1, 2, 1) : Date.UTC(rok, 8, 1);   // 1 III / 1 IX
+
+    return { start, dni: Math.round((koniec - dataDoMs(start)) / MS_DZIEN) };
+}
+
+const pamiecFal = new Map();
+
+// Fala typu "typ" w sezonie zaczynającym się w roku "rok" albo null.
+// Cztery liczby strumienia ANOMALIE: czy fala jest, czas trwania, początek, siła.
+function losowaFala(typ, rok, ziarno = stan.losowanie.ziarno) {
+    const w = LOSOWE_ANOMALIE[typ];
+    const klucz = `${ziarno}|${typ}|${rok}|${w.szansa}|${w.silaMin}|${w.silaMax}|${w.dniMin}|${w.dniMax}`;
+
+    if (pamiecFal.has(klucz)) {
+        return pamiecFal.get(klucz);
+    }
+
+    const baza = rok * 16 + Object.keys(LOSOWE_ANOMALIE).indexOf(typ) * 4;
+    const u = i => losowaZ(ziarno, STRUMIENIE.ANOMALIE, baza + i);
+    let fala = null;
+
+    if (u(0) < w.szansa / 100) {
+        const sezon = sezonAnomalii(w.pora, rok);
+        const dni = Math.min(sezon.dni, w.dniMin + Math.floor(u(1) * (w.dniMax - w.dniMin + 1)));
+        const przesuniecie = Math.floor(u(2) * (sezon.dni - dni + 1));
+
+        fala = {
+            typ,
+            losowa: true,
+            start: msDoDaty(dataDoMs(sezon.start) + przesuniecie * MS_DZIEN),
+            dni,
+            wartosc: zaokraglij(w.silaMin + u(3) * (w.silaMax - w.silaMin), 1),
+            pogoda: w.pogoda && { ...w.pogoda }
+        };
+    }
+
+    if (pamiecFal.size > 2000) {
+        pamiecFal.clear();
+    }
+    pamiecFal.set(klucz, fala);
+
+    return fala;
+}
+
+// Losowe fale, których sezon obejmuje dany rok kalendarzowy (zima z
+// przełomu lat — obie), posortowane według daty.
+function losoweFaleRoku(rok) {
+    const fale = [];
+
+    for (const typ of Object.keys(LOSOWE_ANOMALIE)) {
+        const lata = LOSOWE_ANOMALIE[typ].pora === "winter" ? [rok - 1, rok] : [rok];
+
+        for (const r of lata) {
+            const fala = losowaFala(typ, r);
+
+            if (fala) {
+                fale.push(fala);
+            }
+        }
+    }
+
+    return fale.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+function losoweAnomalieDnia(tura = stan.tura) {
+    const { data, rok } = kalendarz(tura);
+    const dzis = dataDoMs(data);
+
+    return losoweFaleRoku(rok).filter(a => {
+        const od = dataDoMs(a.start);
+        return dzis >= od && dzis < od + a.dni * MS_DZIEN;
+    });
 }
 
 // Ostatni dzień anomalii ("RRRR-MM-DD").

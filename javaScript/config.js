@@ -221,6 +221,35 @@ const WZORCE_ANOMALII = {
     coolSpell: { wartosc: -3, dni: 14, pogoda: null }
 };
 
+// --- Losowe fale upałów i mrozów (szansa na sezon) ----------------------------
+// Proces AR(1) (ANOMALIA) prawie nie daje kilkudniowych ekstremów: anomalia
+// powyżej +6°C to ok. 0,3% letnich dni, seria ≥ 3 dni powyżej +4°C — raz na
+// 2–3 lata. Rzeczywisty rozkład ma „cięższe ogony”, a fale upałów zdarzają
+// się w Polsce częściej. Dlatego osobno losujemy zdarzenia:
+//
+//   w każdym sezonie (lato VI–VIII / zima XII–II) z prawdopodobieństwem
+//   szansa [%] zdarza się JEDNA fala; jej początek, czas trwania
+//   (dniMin–dniMax) i siła (silaMin–silaMax, °C) są losowane równomiernie.
+//
+// W czasie fali jej siła zastępuje anomalię AR(1), a pogoda jest wymuszona
+// (wyż). Fala zależy tylko od ziarna i roku (strumień ANOMALIE), więc
+// scenariusze A/B mają te same fale. Anomalie wywołane ręcznie mają
+// pierwszeństwo przed losowymi. Przy pogodzie ustawionej ręcznie losowych
+// fal nie ma (jak losowej anomalii).
+// SZACUNEK: rzędy wielkości (średnia dobowa w czasie fal upałów o 4–8°C
+// powyżej normy, fal mrozów o 6–12°C poniżej) — do zastąpienia statystyką
+// fal z danych IMGW (v0.2).
+const LOSOWE_ANOMALIE = {
+    heatWave: {
+        pora: "summer", szansa: 60, silaMin: 4, silaMax: 8, dniMin: 3, dniMax: 10,
+        pogoda: { zachmurzenie: "lowClouds", wiatr: "noWind" }
+    },
+    coldWave: {
+        pora: "winter", szansa: 40, silaMin: -12, silaMax: -6, dniMin: 3, dniMax: 10,
+        pogoda: { zachmurzenie: "lowClouds", wiatr: "weakWind" }
+    }
+};
+
 const LIMITY_ANOMALII = {
     MAKS_WARTOSC: 20,      // °C (w obie strony)
     MAKS_DNI: 365,
