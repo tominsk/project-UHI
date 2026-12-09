@@ -28,6 +28,9 @@
 //              zmienione ręcznie (parametry.js); {} = wartości domyślne.
 //              Wczytanie pliku ustawia te parametry. Starsze pliki nie
 //              zmieniają parametrów, które są ustawione w tej chwili.
+//   6        — jak 5 + "anomalie": [{ start, dni, wartosc, pogoda }] —
+//              fale upałów / mrozów wywołane ręcznie (simulation.js).
+//              Starsze pliki: brak anomalii.
 // =====================================================================
 
 const WZORZEC_KOLORU = /^#[0-9a-f]{6}$/i;
@@ -42,6 +45,8 @@ function serializujStan() {
         losowanie: { ...stan.losowanie },
         georeferencja: stan.georeferencja ? { ...stan.georeferencja } : null,
         parametry: { ...stan.parametry },
+        anomalie: stan.anomalie.map(({ start, dni, wartosc, pogoda }) =>
+            ({ start, dni, wartosc, pogoda: pogoda && { ...pogoda } })),
         klimat: { ...stan.klimat },
         dzielnice: stan.dzielnice.map(dzielnica => ({ ...dzielnica })),
         historiaMiasta: stan.historiaMiasta.map(wpis => ({ ...wpis })),
@@ -190,6 +195,14 @@ function odtworzStan(dane) {
         }
     }
 
+    // Anomalie też sprawdzamy przed zmianą stanu.
+    const anomalie = dane.anomalie ?? [];
+
+    if (!Array.isArray(anomalie) || anomalie.length > LIMITY_ANOMALII.MAKS_LICZBA ||
+        !anomalie.every(a => sprawdzAnomalie(a).ok)) {
+        return { ok: false, klucz: "loadBadAnomalies" };
+    }
+
     const wersja2 = Number.isInteger(dane.wersja) && dane.wersja >= 2;
 
     const dzielnice = wersja2
@@ -294,6 +307,7 @@ function odtworzStan(dane) {
         wiatr: klimat.wiatr in WIATR ? klimat.wiatr : "mediumWind",
         reczny: klimat.reczny === true
     };
+    ustawAnomalie(anomalie);
     stan.historiaMiasta = poprawnaHistoria(dane.historiaMiasta);
     stan.cofnij = [];
     stan.ponow = [];

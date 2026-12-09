@@ -60,6 +60,7 @@
         <div class="left-tabs">
             <button id="toolsTab" data-left-panel="tools" data-i18n="tools"></button>
             <button id="generatorTab" data-left-panel="generator" data-i18n="generator"></button>
+            <button id="anomaliesTab" data-left-panel="anomalies" data-i18n="anomaliesTab"></button>
             <button id="paramsTab" data-left-panel="params" data-i18n="paramsTab"></button>
         </div>
 
@@ -161,6 +162,45 @@
             <button id="generateCity" data-i18n="generateCity"></button>
 
             <p id="generatorMessage" class="message" role="status"></p>
+
+        </div>
+
+        <!-- ANOMALIE: ręczne fale upałów i mrozów (anomalie.js) -->
+
+        <div id="anomaliesPanel" data-left-panel="anomalies" hidden>
+
+            <h3 data-i18n="anomaliesTitle"></h3>
+
+            <p class="hint" data-i18n="anomaliesIntro"></p>
+
+            <p id="anomalyNow" class="anomaly-now"></p>
+
+            <div class="anomaly-form">
+                <label for="anomalyPreset" data-i18n="anomalyPreset"></label>
+                <select id="anomalyPreset"></select>
+
+                <label for="anomalyValue" data-i18n="anomalyValue"></label>
+                <input type="number" id="anomalyValue" step="0.5">
+
+                <label for="anomalyDays" data-i18n="anomalyDays"></label>
+                <input type="number" id="anomalyDays" min="1" step="1">
+
+                <label for="anomalyStart" data-i18n="anomalyStart"></label>
+                <div class="anomaly-start">
+                    <input type="date" id="anomalyStart">
+                    <button id="anomalyToday" data-i18n="anomalyToday" data-i18n-title="anomalyTodayTitle"></button>
+                </div>
+
+                <label for="anomalyClouds" data-i18n="anomalyWeather"></label>
+                <select id="anomalyClouds"></select>
+                <select id="anomalyWind" aria-label="wind"></select>
+
+                <button id="anomalyAdd" data-i18n="anomalyAdd"></button>
+                <p id="anomalyMessage" class="message" role="status"></p>
+            </div>
+
+            <h4 data-i18n="anomaliesList"></h4>
+            <div id="anomaliesList"></div>
 
         </div>
 
@@ -344,6 +384,7 @@
 <script src="javaScript/dom.js"></script>
 <script src="javaScript/charts.js"></script>
 <script src="javaScript/render.js"></script>
+<script src="javaScript/anomalie.js"></script>
 <script src="javaScript/ui.js"></script>
 <script src="javaScript/main.js"></script>
 <script src="javaScript/raport.js"></script>

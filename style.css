@@ -585,7 +585,8 @@ label[for="districtTypeSelect"] {
 
 /* zakładki lewego panelu: Narzędzia / Generator */
 .left-panel .left-tabs {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;     /* 4 zakładki: 2 x 2, bez ucinania nazw */
     gap: 6px;
     margin-bottom: 14px;
 }
@@ -768,4 +769,93 @@ label[for="districtTypeSelect"] {
     flex-basis: 100%;
     font-size: 12px;
     color: var(--text-muted);
+}
+
+/* zakładka „Anomalie” (anomalie.js) */
+.anomaly-now {
+    margin: 0 0 10px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    font-size: 13px;
+}
+
+.anomaly-form {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.anomaly-form label {
+    margin-top: 4px;
+    font-size: 12.5px;
+}
+
+.anomaly-start,
+.anomaly-days {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.anomaly-start input { flex: 1; min-width: 0; }
+
+.left-panel .anomaly-start button,
+.left-panel .anomaly-days button {
+    width: auto;
+    margin: 0;
+    padding: 4px 8px;
+}
+
+.left-panel #anomalyAdd { margin-top: 8px; }
+
+.anomaly-card {
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-soft);
+    border-left: 4px solid var(--text-muted);
+    border-radius: 8px;
+    font-size: 12.5px;
+}
+
+.anomaly-card.active   { border-left-color: var(--danger); }
+.anomaly-card.planned  { border-left-color: var(--accent); }
+.anomaly-card.finished { opacity: 0.65; }
+
+.anomaly-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.anomaly-state,
+.anomaly-weather {
+    color: var(--text-muted);
+}
+
+.anomaly-fields {
+    display: grid;
+    gap: 4px;
+    margin: 6px 0;
+}
+
+.anomaly-fields label {
+    display: grid;
+    gap: 2px;
+}
+
+.anomaly-fields input { width: 100%; min-width: 0; }
+.anomaly-days input { flex: 1; text-align: right; }
+
+.anomaly-buttons {
+    display: flex;
+    gap: 6px;
+}
+
+.left-panel .anomaly-buttons button {
+    flex: 1;
+    margin: 0;
+    padding: 5px 4px;
+    font-size: 12.5px;
 }

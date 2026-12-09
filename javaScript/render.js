@@ -32,9 +32,14 @@ function fmtProg(liczba) {
     return stan.lang === "pl" ? tekst.replace(".", ",") : tekst;
 }
 
-// "☀️ Małe zachmurzenie (+2°C)" — liczba pochodzi z config.js, nie z tłumaczenia
+// "☀️ Małe zachmurzenie (+2°C)" — liczba pochodzi z config.js, nie z tłumaczenia.
+// Zachmurzenie działa zależnie od pory roku, więc pokazujemy wartość dzisiejszą.
 function etykietaKlimatu(grupa, klucz, tabela) {
-    return `${t(grupa + "." + klucz)} (${fmtMod(tabela[klucz].modyfikator)}°C)`;
+    const wartosc = grupa === "clouds"
+        ? modyfikatorZachmurzenia(klucz, kalendarz().dzienRoku)
+        : tabela[klucz].modyfikator;
+
+    return `${t(grupa + "." + klucz)} (${fmtMod(zaokraglij(wartosc, 1))}°C)`;
 }
 
 // ["🌳 Park: 90%", "🛣️ Droga: 10%"] — od największego udziału
@@ -293,7 +298,8 @@ function renderujLegende() {
     linie.push("<hr>");
 
     for (const klucz of Object.keys(ZACHMURZENIE)) {
-        linie.push(`<p>${t("clouds." + klucz)}: ${fmtMod(ZACHMURZENIE[klucz].modyfikator)}°C</p>`);
+        linie.push(`<p>${t("clouds." + klucz)}: ${t("summerShort")} ${fmtMod(ZACHMURZENIE[klucz].modyfikator)}, ` +
+            `${t("winterShort")} ${fmtMod(-ZACHMURZENIE[klucz].modyfikator)}°C</p>`);
     }
 
     linie.push("<hr>");
@@ -403,6 +409,11 @@ function renderujStatus() {
         `${t("weather")}: ${etykietaKlimatu("clouds", stan.klimat.zachmurzenie, ZACHMURZENIE)}`;
     el.windInfo.textContent =
         `${t("wind")}: ${etykietaKlimatu("winds", stan.klimat.wiatr, WIATR)}`;
+
+    const anomalia = stan.miasto[0]?.skladniki?.anomalia;
+    if (anomalia) {
+        el.weatherInfo.textContent += ` · ${t("anomaly")} ${fmtZnak(anomalia)}°C`;
+    }
 
     if (stan.klimat.reczny) {
         el.weatherInfo.textContent += ` 🔒 ${t("manualWeather")}`;
@@ -878,6 +889,7 @@ function renderujPaneleLewe() {
 
 function renderujWszystko() {
     renderujStatus();
+    renderujAnomalie();
     renderujListeDzielnic();
     renderujMape();
     renderujPanele();
@@ -889,6 +901,7 @@ function odswiezJezyk() {
     renderujListy();
     renderujLegende();
     renderujLegendeTemperatur();
+    renderujListyAnomalii();
     aktualizujSumePokrycia();
     renderujPodgladGeneratora();
     pokazKomunikatGeneratora("");

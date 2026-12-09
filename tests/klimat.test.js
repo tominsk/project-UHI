@@ -89,7 +89,7 @@ test("temperatura pola = tło dnia + składniki; tło nie zależy od pogody ani 
     for (const pole of m.stan.miasto) {
         const s = pole.skladniki;
         assert.equal(s.baza, tlo);
-        assert.ok(Math.abs(s.docelowa - (s.baza + s.teren + s.zachmurzenie + s.wiatr + s.sasiedzi + s.cien)) < 1e-9);
+        assert.ok(Math.abs(s.docelowa - (s.baza + s.anomalia + s.teren + s.zachmurzenie + s.wiatr + s.sasiedzi + s.cien)) < 1e-9);
     }
 });
 
@@ -125,7 +125,7 @@ test("teren podmiejski: w stanie ustalonym = tło + pogoda; ΔT miasta liczone w
     m.rozruch();
 
     const s = m.stan.statystyki;
-    const oczekiwane = m.tloKlimatyczne() + m.ZACHMURZENIE.mediumClouds.modyfikator + m.WIATR.strongWind.modyfikator;
+    const oczekiwane = m.tloKlimatyczne() + m.modyfikatorZachmurzenia("mediumClouds", m.kalendarz().dzienRoku) + m.WIATR.strongWind.modyfikator;
 
     assert.ok(Math.abs(s.odniesienie - oczekiwane) < 1e-6);
     assert.ok(Math.abs(s.deltaSrednia - (s.srednia - s.odniesienie)) < 1e-9);

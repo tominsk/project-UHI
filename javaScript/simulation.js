@@ -23,19 +23,95 @@
 
 function modyfikatoryKlimatu() {
     const k = stan.klimat;
+    const { dzienRoku } = kalendarz();
 
     return {
-        dzienRoku: kalendarz().dzienRoku,      // do modyfikatorów terenu zależnych od pory roku
+        dzienRoku,                             // do modyfikatorów terenu zależnych od pory roku
         tlo: tloKlimatyczne(),
-        zachmurzenie: ZACHMURZENIE[k.zachmurzenie].modyfikator,
-        wiatr: WIATR[k.wiatr].modyfikator
+        zachmurzenie: modyfikatorZachmurzenia(k.zachmurzenie, dzienRoku),
+        wiatr: WIATR[k.wiatr].modyfikator,
+        anomalia: anomaliaDnia(stan.tura),
+        natezenieUHI: wspolczynnikUHI(k.zachmurzenie, k.wiatr)
     };
+}
+
+// Anomalia synoptyczna (°C) w dniu tury: proces AR(1) z config.js
+// (ANOMALIA). Jak pogoda zależy tylko od ziarna i numeru dnia: szum dnia s
+// to liczby s·N + 3 i s·N + 4 strumienia POGODA (rozkład normalny metodą
+// Boxa–Mullera). Sumujemy wstecz OKNO_DNI dni; najstarszy dzień okna (albo
+// dzień 0) startuje z rozkładu stacjonarnego.
+const pamiecAnomalii = new Map();
+
+function szumNormalny(ziarno, s) {
+    const n = CONFIG.LOSOWANIA_POGODY_NA_DZIEN;
+    const u1 = losowaZ(ziarno, STRUMIENIE.POGODA, s * n + 3);
+    const u2 = losowaZ(ziarno, STRUMIENIE.POGODA, s * n + 4);
+    return Math.sqrt(-2 * Math.log(1 - u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+function odchylenieAnomalii(dzienRoku) {
+    const { SD_LATO, SD_ZIMA } = ANOMALIA;
+    return (SD_LATO + SD_ZIMA) / 2 + (SD_LATO - SD_ZIMA) / 2 *
+        Math.cos(2 * Math.PI * (dzienRoku - KLIMAT_TLA.dzienMaksimum) / 365.25);
+}
+
+function anomaliaTemperatury(tura, ziarno = stan.losowanie.ziarno) {
+    const { AUTOKORELACJA: phi, OKNO_DNI } = ANOMALIA;
+    const klucz = `${ziarno}|${tura}|${phi}|${OKNO_DNI}`;
+    let z = pamiecAnomalii.get(klucz);
+
+    if (z === undefined) {
+        const start = Math.max(0, tura - OKNO_DNI);
+        const c = Math.sqrt(1 - phi * phi);
+        z = szumNormalny(ziarno, start);
+
+        for (let s = start + 1; s <= tura; s++) {
+            z = phi * z + c * szumNormalny(ziarno, s);
+        }
+
+        if (pamiecAnomalii.size > 5000) {
+            pamiecAnomalii.clear();
+        }
+        pamiecAnomalii.set(klucz, z);
+    }
+
+    return z * odchylenieAnomalii(kalendarz(tura).dzienRoku);
+}
+
+// Wpływ zachmurzenia na temperaturę obszaru w dniu roku (°C). Wartość
+// z ZACHMURZENIE jest letnia; w ciągu roku zmienia się jak tło, więc zimą
+// ma przeciwny znak: pogodne niebo zimą = mroźna noc (config.js).
+function modyfikatorZachmurzenia(klucz, dzienRoku) {
+    return ZACHMURZENIE[klucz].modyfikator *
+        Math.cos(2 * Math.PI * (dzienRoku - KLIMAT_TLA.dzienMaksimum) / 365.25);
+}
+
+// Średnia wartości pola "natezenieUHI" ważona wagami losowania.
+function sredniaNatezenia(tabela) {
+    let suma = 0;
+    let wagi = 0;
+
+    for (const wpis of Object.values(tabela)) {
+        suma += wpis.waga * wpis.natezenieUHI;
+        wagi += wpis.waga;
+    }
+
+    return wagi > 0 && suma > 0 ? suma / wagi : 1;
+}
+
+// Mnożnik modyfikatorów terenu przy danej pogodzie: > 1 przy ciszy i bez
+// chmur (silna wyspa ciepła), < 1 przy wietrze i zachmurzeniu. Znormalizowany
+// tak, że jego średnia przy losowej pogodzie = 1, więc średnie roczne
+// modyfikatory LCZ pozostają równe zmierzonym (config.js, ZACHMURZENIE).
+function wspolczynnikUHI(zachmurzenie, wiatr) {
+    return ZACHMURZENIE[zachmurzenie].natezenieUHI / sredniaNatezenia(ZACHMURZENIE) *
+        WIATR[wiatr].natezenieUHI / sredniaNatezenia(WIATR);
 }
 
 // Temperatura RÓWNOWAGOWA terenu podmiejskiego (°C): tło klimatyczne +
 // wpływ pogody + modyfikator brzegu (z definicji 0).
 function rownowagaPodmiejska(klimat = modyfikatoryKlimatu()) {
-    return klimat.tlo + klimat.zachmurzenie + klimat.wiatr + WYMIANA_CIEPLA.MODYFIKATOR_BRZEGU;
+    return klimat.tlo + klimat.anomalia + klimat.zachmurzenie + klimat.wiatr + WYMIANA_CIEPLA.MODYFIKATOR_BRZEGU;
 }
 
 // Temperatura odniesienia (°C) = obecna temperatura terenu podmiejskiego.
@@ -65,6 +141,27 @@ function tloKlimatyczne(tura = stan.tura) {
 // Pogoda dnia zależy tylko od ziarna i numeru tury (strumień POGODA),
 // więc dwa scenariusze z tym samym ziarnem mają identyczną pogodę,
 // nawet jeśli różnią się zabudową albo liczbą edycji.
+//
+// Trwałość (POGODA.TRWALOSC w config.js): dzień t z prawdopodobieństwem
+// TRWALOSC powtarza pogodę dnia t − 1. Żeby wynik nadal zależał tylko od
+// ziarna i numeru dnia (a nie od zapisanego stanu), cofamy się od dnia t do
+// ostatniego dnia, w którym wypadło nowe losowanie, i bierzemy jego pogodę.
+// Liczby losowe dnia s: s·N + 0 i s·N + 1 — zachmurzenie i wiatr (jak przed
+// wprowadzeniem trwałości), s·N + 2 — czy pogoda się zmienia.
+function pogodaDnia(tura, ziarno = stan.losowanie.ziarno) {
+    const n = CONFIG.LOSOWANIA_POGODY_NA_DZIEN;
+    let s = tura;
+
+    while (s > 0 && losowaZ(ziarno, STRUMIENIE.POGODA, s * n + 2) < POGODA.TRWALOSC) {
+        s--;
+    }
+
+    return zeStrumieniem({ ziarno, strumien: STRUMIENIE.POGODA, licznik: s * n }, () => ({
+        zachmurzenie: losujKlucz(ZACHMURZENIE),
+        wiatr: losujKlucz(WIATR)
+    }));
+}
+
 function losujKlimat() {
     // Pogoda ustawiona ręcznie obowiązuje, dopóki użytkownik nie przywróci
     // losowej (odblokujKlimat).
@@ -72,16 +169,12 @@ function losujKlimat() {
         return;
     }
 
-    const strumien = {
-        ziarno: stan.losowanie.ziarno,
-        strumien: STRUMIENIE.POGODA,
-        licznik: stan.tura * CONFIG.LOSOWANIA_POGODY_NA_DZIEN
-    };
-
-    zeStrumieniem(strumien, () => {
-        stan.klimat.zachmurzenie = losujKlucz(ZACHMURZENIE);
-        stan.klimat.wiatr = losujKlucz(WIATR);
-    });
+    // Anomalia wywołana ręcznie może wymusić pogodę (np. wyż w czasie
+    // fali upałów); obowiązuje pogoda ostatnio dodanej z nich.
+    const wymuszona = aktywneAnomalie(stan.tura).filter(a => a.pogoda).pop();
+    const { zachmurzenie, wiatr } = wymuszona ? wymuszona.pogoda : pogodaDnia(stan.tura);
+    stan.klimat.zachmurzenie = zachmurzenie;
+    stan.klimat.wiatr = wiatr;
 }
 
 // --- Kalendarz -------------------------------------------------------------
@@ -132,6 +225,171 @@ function zmienPoreRoku() {
     while (stan.tura < cel) {
         nastepnaTura();
     }
+}
+
+
+// --- Anomalie wywołane ręcznie (zakładka „Anomalie”) ---------------------
+// Anomalia trwa od dnia "start" przez "dni" dni (start + dni − 1 włącznie).
+// W tych dniach zastępuje losową anomalię synoptyczną; poza nimi działa
+// losowa (o ile pogoda nie jest ustawiona ręcznie — wtedy 0).
+
+function aktywneAnomalie(tura = stan.tura) {
+    const dzis = dataDoMs(kalendarz(tura).data);
+
+    return stan.anomalie.filter(a => {
+        const od = dataDoMs(a.start);
+        return dzis >= od && dzis < od + a.dni * MS_DZIEN;
+    });
+}
+
+function anomaliaDnia(tura = stan.tura) {
+    const aktywne = aktywneAnomalie(tura);
+
+    if (aktywne.length) {
+        return aktywne.reduce((suma, a) => suma + a.wartosc, 0);
+    }
+
+    return stan.klimat.reczny ? 0 : anomaliaTemperatury(tura);
+}
+
+// Ostatni dzień anomalii ("RRRR-MM-DD").
+function koniecAnomalii(anomalia) {
+    return msDoDaty(dataDoMs(anomalia.start) + (anomalia.dni - 1) * MS_DZIEN);
+}
+
+// Sprawdza i normalizuje opis anomalii. Zwraca { ok: true, anomalia }
+// albo { ok: false, powod } (klucz tłumaczenia).
+function sprawdzAnomalie(opis) {
+    if (!opis || typeof opis !== "object") {
+        return { ok: false, powod: "anomalyBad" };
+    }
+
+    const { start, dni, wartosc } = opis;
+    const pogoda = opis.pogoda ?? null;
+
+    if (!poprawnaData(start)) {
+        return { ok: false, powod: "anomalyBadDate" };
+    }
+
+    if (!Number.isInteger(dni) || dni < 1 || dni > LIMITY_ANOMALII.MAKS_DNI) {
+        return { ok: false, powod: "anomalyBadDays" };
+    }
+
+    if (!Number.isFinite(wartosc) || Math.abs(wartosc) > LIMITY_ANOMALII.MAKS_WARTOSC) {
+        return { ok: false, powod: "anomalyBadValue" };
+    }
+
+    if (pogoda !== null && !(pogoda.zachmurzenie in ZACHMURZENIE && pogoda.wiatr in WIATR)) {
+        return { ok: false, powod: "anomalyBadWeather" };
+    }
+
+    return {
+        ok: true,
+        anomalia: {
+            start,
+            dni,
+            wartosc,
+            pogoda: pogoda && { zachmurzenie: pogoda.zachmurzenie, wiatr: pogoda.wiatr }
+        }
+    };
+}
+
+// Po każdej zmianie listy: pogoda i temperatury docelowe dnia od nowa.
+// Temperatury nie skaczą — dochodzą do nowych celów w kolejnych turach.
+function poZmianieAnomalii() {
+    losujKlimat();
+    odswiez();
+}
+
+// Dodaje anomalię; bez "start" — od dziś (bieżąca tura). Zwraca
+// { ok: true, id } albo { ok: false, powod }.
+function dodajAnomalie(opis) {
+    if (stan.anomalie.length >= LIMITY_ANOMALII.MAKS_LICZBA) {
+        return { ok: false, powod: "anomalyTooMany" };
+    }
+
+    const kontrola = sprawdzAnomalie({ start: kalendarz().data, ...opis });
+
+    if (!kontrola.ok) {
+        return kontrola;
+    }
+
+    const id = stan.nastepnyIdAnomalii++;
+    stan.anomalie.push({ id, ...kontrola.anomalia });
+    poZmianieAnomalii();
+
+    return { ok: true, id };
+}
+
+// Zmienia wybrane pola anomalii (np. { dni: 10 }).
+function zmienAnomalie(id, zmiany) {
+    const indeks = stan.anomalie.findIndex(a => a.id === id);
+
+    if (indeks < 0) {
+        return { ok: false, powod: "anomalyBad" };
+    }
+
+    const kontrola = sprawdzAnomalie({ ...stan.anomalie[indeks], ...zmiany });
+
+    if (!kontrola.ok) {
+        return kontrola;
+    }
+
+    stan.anomalie[indeks] = { id, ...kontrola.anomalia };
+    poZmianieAnomalii();
+
+    return { ok: true };
+}
+
+// "Zakończ dziś": anomalia trwa do bieżącego dnia włącznie (jeśli zaczęła
+// się później — usuwamy ją).
+function zakonczAnomalieDzis(id) {
+    const anomalia = stan.anomalie.find(a => a.id === id);
+
+    if (!anomalia) {
+        return { ok: false, powod: "anomalyBad" };
+    }
+
+    const dni = Math.round((dataDoMs(kalendarz().data) - dataDoMs(anomalia.start)) / MS_DZIEN) + 1;
+
+    return dni >= 1 ? zmienAnomalie(id, { dni }) : usunAnomalie(id);
+}
+
+function usunAnomalie(id) {
+    const przed = stan.anomalie.length;
+    stan.anomalie = stan.anomalie.filter(a => a.id !== id);
+
+    if (stan.anomalie.length === przed) {
+        return { ok: false, powod: "anomalyBad" };
+    }
+
+    poZmianieAnomalii();
+    return { ok: true };
+}
+
+// Zastępuje całą listę (wczytanie pliku, scenariusz). Atomowo: błąd
+// w którejkolwiek anomalii nie zmienia stanu.
+function ustawAnomalie(lista) {
+    if (!Array.isArray(lista) || lista.length > LIMITY_ANOMALII.MAKS_LICZBA) {
+        return { ok: false, powod: "anomalyBad" };
+    }
+
+    const nowe = [];
+
+    for (const opis of lista) {
+        const kontrola = sprawdzAnomalie(opis);
+
+        if (!kontrola.ok) {
+            return kontrola;
+        }
+
+        nowe.push({ id: nowe.length + 1, ...kontrola.anomalia });
+    }
+
+    stan.anomalie = nowe;
+    stan.nastepnyIdAnomalii = nowe.length + 1;
+
+    return { ok: true };
 }
 
 
@@ -231,7 +489,10 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temper
 
     const skladniki = {
         baza: klimat.tlo,                    // tło klimatyczne dnia (KLIMAT_TLA)
-        teren: modyfikatorPokrycia(pole.pokrycie, klimat.dzienRoku),
+        anomalia: klimat.anomalia,           // anomalia synoptyczna (ANOMALIA)
+        // Modyfikatory LCZ są średnimi z wszystkich pogód; przy ciszy i bez
+        // chmur wyspa ciepła jest silniejsza, przy wietrze słabsza (config.js).
+        teren: modyfikatorPokrycia(pole.pokrycie, klimat.dzienRoku) * klimat.natezenieUHI,
         zachmurzenie: klimat.zachmurzenie,
         wiatr: klimat.wiatr,
         // Wymiana ciepła z sąsiadami (dyfuzja) zapisana jako składnik celu:
@@ -246,7 +507,7 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temper
     // i historia. Wcześniej zaokrąglanie do 0.01°C w każdym kroku zatrzymywało
     // temperaturę ok. 0.01°C przed celem i kumulowało błąd w długich seriach.
     skladniki.docelowa =
-        skladniki.baza + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
+        skladniki.baza + skladniki.anomalia + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
         skladniki.sasiedzi + skladniki.cien;
 
     skladniki.wspolczynnikBezwladnosci = b;
@@ -740,6 +1001,8 @@ function nowaSymulacja(udzialy, ziarno) {
 
     stan.losowanie = { ziarno, licznikEdycji: 0 };
     stan.klimat.reczny = false;
+    stan.anomalie = [];                     // nowe miasto = nowa symulacja bez wywołanych anomalii
+    stan.nastepnyIdAnomalii = 1;
     stan.tura = 0;
     stan.dataStartowa = CONFIG.DATA_STARTOWA;
     stan.georeferencja = null;              // losowe miasto nie leży w terenie

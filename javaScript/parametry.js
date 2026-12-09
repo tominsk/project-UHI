@@ -4,7 +4,7 @@
 // Każdy parametr, który wpływa na obliczenia, ma tu jeden wpis: skąd się
 // go czyta (obiekt z config.js / terrain.js i nazwa pola), zakres i jednostkę.
 // Zmiana parametru zmienia WPROST te obiekty (CONFIG, KLIMAT_TLA,
-// WYMIANA_CIEPLA, ZACHMURZENIE, WIATR, KIERUNKI_SASIADOW, typyTerenu),
+// WYMIANA_CIEPLA, ZACHMURZENIE, WIATR, POGODA, ANOMALIA, KIERUNKI_SASIADOW, typyTerenu),
 // więc reszta modelu nie musi o niczym wiedzieć.
 //
 // Jedynym źródłem prawdy jest stan.parametry = { id: wartość } — tylko
@@ -89,11 +89,26 @@ const PARAMETRY = [
         { min: -10, max: 10, krok: 0.1, jednostka: "°C" },
         { pl: "Modyfikator terenu podmiejskiego", en: "Suburban modifier" }),
 
-    // --- pogoda (config.js, ZACHMURZENIE i WIATR) ---
+    // --- pogoda (config.js, ZACHMURZENIE, WIATR i POGODA) ---
+    wpisParametru("pogoda.trwalosc", "pogoda", () => POGODA, "TRWALOSC",
+        { min: 0, max: 0.99, krok: 0.05 },
+        { pl: "Trwałość pogody (szansa powtórzenia wczorajszej)", en: "Weather persistence (chance of repeating yesterday)" }),
+    wpisParametru("pogoda.anomaliaLato", "pogoda", () => ANOMALIA, "SD_LATO",
+        { min: 0, max: 15, krok: 0.1, jednostka: "°C" },
+        { pl: "Wahania temperatury latem (odch. std. anomalii)", en: "Summer temperature variability (anomaly std. dev.)" }),
+    wpisParametru("pogoda.anomaliaZima", "pogoda", () => ANOMALIA, "SD_ZIMA",
+        { min: 0, max: 15, krok: 0.1, jednostka: "°C" },
+        { pl: "Wahania temperatury zimą (odch. std. anomalii)", en: "Winter temperature variability (anomaly std. dev.)" }),
+    wpisParametru("pogoda.anomaliaAutokorelacja", "pogoda", () => ANOMALIA, "AUTOKORELACJA",
+        { min: 0, max: 0.99, krok: 0.01 },
+        { pl: "Pamięć anomalii z dnia na dzień φ", en: "Day-to-day anomaly memory φ" }),
     ...Object.keys(ZACHMURZENIE).flatMap(klucz => [
         wpisParametru(`pogoda.${klucz}.modyfikator`, "pogoda", () => ZACHMURZENIE[klucz], "modyfikator",
             { min: -20, max: 20, krok: 0.1, jednostka: "°C" },
-            { pl: "modyfikator", en: "modifier", tekst: "clouds." + klucz }),
+            { pl: "modyfikator latem (zimą przeciwny znak)", en: "summer modifier (opposite sign in winter)", tekst: "clouds." + klucz }),
+        wpisParametru(`pogoda.${klucz}.natezenieUHI`, "pogoda", () => ZACHMURZENIE[klucz], "natezenieUHI",
+            { min: 0, max: 10, krok: 0.01 },
+            { pl: "względne natężenie wyspy ciepła", en: "relative heat island strength", tekst: "clouds." + klucz }),
         wpisParametru(`pogoda.${klucz}.waga`, "pogoda", () => ZACHMURZENIE[klucz], "waga",
             { min: 0, max: 100, krok: 1 },
             { pl: "waga losowania", en: "draw weight", tekst: "clouds." + klucz })
@@ -102,6 +117,9 @@ const PARAMETRY = [
         wpisParametru(`pogoda.${klucz}.modyfikator`, "pogoda", () => WIATR[klucz], "modyfikator",
             { min: -20, max: 20, krok: 0.1, jednostka: "°C" },
             { pl: "modyfikator", en: "modifier", tekst: "winds." + klucz }),
+        wpisParametru(`pogoda.${klucz}.natezenieUHI`, "pogoda", () => WIATR[klucz], "natezenieUHI",
+            { min: 0, max: 10, krok: 0.01 },
+            { pl: "względne natężenie wyspy ciepła", en: "relative heat island strength", tekst: "winds." + klucz }),
         wpisParametru(`pogoda.${klucz}.waga`, "pogoda", () => WIATR[klucz], "waga",
             { min: 0, max: 100, krok: 1 },
             { pl: "waga losowania", en: "draw weight", tekst: "winds." + klucz })

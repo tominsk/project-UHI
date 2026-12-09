@@ -51,6 +51,7 @@ function wczytajScenariusz(plik) {
         pogoda: dane.pogoda ?? "losowa",
         edycje: dane.edycje ?? [],
         parametry: dane.parametry ?? {},
+        anomalie: dane.anomalie ?? [],
         tury: dane.tury,
         wyniki: { katalog: "wyniki", polaKoncowe: true, formatPl: false, ...(dane.wyniki || {}) }
     };
@@ -73,6 +74,10 @@ function wczytajScenariusz(plik) {
 
     if (!s.parametry || typeof s.parametry !== "object" || Array.isArray(s.parametry)) {
         blad(plik, "\"parametry\" musi być obiektem { \"id parametru\": liczba }");
+    }
+
+    if (!Array.isArray(s.anomalie)) {
+        blad(plik, "\"anomalie\" musi być listą { \"start\": \"RRRR-MM-DD\", \"dni\": n, \"wartosc\": °C }");
     }
 
     if (!Array.isArray(s.edycje)) {
@@ -212,6 +217,18 @@ function symuluj(s, ziarno) {
         }
     }
 
+    // Anomalie wywołane ręcznie (fale upałów / mrozów) — zastępują listę
+    // z pliku mapy, jeśli scenariusz ją podaje.
+    if (s.anomalie.length) {
+        const wynik = m.ustawAnomalie(s.anomalie);
+
+        if (!wynik.ok) {
+            blad(s.plik, `"anomalie": ${wynik.powod} — każda anomalia to { "start": "RRRR-MM-DD", "dni": 1–365, "wartosc": °C, "pogoda": null | { "zachmurzenie", "wiatr" } }`);
+        }
+
+        m.poZmianieAnomalii();
+    }
+
     // Stan początkowy = stan ustalony miasta PO edycjach i przy pogodzie
     // scenariusza, więc tura 0 nie zawiera stanu przejściowego.
     for (const pole of m.stan.miasto) {
@@ -263,6 +280,7 @@ function wierszPrzebiegu(m, ziarno) {
 
     if (m.stan.miasto[0].skladniki.baza !== undefined) {
         wiersz.tlo_C = m.stan.miasto[0].skladniki.baza;   // tło klimatyczne dnia
+        wiersz.anomalia_C = m.stan.miasto[0].skladniki.anomalia;   // anomalia synoptyczna dnia
     }
 
     Object.assign(wiersz, {

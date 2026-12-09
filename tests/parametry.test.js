@@ -125,7 +125,7 @@ test("zapis mapy (wersja 5) przenosi parametry; wczytanie odtwarza te same tempe
     a.nastepnaTura();
 
     const zapis = JSON.parse(JSON.stringify(a.serializujStan()));
-    assert.equal(zapis.wersja, 5);
+    assert.ok(zapis.wersja >= 5);
     assert.deepEqual(zapis.parametry, { "teren.block.lato": 2, "tlo.srednia": 10 });
 
     const b = wczytajModel();

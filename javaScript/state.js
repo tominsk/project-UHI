@@ -53,6 +53,13 @@ const stan = {
     // null = jeszcze nie policzona (rozruch ustawia ją na równowagową).
     temperaturaPodmiejska: null,
 
+    // Anomalie wywołane ręcznie (zakładka „Anomalie”, simulation.js):
+    // [{ id, start ("RRRR-MM-DD"), dni, wartosc (°C), pogoda: null | { zachmurzenie, wiatr } }].
+    // Data zamiast numeru tury, więc anomalia zostaje na swoim miejscu
+    // w kalendarzu także po „Resetuj do tury 0”.
+    anomalie: [],
+    nastepnyIdAnomalii: 1,
+
     // Położenie siatki w terenie — tylko dla mapy zaimportowanej z QGIS
     // (import.js), inaczej null: { uklad ("EPSG:2180" albo null),
     // x0, y0 (lewy górny róg siatki, jednostki układu), rozmiarPola (m) }.
@@ -75,7 +82,7 @@ const stan = {
     // Interfejs
     widok: "terrain",        // "terrain" | "temperature" | "districts"
     panel: "analysis",       // aktywna zakładka prawego panelu
-    panelLewy: "tools",      // aktywna karta lewego panelu: "tools" | "generator" | "params"
+    panelLewy: "tools",      // aktywna karta lewego panelu: "tools" | "generator" | "anomalies" | "params"
     ostatniRzut: "-",
     rozmiarKomorki: CONFIG.DOMYSLNY_ROZMIAR_KOMORKI
 };
