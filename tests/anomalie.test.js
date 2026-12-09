@@ -103,3 +103,61 @@ test("zapis i odczyt przenoszą anomalie; reset do tury 0 je zostawia, nowe mias
     zapis.anomalie = [{ start: "2026-06-03", dni: -1, wartosc: 7 }];
     assert.equal(wczytajModel().odtworzStan(zapis).ok, false);
 });
+
+// --- losowe fale (szansa na sezon, config.js LOSOWE_ANOMALIE) ---
+
+test("losowe fale: częstość zgodna z szansą, czas i siła w zakresach, fala w swoim sezonie", () => {
+    const m = wczytajModel();
+    m.nowaSymulacja(undefined, 11);
+    const w = m.LOSOWE_ANOMALIE.heatWave;
+    let liczba = 0;
+    const lat = 2000;
+
+    for (let rok = 2000; rok < 2000 + lat; rok++) {
+        const f = m.losowaFala("heatWave", rok);
+        if (!f) continue;
+        liczba++;
+        assert.ok(f.dni >= w.dniMin && f.dni <= w.dniMax);
+        assert.ok(f.wartosc >= w.silaMin && f.wartosc <= w.silaMax);
+        assert.ok(f.start >= `${rok}-06-01` && m.koniecAnomalii(f) <= `${rok}-08-31`, f.start);
+    }
+
+    assert.ok(Math.abs(liczba / lat - w.szansa / 100) < 0.04, `częstość ${(liczba / lat).toFixed(3)}`);
+
+    for (let rok = 2000; rok < 2200; rok++) {
+        const zima = m.losowaFala("coldWave", rok);
+        if (zima) {
+            assert.ok([12, 1, 2].includes(Number(zima.start.slice(5, 7))), zima.start);
+            assert.ok(m.koniecAnomalii(zima) < `${rok + 1}-03-01`, m.koniecAnomalii(zima));
+        }
+    }
+});
+
+test("losowa fala działa w symulacji: zastępuje AR(1) i wymusza pogodę; szansa 0 ją wyłącza", () => {
+    const m = wczytajModel();
+    let ziarno = 1, fala = null;
+    for (; !fala; ziarno++) {
+        m.nowaSymulacja(undefined, ziarno);
+        fala = m.losowaFala("heatWave", 2026);
+    }
+
+    const tura = Math.round((Date.parse(fala.start) - Date.parse("2026-06-01")) / 86400000);
+    assert.equal(m.anomaliaDnia(tura), fala.wartosc);
+    while (m.stan.tura < tura) m.nastepnaTura();
+    assert.equal(m.stan.klimat.wiatr, fala.pogoda.wiatr);
+
+    // ręczna anomalia ma pierwszeństwo
+    m.dodajAnomalie({ dni: 1, wartosc: -2, pogoda: null });
+    assert.equal(m.anomaliaDnia(tura), -2);
+
+    assert.equal(m.zastosujParametry({ "anomalie.heatWave.szansa": 0 }).ok, true);
+    m.usunAnomalie(m.stan.anomalie[0].id);
+    assert.notEqual(m.anomaliaDnia(tura), fala.wartosc);
+});
+
+test("parametry fal: „od” > „do” jest odrzucane", () => {
+    const m = wczytajModel();
+    assert.equal(m.sprawdzParametry({ "anomalie.heatWave.dniMin": 12 }).ok, false);
+    assert.equal(m.sprawdzParametry({ "anomalie.coldWave.silaMin": -7 }).ok, true);
+    assert.equal(m.sprawdzParametry({ "anomalie.coldWave.silaMin": -4, "anomalie.coldWave.silaMax": -5 }).ok, false);
+});

@@ -809,6 +809,7 @@ label[for="districtTypeSelect"] {
 }
 
 .left-panel #anomalyAdd { margin-top: 8px; }
+.left-panel #randomApply { margin-top: 6px; }
 
 .anomaly-card {
     margin-bottom: 8px;

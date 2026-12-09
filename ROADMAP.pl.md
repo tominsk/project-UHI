@@ -56,7 +56,7 @@ gantt
 - [x] Rozdzielić „przelicz widok” od „krok czasowy” (bezwładność tylko przy upływie czasu) + rozruch
 - [x] Generator losowy z ziarnem (seed)
 - [x] Uruchamianie modelu w Node bez interfejsu + seria symulacji z pliku konfiguracyjnego
-- [x] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki) — 94 testy w tests/
+- [x] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki) — 97 testów w tests/
 - [x] Zmienna wynikowa: średnia dobowa temperatura powietrza; temperatura powierzchni (LST) jako osobny zestaw parametrów od kalibracji v0.4 — opisane w docs/model.md (decyzja z 2026-12-04)
 - [x] Rozmiar pola w metrach (domyślnie 100 m → obszar 2×2 km)
 - [x] Tło klimatyczne z danych (normy miesięczne dla wybranego miasta) zamiast stałej 25°C — Warszawa-Okęcie 1991–2020
@@ -80,7 +80,7 @@ gantt
 - [ ] Porównanie z mapą LCZ (WUDAPT)
 - [ ] Dane pogodowe z pliku: IMGW (stacja synoptyczna) lub reanaliza ERA5, krok godzinowy
 - [ ] Generator: wybór miasta / stacji meteorologicznej — wpisanie lub import 12 norm miesięcznych i automatyczne dopasowanie krzywej tła (dziś na stałe Warszawa-Okęcie), żeby symulator działał dla każdego miasta z danymi temperatury
-- [ ] Trwała pogoda (układy wyżowe, fale upałów) zamiast losowania niezależnego z dnia na dzień — częściowo (D1): pogoda trwa średnio 2,5 dnia, anomalie mas powietrza AR(1), ręczne fale upałów/mrozów (zakładka „Anomalie”); brakuje danych rzeczywistych
+- [ ] Trwała pogoda (układy wyżowe, fale upałów) zamiast losowania niezależnego z dnia na dzień — częściowo (D1): pogoda trwa średnio 2,5 dnia, anomalie mas powietrza AR(1), ręczne i losowe (szansa na sezon) fale upałów/mrozów (zakładka „Anomalie”); brakuje danych rzeczywistych
 
 **Gotowe, gdy:** prawdziwy fragment miasta można zaimportować z QGIS, zasymulować dla rzeczywistej pogody i otworzyć wynik w QGIS.
 

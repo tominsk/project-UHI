@@ -27,7 +27,7 @@
 // Wpis: { id, grupa, obiekt(), pole, min, max, krok, jednostka, etykieta {pl, en} }
 // albo (dla typów terenu) obiekt() zwraca teren, a pole to ścieżka "modyfikator.lato".
 // Wagi narożnych sąsiadów mają własne odczytaj/ustaw (zmieniają 4 wpisy tablicy).
-const GRUPY_PARAMETROW = ["tlo", "wymiana", "pogoda", "progi", "teren"];
+const GRUPY_PARAMETROW = ["tlo", "wymiana", "pogoda", "anomalie", "progi", "teren"];
 
 function wpisParametru(id, grupa, obiekt, pole, zakres, etykieta) {
     return {
@@ -125,6 +125,25 @@ const PARAMETRY = [
             { pl: "waga losowania", en: "draw weight", tekst: "winds." + klucz })
     ]),
 
+    // --- losowe fale upałów i mrozów (config.js, LOSOWE_ANOMALIE) ---
+    ...Object.keys(LOSOWE_ANOMALIE).flatMap(typ => [
+        wpisParametru(`anomalie.${typ}.szansa`, "anomalie", () => LOSOWE_ANOMALIE[typ], "szansa",
+            { min: 0, max: 100, krok: 1, jednostka: "%" },
+            { pl: "szansa na sezon", en: "chance per season", tekst: "randomAnomalies." + typ }),
+        wpisParametru(`anomalie.${typ}.silaMin`, "anomalie", () => LOSOWE_ANOMALIE[typ], "silaMin",
+            { min: -20, max: 20, krok: 0.5, jednostka: "°C" },
+            { pl: "siła od", en: "strength from", tekst: "randomAnomalies." + typ }),
+        wpisParametru(`anomalie.${typ}.silaMax`, "anomalie", () => LOSOWE_ANOMALIE[typ], "silaMax",
+            { min: -20, max: 20, krok: 0.5, jednostka: "°C" },
+            { pl: "siła do", en: "strength to", tekst: "randomAnomalies." + typ }),
+        wpisParametru(`anomalie.${typ}.dniMin`, "anomalie", () => LOSOWE_ANOMALIE[typ], "dniMin",
+            { min: 1, max: 90, krok: 1, jednostka: "d", calkowita: true },
+            { pl: "czas trwania od", en: "duration from", tekst: "randomAnomalies." + typ }),
+        wpisParametru(`anomalie.${typ}.dniMax`, "anomalie", () => LOSOWE_ANOMALIE[typ], "dniMax",
+            { min: 1, max: 90, krok: 1, jednostka: "d", calkowita: true },
+            { pl: "czas trwania do", en: "duration to", tekst: "randomAnomalies." + typ })
+    ]),
+
     // --- progi i cień (config.js, CONFIG) ---
     wpisParametru("progi.przegrzanie", "progi", () => CONFIG, "PROG_PRZEGRZANIA",
         { min: -50, max: 60, krok: 0.5, jednostka: "°C" },
@@ -213,6 +232,17 @@ function sprawdzParametry(nadpisania) {
 
         if (min > max) {
             return { ok: false, klucz: "paramHeights", parametry: { teren: teren.id, min, max } };
+        }
+    }
+
+    for (const typ of Object.keys(LOSOWE_ANOMALIE)) {
+        for (const [od, doo] of [["silaMin", "silaMax"], ["dniMin", "dniMax"]]) {
+            const min = wartosci[`anomalie.${typ}.${od}`];
+            const max = wartosci[`anomalie.${typ}.${doo}`];
+
+            if (min > max) {
+                return { ok: false, klucz: "paramAnomalyRange", parametry: { typ: t("randomAnomalies." + typ), min, max } };
+            }
         }
     }
 

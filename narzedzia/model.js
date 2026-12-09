@@ -30,7 +30,7 @@ const EKSPORT = [
     "stan", "CONFIG", "WYMIANA_CIEPLA", "STRUMIENIE", "typyTerenu", "terenyPoId", "KLASY_LCZ", "modyfikatorTerenu", "ZACHMURZENIE", "WIATR", "POGODA",
     "pogodaDnia", "ANOMALIA", "anomaliaTemperatury",
     "WZORCE_ANOMALII", "dodajAnomalie", "zmienAnomalie", "usunAnomalie", "ustawAnomalie", "zakonczAnomalieDzis",
-    "aktywneAnomalie", "anomaliaDnia", "poZmianieAnomalii", "koniecAnomalii", "wspolczynnikUHI", "modyfikatorZachmurzenia", "modyfikatoryKlimatu",
+    "aktywneAnomalie", "anomaliaDnia", "LOSOWE_ANOMALIE", "losowaFala", "losoweFaleRoku", "losoweAnomalieDnia", "poZmianieAnomalii", "koniecAnomalii", "wspolczynnikUHI", "modyfikatorZachmurzenia", "modyfikatoryKlimatu",
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
     "importujZQgis", "parsujCsv", "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "PARAMETRY", "DOMYSLNE_PARAMETRY", "wartosciParametrow", "sprawdzParametry", "zastosujParametry", "KIERUNKI_SASIADOW",

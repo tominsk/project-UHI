@@ -157,6 +157,27 @@ z bezwładnością (ok. 4–5 dni do 90%). Gotowe wzorce (`WZORCE_ANOMALII`
 w config.js): fala upałów +6°C / 7 dni / wyż, fala mrozów −9°C / 7 dni / wyż,
 ciepły i chłodny okres ±3°C / 14 dni — rzędy wielkości, nie dane.
 
+**Losowe fale upałów i mrozów (szansa na sezon).** Proces AR(1) prawie nie
+daje kilkudniowych ekstremów (rzeczywisty rozkład ma cięższe ogony), więc
+fale losuje się osobno: w każdym sezonie (lato VI–VIII, zima XII–II)
+z prawdopodobieństwem `szansa` zdarza się jedna fala o równomiernie
+losowanym początku, czasie trwania i sile (`LOSOWE_ANOMALIE` w config.js,
+parametry `anomalie.<typ>.*`, pole w zakładce „Anomalie”):
+
+| | szansa na sezon | siła | czas | pogoda |
+|---|---|---|---|---|
+| fala upałów (lato) | 60% | +4 … +8°C | 3–10 dni | małe zachmurzenie, brak wiatru |
+| fala mrozów (zima) | 40% | −12 … −6°C | 3–10 dni | małe zachmurzenie, słaby wiatr |
+
+W czasie fali jej siła zastępuje anomalię AR(1). Pierwszeństwo: anomalie
+ręczne > losowe fale > AR(1); przy pogodzie ustawionej ręcznie losowych fal
+nie ma. Fala zależy tylko od ziarna i roku (strumień ANOMALIE).
+**Szacunek** — do zastąpienia statystyką fal z danych IMGW (v0.2).
+
+Skutek (10 ziaren × 10 lat): serii ≥ 3 dni z anomalią ≥ +4°C jest
+1,03 na lato (bez losowych fal 0,43), serii ≥ 3 dni ≤ −6°C — 0,85 na zimę
+(0,39); dni z anomalią > +6°C latem 2,3% (0,3%), < −9°C zimą 2,8% (0,7%).
+
 ## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 
 ### 5.1. Przypisanie typów terenu i modyfikatory
@@ -221,6 +242,7 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 | natężenie UHI od pogody | f_UHI 0,29–2,12 (p. 4.6) | postać z literatury (Oke 1998), wartości szacunkowe | kalibracja (v0.4), cykl dobowy (v0.3) |
 | trwałość pogody | 0,6 | szacunek | statystyka typów cyrkulacji / ERA5 (v0.2) |
 | anomalia synoptyczna | σ 2,2 (lato) / 3,8°C (zima), φ = 0,8 | szacunek | dane IMGW / ERA5 (v0.2) |
+| losowe fale (szansa na sezon) | upały 60%, mrozy 40%; siła i czas jak w p. 4.6 | szacunek | statystyka fal IMGW (v0.2) |
 | kara za cień | 0 (było −1°C) | wyłączona: wartości LCZ już zawierają zacienienie ulic, a −1°C na ok. 20% pól przewyższało różnice między klasami | położenie Słońca (v0.3) |
 | próg przegrzania | 30°C | umowny, nieaktualny dla średniej dobowej | decyzja otwarta |
 
@@ -233,7 +255,7 @@ w panelu eksperckim i w `metadane.json`.
 
 ## 7. Weryfikacja
 
-Automatyczne testy (`node --test "tests/*.test.js"`, 94 testy), m.in.:
+Automatyczne testy (`node --test "tests/*.test.js"`, 97 testów), m.in.:
 powtarzalność, niezależność od liczby kliknięć, zgodność tła z normami,
 kalendarz, stabilność, brak artefaktu krawędzi, zasada maksimum, zapis,
 **średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
