@@ -1,0 +1,13 @@
+{
+    "nazwa": "dzielnice-2-park-poprzemyslowy",
+    "opis": "Rewitalizacja: południowa część Strefy przemysłowej (wiersze 10-14, kolumny 15-19) zamieniona na park ze stawem retencyjnym.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "plik": "mapa.json" },
+    "dataStartowa": "2026-07-01",
+    "edycje": [
+        { "prostokat": { "wiersze": [10, 14], "kolumny": [15, 19] }, "pokrycie": { "park": 85, "road": 15 } },
+        { "prostokat": { "wiersze": [11, 12], "kolumny": [16, 18] }, "pokrycie": { "water": 100 } }
+    ],
+    "pogoda": "losowa",
+    "tury": 30
+}

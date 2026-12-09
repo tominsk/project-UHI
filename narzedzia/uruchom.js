@@ -9,6 +9,7 @@
 // ziarna z listy skrypt buduje miasto, stosuje edycje, liczy rozruch,
 // symuluje zadaną liczbę tur i zapisuje w wyniki/<nazwa>/:
 //   przebieg.csv      — statystyki miasta w każdej turze (wszystkie ziarna)
+//   dzielnice.csv     — statystyki każdej dzielnicy w każdej turze (gdy mapa ma dzielnice)
 //   pola_koncowe.csv  — stan każdego pola po ostatniej turze
 //   metadane.json     — scenariusz, wersja modelu (commit Git), czas
 //
@@ -87,9 +88,60 @@ function wczytajScenariusz(plik) {
     return s;
 }
 
-// Pola edycji: { "pola": [indeksy] } albo
-// { "prostokat": { "wiersze": [od, do], "kolumny": [od, do] } } (włącznie).
-function polaEdycji(edycja, n, plik, nr) {
+// Pola edycji: { "pola": [indeksy] },
+// { "prostokat": { "wiersze": [od, do], "kolumny": [od, do] } } (włącznie)
+// albo { "dzielnica": "nazwa" | id } — wszystkie pola dzielnicy z mapy.
+// Opcjonalne "zTerenu": "plaza" (albo lista) zawęża wybór do pól, których
+// teren dominujący jest jednym z podanych (np. tylko place w Śródmieściu).
+function polaEdycji(edycja, m, plik, nr) {
+    const pola = wybranePola(edycja, m, plik, nr);
+
+    if (edycja.zTerenu === undefined) {
+        return pola;
+    }
+
+    const tereny = [].concat(edycja.zTerenu);
+
+    for (const id of tereny) {
+        if (!m.terenyPoId[id]) {
+            blad(plik, `edycja ${nr}: nieznany teren w "zTerenu": "${id}"`);
+        }
+    }
+
+    const wynik = pola.filter(i => tereny.includes(m.stan.miasto[i].teren.id));
+
+    if (!wynik.length) {
+        blad(plik, `edycja ${nr}: żadne z wybranych pól nie ma terenu ${tereny.join(" / ")}`);
+    }
+
+    return wynik;
+}
+
+function wybranePola(edycja, m, plik, nr) {
+    const n = m.CONFIG.ROZMIAR_MIASTA;
+
+    if (edycja.dzielnica !== undefined) {
+        const d = m.stan.dzielnice.find(d => d.id === edycja.dzielnica || d.nazwa === edycja.dzielnica);
+
+        if (!d) {
+            const dostepne = m.stan.dzielnice.map(d => d.nazwa || d.id).join(", ") || "brak (mapa bez dzielnic)";
+            blad(plik, `edycja ${nr}: nie ma dzielnicy ${JSON.stringify(edycja.dzielnica)}; dostępne: ${dostepne}`);
+        }
+
+        const pola = [];
+        m.stan.miasto.forEach((pole, i) => {
+            if (pole.district === d.id) {
+                pola.push(i);
+            }
+        });
+
+        if (!pola.length) {
+            blad(plik, `edycja ${nr}: dzielnica ${JSON.stringify(edycja.dzielnica)} nie ma pól`);
+        }
+
+        return pola;
+    }
+
     if (Array.isArray(edycja.pola)) {
         for (const i of edycja.pola) {
             if (!Number.isInteger(i) || i < 0 || i >= n * n) {
@@ -121,7 +173,7 @@ function polaEdycji(edycja, n, plik, nr) {
         return pola;
     }
 
-    blad(plik, `edycja ${nr}: podaj "pola" albo "prostokat"`);
+    blad(plik, `edycja ${nr}: podaj "pola", "prostokat" albo "dzielnica"`);
 }
 
 // ---------------------------------------------------------------------
@@ -192,7 +244,7 @@ function symuluj(s, ziarno) {
 
     // Edycje (np. wariant B: park zamiast zabudowy).
     s.edycje.forEach((edycja, i) => {
-        const pola = polaEdycji(edycja, n, s.plik, i + 1);
+        const pola = polaEdycji(edycja, m, s.plik, i + 1);
 
         if (edycja.teren !== undefined) {
             if (!m.zmienTeren(pola, edycja.teren)) {
@@ -238,14 +290,17 @@ function symuluj(s, ziarno) {
     m.rozruch();
 
     const przebieg = [wierszPrzebiegu(m, ziarno)];
+    const dzielnice = wierszeDzielnic(m, ziarno);
 
     for (let t = 0; t < s.tury; t++) {
         m.nastepnaTura();
         przebieg.push(wierszPrzebiegu(m, ziarno));
+        dzielnice.push(...wierszeDzielnic(m, ziarno));
     }
 
     return {
         przebieg,
+        dzielnice,
         pola: wierszePol(m, ziarno),
         iteracjeRozruchu: m.stan.iteracjeRozruchu,
         parametry: { ...m.stan.parametry }
@@ -294,6 +349,37 @@ function wierszPrzebiegu(m, ziarno) {
     });
 
     return wiersz;
+}
+
+// Jeden wiersz na dzielnicę w danej turze (mapa bez dzielnic -> brak wierszy).
+// deltaT_C — średnia dzielnicy minus teren podmiejski (jak deltaT_C miasta
+// w przebieg.csv), więc dzielnice z różnych scenariuszy da się odjąć.
+function wierszeDzielnic(m, ziarno) {
+    if (!m.stan.dzielnice.length) {
+        return [];
+    }
+
+    const k = m.kalendarz();
+    const odniesienie = m.stan.statystyki.odniesienie;
+
+    return m.obliczStatystykiDzielnic().dzielnice
+        .filter(({ stat }) => stat)
+        .map(({ dzielnica, stat }) => ({
+            ziarno,
+            tura: m.stan.tura,
+            data: k.data ?? "",
+            dzielnica_id: dzielnica.id,
+            dzielnica: dzielnica.nazwa || `${dzielnica.typ} ${dzielnica.numer}`,
+            typ: dzielnica.typ,
+            pola: stat.liczbaPol,
+            srednia_C: stat.srednia,
+            deltaT_C: stat.srednia - odniesienie,
+            max_C: stat.max,
+            przegrzane_pola: stat.przegrzane,
+            zielen_procent: stat.powierzchnie.zielen,
+            woda_procent: stat.powierzchnie.woda,
+            uszczelnione_procent: stat.powierzchnie.uszczelniona
+        }));
 }
 
 // x_m, y_m — środek pola w metrach w lokalnym układzie siatki: początek
@@ -376,6 +462,7 @@ function uruchomScenariusz(plik) {
     const start = Date.now();
 
     const przebieg = [];
+    const dzielnice = [];
     const pola = [];
     const rozruchy = [];
     let parametry = {};
@@ -384,6 +471,7 @@ function uruchomScenariusz(plik) {
         const wynik = symuluj(s, ziarno);
 
         przebieg.push(...wynik.przebieg);
+        dzielnice.push(...wynik.dzielnice);
         pola.push(...wynik.pola);
         rozruchy.push(wynik.iteracjeRozruchu);
         parametry = wynik.parametry;
@@ -393,6 +481,10 @@ function uruchomScenariusz(plik) {
     fs.mkdirSync(katalog, { recursive: true });
 
     fs.writeFileSync(path.join(katalog, "przebieg.csv"), doCsv(przebieg, s.wyniki.formatPl));
+
+    if (dzielnice.length) {
+        fs.writeFileSync(path.join(katalog, "dzielnice.csv"), doCsv(dzielnice, s.wyniki.formatPl));
+    }
 
     if (s.wyniki.polaKoncowe) {
         fs.writeFileSync(path.join(katalog, "pola_koncowe.csv"), doCsv(pola, s.wyniki.formatPl));

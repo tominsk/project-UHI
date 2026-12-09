@@ -39,6 +39,17 @@ Pole o numerze `i` leży w wierszu `i / 20` i kolumnie `i % 20` (siatka 20 × 20
 numeracja od 0, od lewego górnego rogu). Prostokąt obejmuje podane wiersze
 i kolumny włącznie.
 
+Na mapie z dzielnicami (`miasto.plik`) pola można wybrać po dzielnicy —
+nazwą albo numerem id — i zawęzić do pól o danym terenie dominującym
+(`zTerenu`, jeden teren albo lista):
+
+```json
+{ "dzielnica": "Śródmieście", "zTerenu": "plaza", "pokrycie": { "park": 80, "plaza": 20 } }
+```
+
+Gotowa mapa z dzielnicami i scenariuszami do porównań:
+[`dzielnice-pogladowe/`](dzielnice-pogladowe/README.md).
+
 ### Parametry
 
 Każdą liczbę modelu można zmienić bez edycji kodu. Identyfikatory i zakresy
@@ -80,5 +91,6 @@ i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
 ## Pliki wyników
 
 - `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, tło (`tlo_C`), temperatura terenu podmiejskiego (`odniesienie_C`), średnia, **ΔT miasto − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane
+- `dzielnice.csv` — tylko gdy mapa ma dzielnice: jeden wiersz na ziarno, turę i dzielnicę — średnia, **ΔT dzielnica − teren podmiejski**, maksimum, pola przegrzane, % zieleni / wody / powierzchni uszczelnionych. Porównanie wariantów: `node narzedzia/porownaj.js wyniki/<odniesienie> wyniki/<wariant> ...` (zmiana ΔT każdej dzielnicy w parach ziarno–tura, zapis do `wyniki/porownanie.csv`)
 - `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa
 - `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Node, czas obliczeń

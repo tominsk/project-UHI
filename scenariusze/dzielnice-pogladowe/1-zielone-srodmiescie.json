@@ -1,0 +1,13 @@
+{
+    "nazwa": "dzielnice-1-zielone-srodmiescie",
+    "opis": "Zazielenienie Śródmieścia: place zamienione na skwery, w kwartałach kamienic zielone podwórka i drzewa uliczne (zieleń z 0-5% do 25% pola). Reszta miasta bez zmian.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "plik": "mapa.json" },
+    "dataStartowa": "2026-07-01",
+    "edycje": [
+        { "dzielnica": "Śródmieście", "zTerenu": "plaza", "pokrycie": { "park": 80, "plaza": 20 } },
+        { "dzielnica": "Śródmieście", "zTerenu": "block", "pokrycie": { "block": 60, "park": 25, "road": 15 } }
+    ],
+    "pogoda": "losowa",
+    "tury": 30
+}

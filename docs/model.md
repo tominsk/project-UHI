@@ -255,7 +255,7 @@ w panelu eksperckim i w `metadane.json`.
 
 ## 7. Weryfikacja
 
-Automatyczne testy (`node --test "tests/*.test.js"`, 97 testów), m.in.:
+Automatyczne testy (`node --test "tests/*.test.js"`, 103 testy), m.in.:
 powtarzalność, niezależność od liczby kliknięć, zgodność tła z normami,
 kalendarz, stabilność, brak artefaktu krawędzi, zasada maksimum, zapis,
 **średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
