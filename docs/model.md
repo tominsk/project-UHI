@@ -57,7 +57,7 @@ Warszawa-Okęcie (WMO 12375); RMSE 0,36°C, największa różnica 0,80°C (sierp
 
 ### 4.2. Temperatura równowagowa pola
 
-    R_i = T_tło + M_teren,i(d) + M_chm + M_wiatr + M_cień,i
+    R_i = T_tło + a(t) + f_UHI · M_teren,i(d) + M_chm(d) + M_wiatr + M_cień,i
     M_teren,i(d) = Σ_k (p_ik / 100) · M_k(d)
 
 `p_ik` — udział [%] typu terenu `k` w polu `i` (mieszane pokrycie).
@@ -70,7 +70,7 @@ Modyfikator typu terenu zmienia się w ciągu roku:
 Czynnik 0,899 to średnia cosinusa w 92-dniowej porze wokół maksimum, dzięki
 czemu średnie M_k z lata i zimy są dokładnie równe `L_k` i `Z_k`.
 `M_chm`, `M_wiatr` — modyfikatory pogody (jednakowe dla wszystkich pól);
-`M_cień` = 0 od C2 (p. 6).
+`M_cień` = 0 od C2 (p. 6). `f_UHI`, `M_chm(d)` i anomalia `a(t)` — p. 4.6.
 
 ### 4.3. Krok czasu: bezwładność i wymiana ciepła z sąsiadami
 
@@ -85,12 +85,77 @@ Stabilność: `(1 − b_i) + 6k ≤ 1` — spełniona z zapasem (0,805 dla lądu
 
 ### 4.4. Teren podmiejski (brzeg siatki, LCZ D)
 
-    R_podm = T_tło + M_chm + M_wiatr
+    R_podm = T_tło + a(t) + M_chm + M_wiatr
     T_podm(n+1) = T_podm(n) + (1 − b_p) · (R_podm − T_podm(n)),   b_p = 0,375
 
 ### 4.5. Rozruch i reset
 
 Kroki 4.3–4.4 bez upływu czasu, aż zmiana < 10⁻⁴°C (ok. 20 iteracji).
+
+### 4.6. Pogoda (D1)
+
+**Natężenie wyspy ciepła zależy od pogody.** Kontrast miasto–teren
+podmiejski jest największy przy ciszy i bezchmurnym niebie, a zanika przy
+silnym wietrze i pełnym zachmurzeniu (Oke 1998; Kłysik i Fortuniak 1999).
+Modyfikatory terenu mnoży się przez
+
+    f_UHI = (u_w / ū_w) · (c_N / c̄_N)
+
+| | cisza | słaby | średni | silny wiatr |
+|---|---|---|---|---|
+| prędkość (założona) | ≈1 m/s | ≈2 m/s | ≈4 m/s | ≈7 m/s |
+| u_w = U^(−1/2) | 1,00 | 0,71 | 0,50 | 0,38 |
+
+| | małe | średnie | duże zachmurzenie |
+|---|---|---|---|
+| N (założone) | 0,2 | 0,5 | 0,9 |
+| c_N = 1 − 0,8·N² | 0,97 | 0,80 | 0,35 |
+
+ū_w, c̄_N — średnie ważone wagami losowania, więc średnia f_UHI przy losowej
+pogodzie = 1 i średnie roczne modyfikatory LCZ (pomiary z wszystkich pogód)
+się nie zmieniają. Zakres: 0,29 (silny wiatr, duże zachmurzenie) – 2,12
+(cisza, małe zachmurzenie). Postać zależności — Oke (1998), wartości U i N
+przypisane klasom pogody — **szacunek** do kalibracji (v0.4).
+
+**Wpływ zachmurzenia zależy od pory roku:**
+
+    M_chm(d) = m_chm · cos(2π · (d − 197,8) / 365,25)
+
+`m_chm` = +2 / 0 / −2°C (małe / średnie / duże) to wartość letnia: latem
+pogodne niebo ogrzewa (słońce), zimą ochładza (wypromieniowanie nocą),
+wiosną i jesienią prawie nie działa. Wcześniej +2°C obowiązywało cały rok,
+więc pogodna zima była najcieplejsza. **Szacunek.**
+
+**Trwałość pogody.** Dzień t z prawdopodobieństwem p = 0,6 (`POGODA.TRWALOSC`)
+powtarza pogodę dnia t − 1, w przeciwnym razie zachmurzenie i wiatr są
+losowane na nowo wagami z tabel. Średnio nowe losowanie co 2,5 dnia —
+rząd wielkości trwania typów cyrkulacji. Pogoda dnia nadal zależy tylko od
+ziarna i numeru dnia (cofnięcie do ostatniego losowania), więc scenariusze
+A/B mają identyczną pogodę. **Szacunek** — do zastąpienia danymi IMGW/ERA5 (v0.2).
+
+**Anomalia synoptyczna (masa powietrza).** Napływ ciepłych lub zimnych mas
+powietrza przesuwa temperaturę całego obszaru o kilka stopni na wiele dni:
+
+    a(t) = σ(d) · z(t),   z(t) = φ · z(t − 1) + √(1 − φ²) · ε(t),   ε ~ N(0, 1)
+    σ(d) = (σ_L + σ_Z)/2 + (σ_L − σ_Z)/2 · cos(2π · (d − 197,8) / 365,25)
+
+σ_L = 2,2°C, σ_Z = 3,8°C, φ = 0,8 (`ANOMALIA` w config.js). Anomalia działa
+jednakowo na miasto i teren podmiejski (nie zmienia ΔT) i tylko przy pogodzie
+losowej — pogoda ustawiona ręcznie opisuje typowy dzień (a = 0). Szum dnia
+zależy tylko od ziarna i numeru dnia. **Szacunek** — wartości dobrane tak,
+żeby razem z modyfikatorami pogody dać rząd wielkości obserwowanej
+zmienności; do zastąpienia danymi IMGW/ERA5 (v0.2).
+
+**Anomalie wywołane ręcznie** (zakładka „Anomalie”, pole `anomalie`
+w scenariuszu i w zapisie mapy od wersji 6). Anomalia = { początek (data),
+czas trwania (dni), siła (°C), pogoda (opcjonalnie) }. W dniach jej trwania
+`a(t)` = suma sił aktywnych anomalii ZAMIAST losowej anomalii; pogoda
+wymuszona przez anomalię (np. wyż: małe zachmurzenie i brak wiatru)
+zastępuje losową, a więc wzmacnia też wyspę ciepła przez `f_UHI`.
+Temperatury pól i terenu podmiejskiego dochodzą do nowej równowagi
+z bezwładnością (ok. 4–5 dni do 90%). Gotowe wzorce (`WZORCE_ANOMALII`
+w config.js): fala upałów +6°C / 7 dni / wyż, fala mrozów −9°C / 7 dni / wyż,
+ciepły i chłodny okres ±3°C / 14 dni — rzędy wielkości, nie dane.
 
 ## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 
@@ -152,7 +217,10 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 | modyfikatory terenu | tab. 5.1 | **pomiar** (3 klasy) / szacunek z literatury (7 klas) | kalibracja (v0.4) |
 | bezwładność `C` | 1,2 ląd, 2,5 woda | umowna; jednakowa dla lądu z braku danych o różnicach | kalibracja (v0.4) |
 | wymiana z sąsiadami `k` | 0,03 / dzień | umowna, ograniczona stabilnością | kalibracja (v0.4) |
-| modyfikatory pogody | zachmurzenie ±2, wiatr −2…+2°C | umowne; jednakowe dla pól, więc nie zmieniają ΔT | wpływ na intensywność UHI (v0.3) |
+| modyfikatory pogody | zachmurzenie ±2 (latem; zimą znak przeciwny), wiatr −2…+2°C | umowne; jednakowe dla pól | dane pogodowe z pliku (v0.2) |
+| natężenie UHI od pogody | f_UHI 0,29–2,12 (p. 4.6) | postać z literatury (Oke 1998), wartości szacunkowe | kalibracja (v0.4), cykl dobowy (v0.3) |
+| trwałość pogody | 0,6 | szacunek | statystyka typów cyrkulacji / ERA5 (v0.2) |
+| anomalia synoptyczna | σ 2,2 (lato) / 3,8°C (zima), φ = 0,8 | szacunek | dane IMGW / ERA5 (v0.2) |
 | kara za cień | 0 (było −1°C) | wyłączona: wartości LCZ już zawierają zacienienie ulic, a −1°C na ok. 20% pól przewyższało różnice między klasami | położenie Słońca (v0.3) |
 | próg przegrzania | 30°C | umowny, nieaktualny dla średniej dobowej | decyzja otwarta |
 
@@ -165,7 +233,7 @@ w panelu eksperckim i w `metadane.json`.
 
 ## 7. Weryfikacja
 
-Automatyczne testy (`node --test "tests/*.test.js"`, 52 testy), m.in.:
+Automatyczne testy (`node --test "tests/*.test.js"`, 94 testy), m.in.:
 powtarzalność, niezależność od liczby kliknięć, zgodność tła z normami,
 kalendarz, stabilność, brak artefaktu krawędzi, zasada maksimum, zapis,
 **średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
@@ -183,14 +251,31 @@ podmiejskiego:
 Dla porównania: w Szegedzie roczna różnica dla LCZ 2–9 wynosiła +0,3…+0,9°C
 (średnia dobowa), nocą do ok. 3°C i więcej (Skarbit i in. 2017).
 
+Po D1 (pogoda), 3 lata symulacji, to samo ziarno:
+
+| | przed D1 | D1 bez anomalii | D1 z anomalią |
+|---|---|---|---|
+| średnie ΔT miasta (lipiec / styczeń) | +0,31 / +0,33°C | +0,24 / +0,32°C | +0,24 / +0,32°C |
+| zakres dobowego ΔT miasta w lipcu | 0,20 – 0,41°C | 0,09 – 0,48°C | 0,06 – 0,48°C |
+| autokorelacja anomalii temperatury dzień–dzień | 0,37 | 0,82 | 0,87 |
+| odch. std. anomalii temperatury (lipiec / styczeń) | 1,40 / 1,44°C | 1,70 / 2,04°C | **2,44 / 3,42°C** |
+| odch. std. zmiany z dnia na dzień | 1,64°C | 1,00°C | 1,60°C |
+
+Rzeczywiste anomalie średniej dobowej temperatury w Polsce mają autokorelację
+ok. 0,8 i odchylenie standardowe ok. 3–5°C (większe zimą). Trzy lata to mała
+próba; test na 10 latach potwierdza zadane σ i φ (tests/pogoda.test.js).
+
 ## 8. Znane ograniczenia
 
 1. Brak cyklu dobowego — nocne maksimum UHI (kilka °C) nie jest widoczne
    w średniej dobowej (v0.3).
-2. Intensywność UHI nie zależy od pogody (wiatr, chmury) — v0.3.
+2. Zależność UHI od pogody (p. 4.6) ma postać z literatury, ale wartości są
+   szacunkowe i dotyczą średniej dobowej; kierunek wiatru i adwekcja — v0.3.
 3. Siedem z dziesięciu modyfikatorów to szacunki z literatury; trzy pochodzą
    z pomiarów w innym mieście (Szeged) — kalibracja na danych z Warszawy (v0.4).
-4. Pogoda bez pamięci — plan.
+4. Pogoda ma pamięć i anomalie mas powietrza (p. 4.6), ale jest losowa,
+   a jej parametry są szacunkowe; rzeczywiste fale upałów i mrozów — dane
+   IMGW/ERA5 (v0.2).
 5. Obszar nie jest jeszcze rzeczywistym fragmentem miasta — v0.2.
 6. LST nie jest jeszcze liczona — v0.4.
 
@@ -199,7 +284,9 @@ Dla porównania: w Szegedzie roczna różnica dla LCZ 2–9 wynosiła +0,3…+0,
 - Bowler D.E., Buyung-Ali L., Knight T.M., Pullin A.S. (2010). Urban greening to cool towns and cities: A systematic review of the empirical evidence. *Landscape and Urban Planning* 97(3), 147–155.
 - Demuzere M., Bechtel B., Middel A., Mills G. (2019). Mapping Europe into local climate zones. *PLoS ONE* 14(4), e0214474. doi:10.1371/journal.pone.0214474
 - Geletič J., Lehnert M., Dobrovolný P. (2016). Land Surface Temperature Differences within Local Climate Zones, Based on Two Central European Cities. *Remote Sensing* 8, 788. doi:10.3390/rs8100788
+- Kłysik K., Fortuniak K. (1999). Temporal and spatial characteristics of the urban heat island of Łódź, Poland. *Atmospheric Environment* 33(24–25), 3885–3895.
 - Knight T., Price S., Bowler D. i in. (2021). How effective is 'greening' of urban areas in reducing human exposure to ground-level ozone concentrations, UV exposure and the 'urban heat island effect'? An updated systematic review. *Environmental Evidence* 10, 12. doi:10.1186/s13750-021-00226-y
+- Oke T.R. (1998). An algorithmic scheme to estimate hourly heat island magnitude. *2nd Urban Environment Symposium*, Albuquerque, AMS, 80–83.
 - Skarbit N., Stewart I.D., Unger J., Gál T. (2017). Employing an urban meteorological network to monitor air temperature conditions in the 'local climate zones' of Szeged, Hungary. *International Journal of Climatology* 37(S1), 582–596. doi:10.1002/joc.5023
 - Stewart I.D., Oke T.R. (2012). Local Climate Zones for urban temperature studies. *Bulletin of the American Meteorological Society* 93(12), 1879–1900.
 - Theeuwes N.E., Solcerová A., Steeneveld G.J. (2013). Modeling the influence of open water surfaces on the summertime temperature and thermal comfort in the city. *Journal of Geophysical Research: Atmospheres* 118, 8881–8896. doi:10.1002/jgrd.50704

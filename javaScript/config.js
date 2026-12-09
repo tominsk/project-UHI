@@ -33,7 +33,7 @@ const CONFIG = {
     DOMYSLNY_ROZMIAR_KOMORKI: 40,
 
     FORMAT_ZAPISU: "uhi-simulator",
-    WERSJA_ZAPISU: 5,                    // 5: parametry zmienione ręcznie; 4: georeferencja (import z QGIS); 3: ziarno i stan losowania;
+    WERSJA_ZAPISU: 6,                    // 6: anomalie wywołane ręcznie; 5: parametry zmienione ręcznie; 4: georeferencja (import z QGIS); 3: ziarno i stan losowania;
                                          // 2: dzielnice jako obiekty (w wersji 1 pole.district = nazwa typu)
 
     // Pogoda dnia (tury) t używa liczb losowych o numerach
@@ -108,9 +108,9 @@ const KLIMAT_TLA = {
 // i dużym zachmurzeniu (rok symulacji: ΔT +3,1°C przy silnym wietrze, +1,4°C
 // bez wiatru) — odwrotnie niż w rzeczywistości. WARTOŚĆ UMOWNA, dobrana tak,
 // żeby teren podmiejski reagował na pogodę mniej więcej tak samo jak miasto
-// i ΔT prawie nie zależało od pogody. Model nie ma jeszcze mechanizmu, przez
-// który wiatr i chmury osłabiają wyspę ciepła (v0.3), więc neutralne ΔT jest
-// uczciwszym stanem wyjściowym niż zależność o złym znaku.
+// i samo przesunięcie temperatury przez pogodę nie zmieniało ΔT. Od D1
+// wiatr i chmury osłabiają wyspę ciepła WPROST — mnożnikiem modyfikatorów
+// terenu (natezenieUHI w ZACHMURZENIE / WIATR), z właściwym znakiem.
 // Od C2 tereny lądowe miasta mają tę samą pojemność (1,2), więc reagują na
 // pogodę tak samo jak brzeg; inaczej reaguje tylko woda (2,5). Pojemność
 // brzegu pozostaje umowna — do kalibracji (v0.4).
@@ -132,20 +132,99 @@ const KIERUNKI_SASIADOW = [
     [-1, -1, 0.5], [-1, 1, 0.5], [1, -1, 0.5], [1, 1, 0.5]
 ];
 
-// --- Klimat: klucz -> modyfikator (°C) i waga losowania ----------------------
+// --- Klimat: klucz -> modyfikator (°C), waga losowania, natężenie UHI ----------
 // Nazwy tekstowe są w translations.js pod tymi samymi kluczami.
+//
+// modyfikator — przesunięcie temperatury całego obszaru (miasta i terenu
+//   podmiejskiego). Dla zachmurzenia to wartość LETNIA; zmienia się w ciągu
+//   roku jak tło (modyfikatorZachmurzenia w simulation.js):
+//     M_chm(d) = modyfikator · cos(2π · (d − dzienMaksimum) / 365,25)
+//   Latem bezchmurnie = cieplej (słońce), zimą bezchmurnie = zimniej
+//   (wypromieniowanie nocą), wiosną i jesienią ok. 0. Wcześniej chmury
+//   działały tak samo cały rok, więc pogodna zima była najcieplejsza.
+//   SZACUNEK (kierunek zgodny z klimatologią, wartość umowna).
+//
+// natezenieUHI — WZGLĘDNA siła wyspy ciepła przy danej pogodzie. Kontrast
+//   miasto–teren podmiejski jest największy przy ciszy i bezchmurnym niebie,
+//   a zanika przy silnym wietrze i pełnym zachmurzeniu (Oke 1998:
+//   ΔT ∝ U^(−1/2) · (1 − k·N²); Kłysik i Fortuniak 1999 — Łódź).
+//   Wiatr: U ≈ 1 / 2 / 4 / 7 m/s → U^(−1/2) = 1 / 0,71 / 0,50 / 0,38.
+//   Chmury: N ≈ 0,2 / 0,5 / 0,9, k = 0,8 → 1 − kN² = 0,97 / 0,80 / 0,35.
+//   Model mnoży modyfikatory terenu przez iloczyn tych liczb PODZIELONYCH
+//   przez ich średnią ważoną wagami losowania (wspolczynnikUHI), więc średnio
+//   w roku modyfikatory LCZ (zmierzone dla wszystkich pogód) się nie zmieniają.
+//   SZACUNEK z literatury — do kalibracji (v0.4).
 
 const ZACHMURZENIE = {
-    lowClouds:    { modyfikator:  2, waga: 1 },
-    mediumClouds: { modyfikator:  0, waga: 1 },
-    highClouds:   { modyfikator: -2, waga: 1 }
+    lowClouds:    { modyfikator:  2, waga: 1, natezenieUHI: 0.97 },
+    mediumClouds: { modyfikator:  0, waga: 1, natezenieUHI: 0.80 },
+    highClouds:   { modyfikator: -2, waga: 1, natezenieUHI: 0.35 }
 };
 
 const WIATR = {
-    noWind:     { modyfikator:  2, waga: 1 },
-    weakWind:   { modyfikator:  1, waga: 1 },
-    mediumWind: { modyfikator:  0, waga: 1 },
-    strongWind: { modyfikator: -2, waga: 1 }
+    noWind:     { modyfikator:  2, waga: 1, natezenieUHI: 1.00 },
+    weakWind:   { modyfikator:  1, waga: 1, natezenieUHI: 0.71 },
+    mediumWind: { modyfikator:  0, waga: 1, natezenieUHI: 0.50 },
+    strongWind: { modyfikator: -2, waga: 1, natezenieUHI: 0.38 }
+};
+
+// --- Trwałość pogody ---------------------------------------------------------
+// Pogoda nie zmienia się co dzień niezależnie: układy baryczne trwają
+// zwykle kilka dni. Każdego dnia z prawdopodobieństwem TRWALOSC zostaje
+// pogoda z poprzedniego dnia, a w pozostałych przypadkach jest losowana
+// na nowo (wagami z tabel powyżej, więc częstość stanów się nie zmienia).
+// Przy 0,6 nowe losowanie wypada średnio co 2,5 dnia — rząd wielkości
+// trwania typów cyrkulacji nad Polską. SZACUNEK — do zastąpienia danymi
+// IMGW / ERA5 (v0.2).
+const POGODA = {
+    TRWALOSC: 0.6
+};
+
+// --- Anomalia synoptyczna temperatury ---------------------------------------
+// Napływ mas powietrza (ciepłych lub zimnych) przesuwa temperaturę całego
+// obszaru o kilka stopni na wiele dni — tego klasy zachmurzenia i wiatru
+// (±2°C) nie oddają. Anomalia to proces autoregresyjny AR(1):
+//
+//   a(t) = φ · a(t − 1) + σ(d) · √(1 − φ²) · ε(t),   ε ~ N(0, 1)
+//
+// liczony w postaci ustandaryzowanej (z o odch. std. 1) i skalowany
+// odchyleniem σ(d), które zmienia się w ciągu roku jak tło:
+//
+//   σ(d) = (SD_LATO + SD_ZIMA)/2 + (SD_LATO − SD_ZIMA)/2 · cos(2π · (d − dzienMaksimum) / 365,25)
+//
+// Zimą zmienność jest większa (adwekcja mroźnego powietrza z wschodu
+// i łagodnego znad Atlantyku). Razem z modyfikatorami pogody daje to
+// odchylenie std. anomalii średniej dobowej ok. 2,5–3°C latem i 4–4,5°C
+// zimą oraz autokorelację dzień–dzień ok. 0,8 — rząd wielkości obserwowany
+// w Polsce. SZACUNEK — do zastąpienia danymi IMGW / ERA5 (v0.2).
+// Anomalia działa tylko przy pogodzie losowej; pogoda ustawiona ręcznie
+// opisuje typowy dzień (anomalia = 0). Działa tak samo na miasto i teren
+// podmiejski, więc nie zmienia ΔT.
+const ANOMALIA = {
+    SD_LATO: 2.2,          // °C — odch. std. anomalii w VI–VIII
+    SD_ZIMA: 3.8,          // °C — w XII–II
+    AUTOKORELACJA: 0.8,    // φ — dzień do dnia
+    OKNO_DNI: 80           // ile dni wstecz sumować (φ^80 ≈ 2·10⁻⁸)
+};
+
+// --- Anomalie wywołane ręcznie (zakładka „Anomalie”) ---------------------------
+// Fala upałów / mrozów o zadanej sile, dacie początku i czasie trwania.
+// W dniach jej trwania ZASTĘPUJE losową anomalię synoptyczną (kilka anomalii
+// w tym samym dniu się sumuje) i opcjonalnie wymusza pogodę (np. wyż:
+// bezchmurnie i bez wiatru — wtedy wyspa ciepła jest najsilniejsza).
+// Gotowe wzorce to rzędy wielkości: średnia dobowa w czasie fal upałów
+// w Polsce bywa o 5–8°C wyższa od normy, w czasie fal mrozów o 8–12°C niższa.
+const WZORCE_ANOMALII = {
+    heatWave: { wartosc: 6,  dni: 7,  pogoda: { zachmurzenie: "lowClouds", wiatr: "noWind" } },
+    coldWave: { wartosc: -9, dni: 7,  pogoda: { zachmurzenie: "lowClouds", wiatr: "weakWind" } },
+    warmSpell: { wartosc: 3, dni: 14, pogoda: null },
+    coolSpell: { wartosc: -3, dni: 14, pogoda: null }
+};
+
+const LIMITY_ANOMALII = {
+    MAKS_WARTOSC: 20,      // °C (w obie strony)
+    MAKS_DNI: 365,
+    MAKS_LICZBA: 50
 };
 
 // --- Pory roku (meteorologiczne) ------------------------------------------------

@@ -56,7 +56,7 @@ gantt
 - [x] Rozdzielić „przelicz widok” od „krok czasowy” (bezwładność tylko przy upływie czasu) + rozruch
 - [x] Generator losowy z ziarnem (seed)
 - [x] Uruchamianie modelu w Node bez interfejsu + seria symulacji z pliku konfiguracyjnego
-- [x] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki) — 52 testy w tests/
+- [x] Testy modelu (powtarzalność, zachowanie energii przy dyfuzji, krawędzie siatki) — 94 testy w tests/
 - [x] Zmienna wynikowa: średnia dobowa temperatura powietrza; temperatura powierzchni (LST) jako osobny zestaw parametrów od kalibracji v0.4 — opisane w docs/model.md (decyzja z 2026-12-04)
 - [x] Rozmiar pola w metrach (domyślnie 100 m → obszar 2×2 km)
 - [x] Tło klimatyczne z danych (normy miesięczne dla wybranego miasta) zamiast stałej 25°C — Warszawa-Okęcie 1991–2020
@@ -80,7 +80,7 @@ gantt
 - [ ] Porównanie z mapą LCZ (WUDAPT)
 - [ ] Dane pogodowe z pliku: IMGW (stacja synoptyczna) lub reanaliza ERA5, krok godzinowy
 - [ ] Generator: wybór miasta / stacji meteorologicznej — wpisanie lub import 12 norm miesięcznych i automatyczne dopasowanie krzywej tła (dziś na stałe Warszawa-Okęcie), żeby symulator działał dla każdego miasta z danymi temperatury
-- [ ] Trwała pogoda (układy wyżowe, fale upałów) zamiast losowania niezależnego z dnia na dzień
+- [ ] Trwała pogoda (układy wyżowe, fale upałów) zamiast losowania niezależnego z dnia na dzień — częściowo (D1): pogoda trwa średnio 2,5 dnia, anomalie mas powietrza AR(1), ręczne fale upałów/mrozów (zakładka „Anomalie”); brakuje danych rzeczywistych
 
 **Gotowe, gdy:** prawdziwy fragment miasta można zaimportować z QGIS, zasymulować dla rzeczywistej pogody i otworzyć wynik w QGIS.
 
@@ -89,7 +89,7 @@ gantt
 - [ ] Krok godzinowy (tryb „doba upalna”), nocne oddawanie ciepła
 - [ ] Uproszczony bilans energii pola: promieniowanie pochłonięte (1 − albedo), emisja długofalowa, ewapotranspiracja (zieleń/NDVI), akumulacja ciepła w J/(m²·K)
 - [ ] Położenie Słońca (azymut, wysokość) → kierunek i długość cienia
-- [ ] Wiatr z kierunkiem: adwekcja, `przepuszczalnoscWiatru`, osłabianie kontrastu UHI przy silnym wietrze i zachmurzeniu
+- [ ] Wiatr z kierunkiem: adwekcja, `przepuszczalnoscWiatru`, osłabianie kontrastu UHI przy silnym wietrze i zachmurzeniu (to ostatnie gotowe w D1, docs/model.md p. 4.6)
 - [ ] Tryb edukacyjny z losową pogodą zostaje, ale jest oddzielony od trybu badawczego
 
 **Gotowe, gdy:** wyniki reagują na porę doby, położenie Słońca i kierunek wiatru, a maksimum UHI pojawia się w nocy.
