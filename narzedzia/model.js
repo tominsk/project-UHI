@@ -34,7 +34,7 @@ const EKSPORT = [
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
     "importujZQgis", "parsujCsv", "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "PARAMETRY", "DOMYSLNE_PARAMETRY", "wartosciParametrow", "sprawdzParametry", "zastosujParametry", "KIERUNKI_SASIADOW",
-    "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",
+    "kalendarz", "obliczStatystykiDzielnic", "sprawdzUdzialy", "serializujStan", "odtworzStan",
     "losowaZ", "poprawneZiarno", "poprawnaData", "tloKlimatyczne", "KLIMAT_TLA", "temperaturaOdniesienia", "rownowagaPodmiejska"
 ];
 

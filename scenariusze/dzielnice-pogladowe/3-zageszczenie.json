@@ -1,0 +1,12 @@
+{
+    "nazwa": "dzielnice-3-zageszczenie",
+    "opis": "Zagęszczenie zabudowy: domy z ogrodami w Osiedlu domów zastąpione blokami (zieleń z 40% do 10% pola). Kierunek odwrotny do adaptacji — dla porównania.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "plik": "mapa.json" },
+    "dataStartowa": "2026-07-01",
+    "edycje": [
+        { "dzielnica": "Osiedle domów", "zTerenu": "house", "pokrycie": { "block": 75, "road": 15, "park": 10 } }
+    ],
+    "pogoda": "losowa",
+    "tury": 30
+}

@@ -1,0 +1,9 @@
+{
+    "nazwa": "dzielnice-0-stan-obecny",
+    "opis": "Wariant odniesienia: poglądowe dzielnice bez zmian. Lipiec, 5 ziaren pogody losowej.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "plik": "mapa.json" },
+    "dataStartowa": "2026-07-01",
+    "pogoda": "losowa",
+    "tury": 30
+}
