@@ -110,7 +110,7 @@ gantt
 ## v0.5 — Scenarios (Sep – Dec 2027)
 
 - [ ] A/B comparison under identical weather forcing
-- [ ] Variants: X% sealed → green, green roofs, cool roofs (albedo), street trees, water body, densification
+- [ ] Variants: X% sealed → green, green roofs, cool roofs (albedo), street trees, water body, densification — partly: roof and pavement materials done (docs/model.md, 4.7)
 - [ ] Indicators: ΔT, UHI intensity, % overheated cells, hours above threshold
 - [ ] Cooling degree hours (CDH) per district as a proxy for cooling demand
 - [ ] Monte Carlo runs and uncertainty ranges

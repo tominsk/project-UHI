@@ -31,6 +31,8 @@
 //   6        — jak 5 + "anomalie": [{ start, dni, wartosc, pogoda }] —
 //              fale upałów / mrozów wywołane ręcznie (simulation.js).
 //              Starsze pliki: brak anomalii.
+//   7        — jak 6 + pole.materialy: { dach, nawierzchnia } (materialy.js).
+//              Brak albo nieznany materiał = "standard".
 // =====================================================================
 
 const WZORZEC_KOLORU = /^#[0-9a-f]{6}$/i;
@@ -53,6 +55,7 @@ function serializujStan() {
         miasto: stan.miasto.map(pole => ({
             teren: pole.teren.id,
             pokrycie: { ...pole.pokrycie },
+            materialy: { ...pole.materialy },
             wysokosc: pole.wysokosc,
             district: pole.district,
             temperatura: pole.temperatura,
@@ -145,6 +148,19 @@ function odczytajLosowanie(surowe) {
     }
 
     return { ziarno: noweZiarno(), licznikEdycji: 0 };
+}
+
+// Materiały pola (wersja 7). Brak albo nieznany id -> standardowy.
+function odczytajMaterialy(surowe) {
+    const wynik = standardoweMaterialy();
+
+    for (const rodzaj of Object.keys(wynik)) {
+        if (znanyMaterial(rodzaj, surowe?.[rodzaj])) {
+            wynik[rodzaj] = surowe[rodzaj];
+        }
+    }
+
+    return wynik;
 }
 
 // Georeferencja z pliku (wersja 4). Niepoprawna albo brak -> null.
@@ -269,6 +285,7 @@ function odtworzStan(dane) {
         miasto.push({
             teren,
             pokrycie,
+            materialy: odczytajMaterialy(surowe.materialy),
             wysokosc: Number.isFinite(surowe.wysokosc) && surowe.wysokosc >= 0
                 ? surowe.wysokosc
                 : zeStrumieniem(strumienWczytania, () => losujWysokosc(teren)),

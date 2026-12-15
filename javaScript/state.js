@@ -23,7 +23,7 @@ const stan = {
     },
 
     // Siatka pól. Pole:
-    // { teren, pokrycie, wysokosc, district, wCieniu,
+    // { teren, pokrycie, materialy: { dach, nawierzchnia }, wysokosc, district, wCieniu,
     //   temperatura, skladniki, historiaTemperatur }
     // temperatura — aktualna; skladniki.docelowa — do której dąży w krokach czasu
     // district = id dzielnicy z stan.dzielnice albo null (pole bez dzielnicy).

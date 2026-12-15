@@ -20,14 +20,14 @@
 // z nimi nadają się do analizy wrażliwości i eksperymentów, a w pracy trzeba
 // je podawać razem z listą zmian (zapis mapy i metadane.json ją zawierają).
 //
-// Nie ma tu parametrów zarezerwowanych na v0.3 (albedo,
+// Nie ma tu parametrów zarezerwowanych na v0.3 (teren.albedo,
 // przepuszczalnoscWiatru) — dziś niczego nie zmieniają.
 // =====================================================================
 
 // Wpis: { id, grupa, obiekt(), pole, min, max, krok, jednostka, etykieta {pl, en} }
 // albo (dla typów terenu) obiekt() zwraca teren, a pole to ścieżka "modyfikator.lato".
 // Wagi narożnych sąsiadów mają własne odczytaj/ustaw (zmieniają 4 wpisy tablicy).
-const GRUPY_PARAMETROW = ["tlo", "wymiana", "pogoda", "anomalie", "progi", "teren"];
+const GRUPY_PARAMETROW = ["tlo", "wymiana", "pogoda", "anomalie", "progi", "materialy", "teren"];
 
 function wpisParametru(id, grupa, obiekt, pole, zakres, etykieta) {
     return {
@@ -154,6 +154,24 @@ const PARAMETRY = [
     wpisParametru("progi.karaCienia", "progi", () => CONFIG, "KARA_CIENIA",
         { min: -10, max: 10, krok: 0.1, jednostka: "°C" },
         { pl: "Kara za cień", en: "Shadow penalty" }),
+
+    // --- materiały dachów i nawierzchni (materialy.js) ---
+    wpisParametru("materialy.wplywAlbedoLato", "materialy", () => WPLYW_ALBEDO, "lato",
+        { min: 0, max: 20, krok: 0.1, jednostka: "°C" },
+        { pl: "Ochłodzenie latem przy wzroście albedo o 1", en: "Summer cooling per albedo increase of 1" }),
+    wpisParametru("materialy.wplywAlbedoZima", "materialy", () => WPLYW_ALBEDO, "zima",
+        { min: 0, max: 20, krok: 0.1, jednostka: "°C" },
+        { pl: "Ochłodzenie zimą przy wzroście albedo o 1", en: "Winter cooling per albedo increase of 1" }),
+    ...[["roofs", DACHY], ["pavements", NAWIERZCHNIE]].flatMap(([nazwy, lista]) =>
+        Object.keys(lista).filter(id => id !== MATERIAL_STANDARDOWY).flatMap(id => [
+            wpisParametru(`materialy.${id}.albedo`, "materialy", () => lista[id], "albedo",
+                { min: 0, max: 1, krok: 0.01 },
+                { pl: "albedo", en: "albedo", tekst: nazwy + "." + id }),
+            wpisParametru(`materialy.${id}.chlodzenie`, "materialy", () => lista[id], "chlodzenie",
+                { min: 0, max: 10, krok: 0.1, jednostka: "°C" },
+                { pl: "chłodzenie parowaniem latem", en: "summer evaporative cooling", tekst: nazwy + "." + id })
+        ])
+    ),
 
     // --- typy terenu (terrain.js) ---
     ...typyTerenu.flatMap(teren => [

@@ -44,6 +44,33 @@ const texts = {
         applyCoverage: "Zastosuj pokrycie",
         coverageMustBe100: "Suma pokrycia musi wynosić 100% (jest {suma}%).",
         coverageApplied: "Zastosowano pokrycie do pól: {n}.",
+        // materiały dachów i nawierzchni (materialy.js)
+        materialsTitle: "Materiały pola",
+        materialsHint: "Dotyczy zaznaczonych pól. Materiał standardowy to typowy dla danego terenu; inne dodają albo odejmują ułamek stopnia, najwięcej latem przy słońcu i ciszy.",
+        roofMaterial: "Dach",
+        pavementMaterial: "Nawierzchnia",
+        materialKeep: "— bez zmian —",
+        applyMaterials: "Zastosuj materiały",
+        materialsApplied: "Zmieniono materiały na polach: {n}.",
+        materialsSkipped: "Pominięto pola bez takiej powierzchni: {n}.",
+        materialsNothing: "Wybierz materiał dachu albo nawierzchni.",
+        materialsNoSurface: "Zaznaczone pola nie mają takiej powierzchni (np. park nie ma dachów).",
+        materialsImpact: "Wpływ materiałów",
+        tipMaterials: "Materiały",
+        roofs: {
+            standard: "Standardowy",
+            darkRoof: "Ciemna papa",
+            tileRoof: "Dachówka ceramiczna",
+            coolRoof: "Biały (chłodny) dach",
+            greenRoof: "Zielony dach"
+        },
+        pavements: {
+            standard: "Standardowa",
+            asphalt: "Asfalt",
+            concrete: "Jasny beton",
+            coolPavement: "Powłoka odbijająca",
+            grassPaver: "Ażurowa z trawą"
+        },
         // generator (lewy panel)
         generator: "Generator",
         generatorTitle: "Generator miasta",
@@ -127,6 +154,7 @@ const texts = {
             pogoda: "Pogoda",
             anomalie: "Losowe fale upałów i mrozów",
             progi: "Progi i cień",
+            materialy: "Materiały dachów i nawierzchni",
             teren: "Typy terenu"
         },
         paramsNone: "Wszystkie parametry mają wartości domyślne.",
@@ -358,6 +386,33 @@ const texts = {
         applyCoverage: "Apply coverage",
         coverageMustBe100: "Coverage must add up to 100% (currently {suma}%).",
         coverageApplied: "Coverage applied to fields: {n}.",
+        // roof and pavement materials (materialy.js)
+        materialsTitle: "Field materials",
+        materialsHint: "Applies to the selected fields. The standard material is the one typical of the terrain; others add or subtract a fraction of a degree, most in summer with sun and calm air.",
+        roofMaterial: "Roof",
+        pavementMaterial: "Pavement",
+        materialKeep: "— unchanged —",
+        applyMaterials: "Apply materials",
+        materialsApplied: "Materials changed on fields: {n}.",
+        materialsSkipped: "Skipped fields without such a surface: {n}.",
+        materialsNothing: "Choose a roof or pavement material.",
+        materialsNoSurface: "The selected fields have no such surface (e.g. a park has no roofs).",
+        materialsImpact: "Material impact",
+        tipMaterials: "Materials",
+        roofs: {
+            standard: "Standard",
+            darkRoof: "Dark bitumen",
+            tileRoof: "Clay tiles",
+            coolRoof: "White (cool) roof",
+            greenRoof: "Green roof"
+        },
+        pavements: {
+            standard: "Standard",
+            asphalt: "Asphalt",
+            concrete: "Light concrete",
+            coolPavement: "Reflective coating",
+            grassPaver: "Grass pavers"
+        },
         // generator (left panel)
         generator: "Generator",
         generatorTitle: "City generator",
@@ -441,6 +496,7 @@ const texts = {
             pogoda: "Weather",
             anomalie: "Random heat and cold waves",
             progi: "Thresholds and shadow",
+            materialy: "Roof and pavement materials",
             teren: "Terrain types"
         },
         paramsNone: "All parameters have their default values.",

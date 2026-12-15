@@ -52,6 +52,22 @@ function opisPokrycia(pole) {
         });
 }
 
+// "Biały (chłodny) dach (albedo 0,65)"; materiał standardowy bez albedo.
+function nazwaMaterialu(rodzaj, id) {
+    const { ikona, albedo } = MATERIALY[rodzaj][id];
+    const nazwa = `${ikona} ${t((rodzaj === "dach" ? "roofs." : "pavements.") + id)}`;
+
+    return albedo === null ? nazwa : `${nazwa} (albedo ${fmtParametr(albedo)})`;
+}
+
+// ["Dach: ...", "Nawierzchnia: ..."] — tylko powierzchnie, które pole ma.
+function opisMaterialow(pole) {
+    return Object.keys(MATERIALY)
+        .filter(rodzaj => udzialPowierzchni(pole.pokrycie, rodzaj) > 0)
+        .map(rodzaj => `${t(rodzaj === "dach" ? "roofMaterial" : "pavementMaterial")}: ` +
+            nazwaMaterialu(rodzaj, pole.materialy[rodzaj]));
+}
+
 // Dzielnica pola jako zwykły tekst ("🏘️ Mieszkaniowa 2" albo "Brak").
 // Do innerHTML trzeba go przepuścić przez esc().
 function opisDzielnicyPola(pole) {
@@ -97,6 +113,11 @@ function pokazKomunikat(tekst, rodzaj = "info") {
 function pokazKomunikatPokrycia(tekst, rodzaj = "info") {
     el.coverageMessage.textContent = tekst;
     el.coverageMessage.className = "message " + rodzaj;
+}
+
+function pokazKomunikatMaterialow(tekst, rodzaj = "info") {
+    el.materialsMessage.textContent = tekst;
+    el.materialsMessage.className = "message " + rodzaj;
 }
 
 function pokazKomunikatGeneratora(tekst, rodzaj = "info") {
@@ -267,6 +288,8 @@ function renderujListy() {
         typyTerenu.map(teren => ({ wartosc: teren.id, etykieta: nazwaTerenu(teren) }))
     );
 
+    renderujListeMaterialow();
+
     // lista typów do tworzenia nowej dzielnicy
     // (lista utworzonych dzielnic: renderujListeDzielnic())
     wypelnijSelect(
@@ -285,6 +308,16 @@ function renderujListy() {
     el.windSelect,
     Object.keys(WIATR).map(id => ({wartosc: id,etykieta: t("winds." + id)}))
     );
+}
+
+// Listy materiałów pokazują albedo, które można zmienić w parametrach.
+function renderujListeMaterialow() {
+    for (const [select, rodzaj] of [[el.roofSelect, "dach"], [el.pavementSelect, "nawierzchnia"]]) {
+        wypelnijSelect(select, [
+            { wartosc: "", etykieta: t("materialKeep") },
+            ...Object.keys(MATERIALY[rodzaj]).map(id => ({ wartosc: id, etykieta: nazwaMaterialu(rodzaj, id) }))
+        ]);
+    }
 }
 
 function renderujLegende() {
@@ -540,6 +573,7 @@ function tekstTooltipu(index) {
     const linie = [
         `${t("tipCoverage")}:`,
         ...opisPokrycia(pole),
+        ...opisMaterialow(pole),
         "",
         `${t("height")}: ${pole.wysokosc} m`
     ];
@@ -552,6 +586,7 @@ function tekstTooltipu(index) {
         "",
         `${t("tipBase")}: ${fmt(s.baza)}°C`,
         `${t("tipTerrain")}: ${fmtZnak(s.teren)}°C`,
+        ...(s.materialy ? [`${t("tipMaterials")}: ${fmtZnak(s.materialy)}°C`] : []),
         `${t("tipWeather")}: ${fmtZnak(s.zachmurzenie)}°C`,
         `${t("tipWind")}: ${fmtZnak(s.wiatr)}°C`,
         `${t("tipNeighbors")}: ${fmtZnak(s.sasiedzi)}°C`,
@@ -698,7 +733,10 @@ function renderujPole() {
         ${fmtZnak(pole.skladniki.teren)}°C<br><br>
 
         <strong>${t("coverageList")}:</strong><br>
-        ${opisPokrycia(pole).join("<br>")}`;
+        ${opisPokrycia(pole).join("<br>")}<br><br>
+
+        <strong>${t("materialsImpact")}:</strong><br>
+        ${[`${fmtZnak(pole.skladniki.materialy)}°C`, ...opisMaterialow(pole)].join("<br>")}`;
 
     el.temperatureHistory.innerHTML = pole.historiaTemperatur
         .map(w => t("turnEntry", { n: w.tura, temp: fmt(w.temperatura) }))

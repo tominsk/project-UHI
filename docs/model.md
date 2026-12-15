@@ -1,6 +1,6 @@
 # Opis modelu — stan po v0.1 (bloki A, B, C)
 
-_Ostatnia aktualizacja: 2026-12-04. Dokument opisuje model w obecnej postaci;
+_Ostatnia aktualizacja: 2026-12-15. Dokument opisuje model w obecnej postaci;
 zmienia się razem z kodem. Numery kroków odnoszą się do `ROADMAP.pl.md`._
 
 ## 1. Charakter modelu
@@ -57,7 +57,7 @@ Warszawa-Okęcie (WMO 12375); RMSE 0,36°C, największa różnica 0,80°C (sierp
 
 ### 4.2. Temperatura równowagowa pola
 
-    R_i = T_tło + a(t) + f_UHI · M_teren,i(d) + M_chm(d) + M_wiatr + M_cień,i
+    R_i = T_tło + a(t) + f_UHI · (M_teren,i(d) + M_mat,i(d)) + M_chm(d) + M_wiatr + M_cień,i
     M_teren,i(d) = Σ_k (p_ik / 100) · M_k(d)
 
 `p_ik` — udział [%] typu terenu `k` w polu `i` (mieszane pokrycie).
@@ -70,7 +70,7 @@ Modyfikator typu terenu zmienia się w ciągu roku:
 Czynnik 0,899 to średnia cosinusa w 92-dniowej porze wokół maksimum, dzięki
 czemu średnie M_k z lata i zimy są dokładnie równe `L_k` i `Z_k`.
 `M_chm`, `M_wiatr` — modyfikatory pogody (jednakowe dla wszystkich pól);
-`M_cień` = 0 od C2 (p. 6). `f_UHI`, `M_chm(d)` i anomalia `a(t)` — p. 4.6.
+`M_cień` = 0 od C2 (p. 6). `M_mat,i` — materiały dachów i nawierzchni, p. 4.7. `f_UHI`, `M_chm(d)` i anomalia `a(t)` — p. 4.6.
 
 ### 4.3. Krok czasu: bezwładność i wymiana ciepła z sąsiadami
 
@@ -178,6 +178,50 @@ Skutek (10 ziaren × 10 lat): serii ≥ 3 dni z anomalią ≥ +4°C jest
 1,03 na lato (bez losowych fal 0,43), serii ≥ 3 dni ≤ −6°C — 0,85 na zimę
 (0,39); dni z anomalią > +6°C latem 2,3% (0,3%), < −9°C zimą 2,8% (0,7%).
 
+### 4.7. Materiały dachów i nawierzchni
+
+Każde pole ma materiał dachu i nawierzchni (`javaScript/materialy.js`).
+Materiał **standardowy** jest typowy dla danego terenu i ma już swój udział
+w zmierzonym modyfikatorze LCZ, więc jego dodatek wynosi dokładnie 0. Inne
+materiały dodają różnicę względem standardowego:
+
+    M_mat(d) = − Σ_k (p_k / 100) · Σ_s u_ks · [ κ(d) · (α_mat − α_ks) + e_mat(d) ]
+
+- `s` — dach albo nawierzchnia; `u_ks` — udział tej powierzchni w typie
+  terenu `k`: środki zakresów λB i λI z tab. 5.2,
+- `α_ks` — albedo typowe: dachy 0,20; nawierzchnie w zabudowie 0,12; droga
+  0,08; plac 0,15,
+- `κ` — spadek średniej dobowej temperatury powietrza przy wzroście albedo
+  o 1,0: **3°C latem**, **0,5°C zimą**, przebieg roczny jak M_k(d) w p. 4.2,
+- `e_mat` — chłodzenie parowaniem latem (zimą 0), gdyby materiał pokrywał
+  całe pole.
+
+| Dach | albedo | e [°C] | | Nawierzchnia | albedo | e [°C] |
+|---|---|---|---|---|---|---|
+| ciemna papa | 0,08 | 0 | | asfalt | 0,08 | 0 |
+| dachówka ceramiczna | 0,30 | 0 | | jasny beton | 0,30 | 0 |
+| biały (chłodny) | 0,65 | 0 | | powłoka odbijająca | 0,45 | 0 |
+| zielony | 0,20 | 0,8 | | ażurowa z trawą | 0,20 | 0,5 |
+
+**Status: szacunek.** `κ` latem odpowiada rzędowi wielkości z przeglądu
+Santamourisa (2014): +0,1 albedo miasta ≈ −0,3°C średniej temperatury
+powietrza. Wartość zimowa wynika z ok. 6 razy mniejszego promieniowania
+w Polsce zimą. Albedo to typowe wartości po kilku latach użytkowania,
+a `e_mat` przyjęto umownie. Liczby trzeba sprawdzić w źródłach przed użyciem
+w pracy i skalibrować (v0.4).
+
+Skutek w mieście mieszanym (30% zabudowy średniej, 25% domów, 15% dróg, 5%
+przemysłu, reszta zieleń i woda; ziarno 11), zmiana **wszystkich** pól, średnia
+miasta w lipcu / styczniu:
+
+| zmiana | lipiec | styczeń |
+|---|---|---|
+| ciemna papa | +0,10°C | +0,01°C |
+| zielone dachy | −0,23°C | 0,00°C |
+| białe dachy | −0,39°C | −0,04°C |
+| powłoka odbijająca na nawierzchniach | −0,73°C | −0,08°C |
+| białe dachy i powłoka odbijająca | −1,12°C | −0,12°C |
+
 ## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 
 ### 5.1. Przypisanie typów terenu i modyfikatory
@@ -236,6 +280,7 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 |---|---|---|---|
 | tło klimatyczne | 9,02 / 10,69 / 197,8 | **dane** (normy 1991–2020) | wybór miasta w generatorze (v0.2) |
 | modyfikatory terenu | tab. 5.1 | **pomiar** (3 klasy) / szacunek z literatury (7 klas) | kalibracja (v0.4) |
+| materiały dachów i nawierzchni | κ 3 / 0,5°C; albedo i parowanie w p. 4.7 | szacunek | źródła i kalibracja (v0.4), bilans energii (v0.3) |
 | bezwładność `C` | 1,2 ląd, 2,5 woda | umowna; jednakowa dla lądu z braku danych o różnicach | kalibracja (v0.4) |
 | wymiana z sąsiadami `k` | 0,03 / dzień | umowna, ograniczona stabilnością | kalibracja (v0.4) |
 | modyfikatory pogody | zachmurzenie ±2 (latem; zimą znak przeciwny), wiatr −2…+2°C | umowne; jednakowe dla pól | dane pogodowe z pliku (v0.2) |
@@ -255,7 +300,7 @@ w panelu eksperckim i w `metadane.json`.
 
 ## 7. Weryfikacja
 
-Automatyczne testy (`node --test "tests/*.test.js"`, 97 testów), m.in.:
+Automatyczne testy (`node --test "tests/*.test.js"`, 107 testów), m.in.:
 powtarzalność, niezależność od liczby kliknięć, zgodność tła z normami,
 kalendarz, stabilność, brak artefaktu krawędzi, zasada maksimum, zapis,
 **średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
@@ -300,6 +345,11 @@ próba; test na 10 latach potwierdza zadane σ i φ (tests/pogoda.test.js).
    IMGW/ERA5 (v0.2).
 5. Obszar nie jest jeszcze rzeczywistym fragmentem miasta — v0.2.
 6. LST nie jest jeszcze liczona — v0.4.
+7. Materiały (p. 4.7) działają tylko przez albedo i parowanie. Magazynowanie
+   ciepła w masywnych materiałach i jego nocne oddawanie wymaga kroku
+   godzinowego (v0.3). Efekt jasnych nawierzchni w gęstej zabudowie jest
+   prawdopodobnie zawyżony: model nie uwzględnia zacienienia ulic ani
+   pochłaniania odbitego światła przez ściany.
 
 ## Bibliografia
 
@@ -309,6 +359,7 @@ próba; test na 10 latach potwierdza zadane σ i φ (tests/pogoda.test.js).
 - Kłysik K., Fortuniak K. (1999). Temporal and spatial characteristics of the urban heat island of Łódź, Poland. *Atmospheric Environment* 33(24–25), 3885–3895.
 - Knight T., Price S., Bowler D. i in. (2021). How effective is 'greening' of urban areas in reducing human exposure to ground-level ozone concentrations, UV exposure and the 'urban heat island effect'? An updated systematic review. *Environmental Evidence* 10, 12. doi:10.1186/s13750-021-00226-y
 - Oke T.R. (1998). An algorithmic scheme to estimate hourly heat island magnitude. *2nd Urban Environment Symposium*, Albuquerque, AMS, 80–83.
+- Santamouris M. (2014). Cooling the cities – A review of reflective and green roof mitigation technologies to fight heat island and improve comfort in urban environments. *Solar Energy* 103, 682–703. doi:10.1016/j.solener.2012.07.003
 - Skarbit N., Stewart I.D., Unger J., Gál T. (2017). Employing an urban meteorological network to monitor air temperature conditions in the 'local climate zones' of Szeged, Hungary. *International Journal of Climatology* 37(S1), 582–596. doi:10.1002/joc.5023
 - Stewart I.D., Oke T.R. (2012). Local Climate Zones for urban temperature studies. *Bulletin of the American Meteorological Society* 93(12), 1879–1900.
 - Theeuwes N.E., Solcerová A., Steeneveld G.J. (2013). Modeling the influence of open water surfaces on the summertime temperature and thermal comfort in the city. *Journal of Geophysical Research: Atmospheres* 118, 8881–8896. doi:10.1002/jgrd.50704

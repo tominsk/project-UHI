@@ -21,7 +21,8 @@
 //                       wartości umowne dawały fałszywe różnice w dni zmiany
 //                       pogody. Większa tylko dla wody (2,5).
 //   przepuszczalnoscWiatru, albedo
-//                     — zarezerwowane pod model wiatru i albedo (v0.3)
+//                     — zarezerwowane pod model wiatru i bilans energii (v0.3);
+//                       albedo dachów i nawierzchni: materialy.js
 //
 // Do kroku B4 typ miał też "wplywNaSasiadow" — stały wkład °C dodawany
 // sąsiadom. Usunięty: wpływ sąsiadów wynika teraz z różnicy temperatur
@@ -272,7 +273,11 @@ function dominujacyTeren(pokrycie) {
 const CZYNNIK_SREDNIEJ_PORY = Math.sin(Math.PI * 92 / 365.25) / (Math.PI * 92 / 365.25);
 
 function modyfikatorTerenu(teren, dzienRoku) {
-    const { lato, zima } = teren.modyfikator;
+    return wartoscSezonowa(teren.modyfikator, dzienRoku);
+}
+
+// Ten sam przebieg roczny dla dowolnej pary { lato, zima } (też materialy.js).
+function wartoscSezonowa({ lato, zima }, dzienRoku) {
     const amplituda = (lato - zima) / 2 / CZYNNIK_SREDNIEJ_PORY;
 
     return (lato + zima) / 2 +

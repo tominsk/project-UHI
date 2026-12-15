@@ -33,7 +33,14 @@ Każda edycja wskazuje pola i to, co z nimi zrobić:
 { "pola": [0, 1, 2], "teren": "park" }
 { "prostokat": { "wiersze": [7, 12], "kolumny": [7, 12] }, "teren": "water" }
 { "pola": [45], "pokrycie": { "block": 60, "park": 40 } }
+{ "prostokat": { "wiersze": [0, 19], "kolumny": [0, 19] }, "materialy": { "dach": "coolRoof", "nawierzchnia": "concrete" } }
 ```
+
+`materialy` zmienia dach i / albo nawierzchnię (docs/model.md, p. 4.7); można
+je podać także razem z `teren` albo `pokrycie`. Pola bez takiej powierzchni są
+pomijane. Dachy: `standard`, `darkRoof`, `tileRoof`, `coolRoof`, `greenRoof`.
+Nawierzchnie: `standard`, `asphalt`, `concrete`, `coolPavement`, `grassPaver`.
+Przykład: `przyklad-D-chlodne-dachy.json` (do porównania z A).
 
 Pole o numerze `i` leży w wierszu `i / 20` i kolumnie `i % 20` (siatka 20 × 20,
 numeracja od 0, od lewego górnego rogu). Prostokąt obejmuje podane wiersze
@@ -55,6 +62,7 @@ są w `javaScript/parametry.js`; te same parametry zmienia zakładka
 | `anomalie.<heatWave/coldWave>.szansa`, `.silaMin`, `.silaMax`, `.dniMin`, `.dniMax` | losowe fale upałów / mrozów: szansa na sezon [%], zakres siły [°C] i czasu trwania [dni]; `szansa: 0` wyłącza |
 | `pogoda.trwalosc`, `pogoda.anomaliaLato`, `pogoda.anomaliaZima`, `pogoda.anomaliaAutokorelacja` | trwałość pogody i losowa anomalia temperatury |
 | `progi.przegrzanie`, `progi.wysokoscCienia`, `progi.karaCienia` | próg przegrzania i cień |
+| `materialy.wplywAlbedoLato`, `.wplywAlbedoZima`, `materialy.<materiał>.albedo`, `.chlodzenie` | wpływ materiałów, np. `materialy.coolRoof.albedo` |
 | `teren.<typ>.lato`, `.zima`, `.pojemnosc`, `.minWysokosc`, `.maxWysokosc` | typ terenu, np. `teren.block.lato` |
 
 Model sprawdza zakresy, `min ≤ max` wysokości i stabilność schematu
@@ -80,5 +88,5 @@ i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
 ## Pliki wyników
 
 - `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, tło (`tlo_C`), temperatura terenu podmiejskiego (`odniesienie_C`), średnia, **ΔT miasto − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane
-- `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa
+- `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa, materiał dachu i nawierzchni oraz ich wpływ (`wplyw_materialow_C`)
 - `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Node, czas obliczeń

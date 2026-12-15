@@ -584,6 +584,8 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temper
         // Modyfikatory LCZ są średnimi z wszystkich pogód; przy ciszy i bez
         // chmur wyspa ciepła jest silniejsza, przy wietrze słabsza (config.js).
         teren: modyfikatorPokrycia(pole.pokrycie, klimat.dzienRoku) * klimat.natezenieUHI,
+        // Materiały inne niż standardowe (materialy.js); standardowe = 0.
+        materialy: modyfikatorMaterialow(pole.pokrycie, pole.materialy, klimat.dzienRoku) * klimat.natezenieUHI,
         zachmurzenie: klimat.zachmurzenie,
         wiatr: klimat.wiatr,
         // Wymiana ciepła z sąsiadami (dyfuzja) zapisana jako składnik celu:
@@ -599,7 +601,7 @@ function policzSkladniki(index, klimat = modyfikatoryKlimatu(), tBrzegu = temper
     // temperaturę ok. 0.01°C przed celem i kumulowało błąd w długich seriach.
     skladniki.docelowa =
         skladniki.baza + skladniki.anomalia + skladniki.teren + skladniki.zachmurzenie + skladniki.wiatr +
-        skladniki.sasiedzi + skladniki.cien;
+        skladniki.sasiedzi + skladniki.cien + skladniki.materialy;
 
     skladniki.wspolczynnikBezwladnosci = b;
     skladniki.bezwladnosc = zaokraglij(b, 2);
@@ -957,6 +959,7 @@ function nowePole(teren) {
     return {
         teren,
         pokrycie: generujPokrycie(teren.id),
+        materialy: standardoweMaterialy(),
         wysokosc: losujWysokosc(teren),
         district: null,
         wCieniu: false,
@@ -1183,6 +1186,7 @@ function zrobMigawke(pole) {
     return {
         teren: pole.teren,
         pokrycie: { ...pole.pokrycie },
+        materialy: { ...pole.materialy },
         wysokosc: pole.wysokosc,
         district: pole.district
     };
@@ -1191,6 +1195,7 @@ function zrobMigawke(pole) {
 function przywrocMigawke(pole, migawka) {
     pole.teren = migawka.teren;
     pole.pokrycie = { ...migawka.pokrycie };
+    pole.materialy = { ...migawka.materialy };
     pole.wysokosc = migawka.wysokosc;
 
     // Dzielnica z migawki mogła w międzyczasie zostać usunięta —
@@ -1243,7 +1248,11 @@ function zmienTeren(indeksy, idTerenu) {
 
     // Wysokość jest losowana na nowo — wcześniej zmiana terenu zostawiała
     // wysokość starego typu (wieżowiec o wysokości 3 m, brak cienia itd.).
-    wykonajEdycje(indeksy, pole => ustawPokrycie(pole, generujPokrycie(idTerenu)));
+    // Nowy teren = nowa zabudowa, więc też materiały standardowe.
+    wykonajEdycje(indeksy, (pole) => {
+        ustawPokrycie(pole, generujPokrycie(idTerenu));
+        pole.materialy = standardoweMaterialy();
+    });
 
     return true;
 }
@@ -1278,6 +1287,48 @@ function zastosujPokrycie(indeksy, pokrycie) {
     wykonajEdycje(indeksy, pole => ustawPokrycie(pole, czyste));
 
     return { ok: true };
+}
+
+// Zmienia materiał dachów i / albo nawierzchni pól (materialy.js).
+// zmiana = { dach, nawierzchnia }; brak klucza = ten materiał bez zmian.
+// Pola, które nie mają danej powierzchni (np. dachów w parku), są pomijane.
+// Zwraca { ok: true, zmienione, pominiete } (liczby pól) albo
+// { ok: false, powod: "material" | "brakZmiany" | "brakZaznaczenia" | "brakPowierzchni" }.
+function zmienMaterialy(indeksy, zmiana) {
+    if (!zmiana || typeof zmiana !== "object") {
+        return { ok: false, powod: "material" };
+    }
+
+    const rodzaje = Object.keys(zmiana).filter(rodzaj => zmiana[rodzaj] !== undefined);
+
+    if (!rodzaje.every(rodzaj => Object.hasOwn(MATERIALY, rodzaj) && znanyMaterial(rodzaj, zmiana[rodzaj]))) {
+        return { ok: false, powod: "material" };
+    }
+
+    if (!rodzaje.length) {
+        return { ok: false, powod: "brakZmiany" };
+    }
+
+    if (!indeksy.length) {
+        return { ok: false, powod: "brakZaznaczenia" };
+    }
+
+    const dotyczy = (pole, rodzaj) => udzialPowierzchni(pole.pokrycie, rodzaj) > 0;
+    const doZmiany = indeksy.filter(i => rodzaje.some(rodzaj => dotyczy(stan.miasto[i], rodzaj)));
+
+    if (!doZmiany.length) {
+        return { ok: false, powod: "brakPowierzchni" };
+    }
+
+    wykonajEdycje(doZmiany, (pole) => {
+        for (const rodzaj of rodzaje) {
+            if (dotyczy(pole, rodzaj)) {
+                pole.materialy[rodzaj] = zmiana[rodzaj];
+            }
+        }
+    });
+
+    return { ok: true, zmienione: doZmiany.length, pominiete: indeksy.length - doZmiany.length };
 }
 
 // ---------------------------------------------------------------------

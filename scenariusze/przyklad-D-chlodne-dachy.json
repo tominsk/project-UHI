@@ -1,0 +1,14 @@
+{
+    "nazwa": "przyklad-D-chlodne-dachy",
+    "opis": "Wariant D: jak A, ale wszystkie dachy są białe (chłodne). Te same ziarna, więc to samo miasto wyjściowe i ta sama pogoda; różnica D − A to wpływ albedo dachów.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": {
+        "udzialy": { "block": 50, "house": 20, "road": 20, "park": 5, "water": 5 }
+    },
+    "edycje": [
+        { "prostokat": { "wiersze": [0, 19], "kolumny": [0, 19] }, "materialy": { "dach": "coolRoof" } }
+    ],
+    "pogoda": "losowa",
+    "tury": 30,
+    "wyniki": { "formatPl": false }
+}

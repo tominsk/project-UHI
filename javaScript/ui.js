@@ -188,6 +188,32 @@ function podlaczZdarzenia() {
         pokazKomunikatPokrycia(t("coverageApplied", { n: liczbaPol }), "ok");
     });
 
+    el.applyMaterials.addEventListener("click", () => {
+        const wynik = zmienMaterialy([...stan.zaznaczone], {
+            dach: el.roofSelect.value || undefined,
+            nawierzchnia: el.pavementSelect.value || undefined
+        });
+
+        if (!wynik.ok) {
+            const klucze = {
+                brakZmiany: "materialsNothing",
+                brakZaznaczenia: "noSelection",
+                brakPowierzchni: "materialsNoSurface"
+            };
+
+            pokazKomunikatMaterialow(t(klucze[wynik.powod]), "error");
+            return;
+        }
+
+        wyczyscZaznaczenie();
+        renderujWszystko();
+        pokazKomunikatMaterialow(
+            t("materialsApplied", { n: wynik.zmienione }) +
+                (wynik.pominiete ? " " + t("materialsSkipped", { n: wynik.pominiete }) : ""),
+            "ok"
+        );
+    });
+
     // --- dzielnice ---
 
     el.createDistrict.addEventListener("click", utworzDzielniceZFormularza);
@@ -388,6 +414,7 @@ function zastosujParametryZFormularza(nadpisania, komunikatOk = "paramsApplied")
     resetujDoTuryZero();
 
     wypelnijFormularzParametrow();
+    renderujListeMaterialow();
     renderujLegende();
     renderujWszystko();
     renderujStanParametrow(t(komunikatOk, { n: liczbaZmienionychParametrow() }), "ok");
@@ -480,6 +507,7 @@ async function wczytajPlik(zdarzenie) {
 
         wypelnijFormularzPokrycia();
         wypelnijFormularzParametrow();     // plik w wersji 5 ustawia też parametry
+        renderujListeMaterialow();
         renderujLegende();
         renderujWszystko();
 

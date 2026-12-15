@@ -20,7 +20,7 @@ const KATALOG_MODELU = path.join(__dirname, "..", "javaScript");
 
 // Kolejność jak w index.html; bez plików interfejsu (dom, render, ui...).
 const PLIKI_MODELU = [
-    "config.js", "utils.js", "terrain.js", "parametry.js", "translations.js",
+    "config.js", "utils.js", "terrain.js", "materialy.js", "parametry.js", "translations.js",
     "state.js", "simulation.js", "storage.js", "import.js"
 ];
 
@@ -31,7 +31,8 @@ const EKSPORT = [
     "pogodaDnia", "ANOMALIA", "anomaliaTemperatury",
     "WZORCE_ANOMALII", "dodajAnomalie", "zmienAnomalie", "usunAnomalie", "ustawAnomalie", "zakonczAnomalieDzis",
     "aktywneAnomalie", "anomaliaDnia", "LOSOWE_ANOMALIE", "losowaFala", "losoweFaleRoku", "losoweAnomalieDnia", "poZmianieAnomalii", "koniecAnomalii", "wspolczynnikUHI", "modyfikatorZachmurzenia", "modyfikatoryKlimatu",
-    "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienPoreRoku",
+    "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienMaterialy", "zmienPoreRoku",
+    "MATERIALY", "POWIERZCHNIE_TERENU", "WPLYW_ALBEDO", "modyfikatorMaterialow", "standardoweMaterialy",
     "importujZQgis", "parsujCsv", "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "PARAMETRY", "DOMYSLNE_PARAMETRY", "wartosciParametrow", "sprawdzParametry", "zastosujParametry", "KIERUNKI_SASIADOW",
     "kalendarz", "sprawdzUdzialy", "serializujStan", "odtworzStan",

@@ -93,6 +93,22 @@
             <p id="coverageMessage" class="message" role="status"></p>
         </details>
 
+        <details id="materialsSection">
+            <summary data-i18n="materialsTitle"></summary>
+
+            <p class="hint" data-i18n="materialsHint"></p>
+
+            <label for="roofSelect" data-i18n="roofMaterial"></label>
+            <select id="roofSelect"></select>
+
+            <label for="pavementSelect" data-i18n="pavementMaterial"></label>
+            <select id="pavementSelect"></select>
+
+            <button id="applyMaterials" data-i18n="applyMaterials"></button>
+
+            <p id="materialsMessage" class="message" role="status"></p>
+        </details>
+
         <hr>
 
         <p id="selectedInfo"></p>
@@ -384,6 +400,7 @@
 <script src="javaScript/config.js"></script>
 <script src="javaScript/utils.js"></script>
 <script src="javaScript/terrain.js"></script>
+<script src="javaScript/materialy.js"></script>
 <script src="javaScript/parametry.js"></script>
 <script src="javaScript/translations.js"></script>
 <script src="javaScript/state.js"></script>

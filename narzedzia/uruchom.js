@@ -204,8 +204,22 @@ function symuluj(s, ziarno) {
             if (!wynik.ok) {
                 blad(s.plik, `edycja ${i + 1}: pokrycie musi sumować się do 100% (jest ${wynik.suma})`);
             }
-        } else {
-            blad(s.plik, `edycja ${i + 1}: podaj "teren" albo "pokrycie"`);
+        } else if (edycja.materialy === undefined) {
+            blad(s.plik, `edycja ${i + 1}: podaj "teren", "pokrycie" albo "materialy"`);
+        }
+
+        // Materiały po terenie / pokryciu, więc można je podać w jednej edycji.
+        // Pola bez dachów / nawierzchni są pomijane (zmienMaterialy).
+        if (edycja.materialy !== undefined) {
+            const wynik = m.zmienMaterialy(pola, edycja.materialy);
+
+            if (!wynik.ok) {
+                const dozwolone = Object.entries(m.MATERIALY)
+                    .map(([rodzaj, lista]) => `${rodzaj}: ${Object.keys(lista).join("/")}`)
+                    .join(", ");
+
+                blad(s.plik, `edycja ${i + 1}: niepoprawne "materialy" (${wynik.powod}); dozwolone: ${dozwolone}`);
+            }
         }
     });
 
@@ -322,7 +336,10 @@ function wierszePol(m, ziarno) {
         dzielnica: pole.district ?? "",
         temperatura_C: pole.temperatura,
         deltaT_C: pole.temperatura - odniesienie,
-        docelowa_C: pole.skladniki.docelowa
+        docelowa_C: pole.skladniki.docelowa,
+        dach: pole.materialy.dach,
+        nawierzchnia: pole.materialy.nawierzchnia,
+        wplyw_materialow_C: pole.skladniki.materialy
     }));
 }
 
