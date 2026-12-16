@@ -45,7 +45,7 @@ folder podaje się opcją `--wyniki FOLDER`.
 from uhi import BladModelu, Model
 
 m = Model()
-m.nowa_symulacja({"block": 50, "road": 30, "park": 20}, ziarno=7)
+m.nowa_symulacja({"block": 70, "park": 30}, ziarno=7)
 
 m.zmien_teren([189, 190, 209, 210], "park")             # numery pól 0–399
 m.zmien_materialy(range(400), {"dach": "coolRoof"})     # pola bez dachów są pomijane
@@ -96,8 +96,7 @@ python -m unittest discover tests/python
 ```
 
 `test_wzorce.py` porównuje model z zapisanymi wynikami 20 przypadków
-(`tests/python/wzorce/wyniki.json`). Policzyła je dawna wersja modelu
-w JavaScripcie. Po celowej zmianie modelu przelicz je:
+(`tests/python/wzorce/wyniki.json`). Po celowej zmianie modelu przelicz je:
 
 ```
 python tests/python/operacje.py

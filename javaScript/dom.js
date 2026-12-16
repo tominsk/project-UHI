@@ -151,7 +151,7 @@ function zbudujFormularzPokrycia() {
     }
 }
 
-// Generator: wiersz na każdy typ terenu — etykieta, pole z procentem
+// Generator: wiersz na każdy typ pola (bez drogi) — etykieta, pole z procentem
 // i (wypełniana przez render) liczba pól. Domyślnie wszystkie typy po równo.
 function zbudujFormularzGeneratora() {
     const poRowno = DANE.udzialyPoRowno;
@@ -160,7 +160,7 @@ function zbudujFormularzGeneratora() {
     el.generatorLiczby = {};
     el.generatorRows.replaceChildren();
 
-    for (const teren of typyTerenu) {
+    for (const teren of typyPol) {
         const wiersz = document.createElement("div");
         wiersz.className = "generator-row";
 

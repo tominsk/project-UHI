@@ -256,7 +256,7 @@ function renderujStanParametrow(komunikat, rodzaj = "info") {
 function renderujListy() {
     wypelnijSelect(
         el.terrainSelect,
-        typyTerenu.map(teren => ({ wartosc: teren.id, etykieta: nazwaTerenu(teren) }))
+        typyPol.map(teren => ({ wartosc: teren.id, etykieta: nazwaTerenu(teren) }))
     );
 
     renderujListeMaterialow();
@@ -490,7 +490,7 @@ function renderujPodgladGotowegoMiasta() {
 function odczytajUdzialyZFormularza() {
     const udzialy = {};
 
-    for (const teren of typyTerenu) {
+    for (const teren of typyPol) {
         udzialy[teren.id] = Number(el.generatorWejscia[teren.id].value) || 0;
     }
 
@@ -498,7 +498,7 @@ function odczytajUdzialyZFormularza() {
 }
 
 function wypelnijFormularzGeneratora(udzialy) {
-    for (const teren of typyTerenu) {
+    for (const teren of typyPol) {
         el.generatorWejscia[teren.id].value = udzialy[teren.id] || 0;
     }
 
@@ -523,7 +523,7 @@ async function renderujPodgladGeneratora() {
         return;             // w międzyczasie wpisano coś nowego
     }
 
-    for (const teren of typyTerenu) {
+    for (const teren of typyPol) {
         el.generatorLiczby[teren.id].textContent = wynik.ok ? "= " + wynik.liczby[teren.id] : "";
     }
 

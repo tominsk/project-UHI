@@ -204,8 +204,8 @@ class AnomaliaSynoptyczna(TestModelu):
     def test_nie_zmienia_delty_i_jest_wylaczona_przy_recznej_pogodzie(self):
         a, b = model(5, data="2026-01-10"), model(5, data="2026-01-10")
         b.anomalia_ar1["SD_LATO"] = b.anomalia_ar1["SD_ZIMA"] = 0
-        a.rozruch()
-        b.rozruch()
+        dokladny_rozruch(a)
+        dokladny_rozruch(b)
         self.assertAlmostEqual(a.statystyki["delta_srednia"], b.statystyki["delta_srednia"], delta=1e-6)
 
         a.ustaw_klimat("mediumClouds", "mediumWind")

@@ -12,13 +12,19 @@ tests/python/test_miasto.py):
   id         — używane w scenariuszach: "miasto": { "gotowe": id }
   nazwa, opis — { pl, en }
   plan       — 20 napisów po 20 znaków, wiersz 0 = północ; LEGENDA_PLANU
+               albo "R" = pole, przez które biegnie ulica (niżej)
   pokrycia   — (opcjonalne) { typ: { id: % } } zamiast domyślnego pokrycia typu;
                typ musi w nim zostać dominujący
+  ulica      — (opcjonalne) pokrycie pasa ulicy, domyślnie sama droga
   wysokosci  — (opcjonalne) { typ: [min, max] } w metrach zamiast zakresu typu
   materialy  — (opcjonalne) { typ: { dach, nawierzchnia } } (materialy.py)
   dzielnice  — [{ typ, nazwa: { pl, en }, obszary: [[w0, w1, k0, k1], ...] }]:
                prostokąty (włącznie); przy nakładaniu wygrywa późniejsza dzielnica;
                bez dzielnicy może zostać tylko woda (np. morze)
+
+Ulica nie jest osobnym polem: pole ma 100 m, a główna ulica ok. 20 m. Pole "R"
+dostaje typ najczęstszy wśród sąsiadów, a pas ulicy zabiera mu SZEROKOSC_ULICY
+procent powierzchni. Ulica przecinająca rzekę to po prostu most.
 
 Wszystkie scenariusze mają to samo domyślne ziarno, datę startową i falę
 upałów, więc mają identyczną pogodę — wyniki różnych miast można
@@ -34,7 +40,6 @@ LEGENDA_PLANU = {
     "P": "park",
     "F": "forest",
     "W": "water",
-    "R": "road",
     "D": "house",
     "B": "block",
     "H": "highrise",
@@ -42,6 +47,9 @@ LEGENDA_PLANU = {
     "I": "industrial",
     "Z": "plaza"
 }
+
+ULICA = "R"             # znak w planie, który nie jest typem terenu
+SZEROKOSC_ULICY = 20    # % pola (pole ma 100 m, więc tyle samo metrów)
 
 START_GOTOWYCH_MIAST = {
     "ziarno": 2026,
@@ -110,7 +118,7 @@ GOTOWE_MIASTA = [
             "RRRRRRRRRRRRRRRRRRRR",
             "BPBPBPBPBRZZIIPBPBPB",
             "PBPBPBPBPRZZIIPPBPBP",
-            "BPBPBPBPBRZZRRPBPBPB",
+            "BPBPBPBPBRZZZZPBPBPB",
             "PBPBPBPBPRPBPBPBPBPB",
             "HPHPHPHPHRPPPPPPPHPH",
             "PHPHPHPHPRPFFFFFPPHP",
@@ -302,20 +310,20 @@ GOTOWE_MIASTA = [
             "DDBBBBRBBBBBBBRBBBDD",
             "DDBBBBRBBBBBBBRBBBBD",
             "DBBBBBRBBBBBBBRBBBBB",
-            "BBBBRRRBBBZBBBRBBBBB",
-            "BBBBRRRBBBZBBBRBBBBB",
+            "BBBBZZRBBBZBBBRBBBBB",
+            "BBBBZZRBBBZBBBRBBBBB",
             "RRRRRRRRRRRRRRRRRRRR",
             "BBBBBBRBBBBBBBRBBIIB",
             "BBBBBBRBZZZZZBRBBIIB",
-            "BBBBBBRBZZZZZBRBBRRB",
-            "BBZBBBRBZZZZZBRBBRRB",
+            "BBBBBBRBZZZZZBRBBZZB",
+            "BBZBBBRBZZZZZBRBBZZB",
             "BBZBBBRBZZZZZBRBBBBB",
             "BBBBBBRBZZZZZBRBBBBB",
             "BBBBBBRBBBBBBBRBBBBB",
             "RRRRRRRRRRRRRRRRRRRR",
             "BBBBBBRBBBBBBBRBZZBB",
-            "BIIRBBRBBBBBBBRBZZBB",
-            "BIIRBBRBBBZBBBRBBBBB",
+            "BIIZBBRBBBBBBBRBZZBB",
+            "BIIZBBRBBBZBBBRBBBBB",
             "BBBBBBRBBBZBBBRBBBBB",
             "DBBBBBRBBBBBBBRBBBBD",
             "DDBBBBRBBBBBBBRBBBDD"
@@ -373,9 +381,9 @@ GOTOWE_MIASTA = [
         "pokrycia": {
             "block": { "block": 75, "road": 10, "park": 15 },
             "highrise": { "highrise": 75, "road": 10, "park": 15 },
-            "house": { "house": 80, "road": 5, "park": 15 },
-            "road":  { "road": 80, "park": 20 }
+            "house": { "house": 80, "road": 5, "park": 15 }
         },
+        "ulica": { "road": 80, "park": 20 },        # szpalery drzew
         "materialy": {
             "house":      { "dach": "tileRoof" },
             "block":      { "dach": "coolRoof" },
@@ -394,21 +402,67 @@ GOTOWE_MIASTA = [
 ]
 
 
-def plan_miasta(gotowe, rozmiar=20):
-    """Plan w danym rozmiarze: napisy jak w "plan", środek + wycinek otoczenia."""
+def _typ_pod_ulica(siatka, w, k):
+    """Najczęstszy znak wśród sąsiadów, którzy nie są ulicą. Przy remisie
+    decyduje kolejność: zachód, północ, wschód, południe, potem rogi."""
+    def znak(dw, dk):
+        w_siatce = 0 <= w + dw < len(siatka) and 0 <= k + dk < len(siatka)
+        return siatka[w + dw][k + dk] if w_siatce else ULICA
+
+    kierunki = ((0, -1), (-1, 0), (0, 1), (1, 0), (-1, -1), (-1, 1), (1, 1), (1, -1))
+    sasiedzi = [z for z in (znak(dw, dk) for dw, dk in kierunki) if z != ULICA]
+
+    if not sasiedzi:
+        raise ValueError(f"pole ({w}, {k}) jest otoczone samymi ulicami — duży parking to plac (Z)")
+
+    return max(sasiedzi, key=sasiedzi.count)
+
+
+def _pelny_plan(gotowe):
+    """Siatka 60 x 60 ze znakami ulic: otoczenie i plan w środku."""
     plan = gotowe["plan"]
-
-    if rozmiar == len(plan):
-        return plan
-
     siatka = narysuj(OTOCZENIA[gotowe["id"]]["rysunek"])
     od = (BOK_OTOCZENIA - len(plan)) // 2
 
     for w, wiersz in enumerate(plan):
         siatka[od + w][od:od + len(wiersz)] = wiersz
 
+    return siatka
+
+
+def _wycinek(siatka, rozmiar):
     od = (BOK_OTOCZENIA - rozmiar) // 2
-    return ["".join(wiersz[od:od + rozmiar]) for wiersz in siatka[od:od + rozmiar]]
+    return [wiersz[od:od + rozmiar] for wiersz in siatka[od:od + rozmiar]]
+
+
+def plan_miasta(gotowe, rozmiar=20):
+    """Plan w danym rozmiarze: środek + wycinek otoczenia, napisy ze znaków
+    LEGENDA_PLANU. Pola z ulicą mają już swój typ, liczony na pełnej mapie,
+    więc taki sam w każdym rozmiarze."""
+    siatka = _pelny_plan(gotowe)
+    bez_ulic = [
+        [_typ_pod_ulica(siatka, w, k) if znak == ULICA else znak for k, znak in enumerate(wiersz)]
+        for w, wiersz in enumerate(siatka)
+    ]
+
+    return ["".join(wiersz) for wiersz in _wycinek(bez_ulic, rozmiar)]
+
+
+def ulice_planu(gotowe, rozmiar=20):
+    """Dla kolejnych pól planu: czy biegnie przez nie ulica."""
+    return [znak == ULICA for wiersz in _wycinek(_pelny_plan(gotowe), rozmiar) for znak in wiersz]
+
+
+def dodaj_ulice(pokrycie, ulica):
+    """Pas ulicy zabiera SZEROKOSC_ULICY % pola, reszta pokrycia maleje
+    proporcjonalnie. Udziały są całkowite, zaokrąglenia wyrównuje droga."""
+    wynik = {
+        typ: round((pokrycie.get(typ, 0) * (100 - SZEROKOSC_ULICY) + ulica.get(typ, 0) * SZEROKOSC_ULICY) / 100)
+        for typ in {**pokrycie, **ulica}
+    }
+    wynik["road"] += 100 - sum(wynik.values())
+
+    return wynik
 
 
 def pola_planu(gotowe, rozmiar=20):
@@ -473,7 +527,7 @@ class MiastaMixin:
         strumien = Strumien(ziarno, MIASTO)
         self.miasto = []
 
-        for typ in pola_planu(gotowe, self.n):
+        for typ, z_ulica in zip(pola_planu(gotowe, self.n), ulice_planu(gotowe, self.n)):
             teren = self.tereny[typ]
             zakres = gotowe.get("wysokosci", {}).get(typ)
             szablon = {**teren, "minWysokosc": zakres[0], "maxWysokosc": zakres[1]} if zakres else teren
@@ -484,6 +538,9 @@ class MiastaMixin:
 
             if typ in gotowe.get("pokrycia", {}):
                 pole.pokrycie = dict(gotowe["pokrycia"][typ])
+
+            if z_ulica:
+                pole.pokrycie = dodaj_ulice(pole.pokrycie, gotowe.get("ulica", {"road": 100}))
 
             self.miasto.append(pole)
 

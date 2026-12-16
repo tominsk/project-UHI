@@ -15,7 +15,7 @@ from .config import PALETA_DZIELNIC
 from .liczby import jest_liczba, zaokraglij
 from .losowanie import Strumien
 from .materialy import standardowe_materialy, udzial_powierzchni, znany_material
-from .teren import TYPY_DZIELNIC, dominujacy_typ, generuj_pokrycie, losuj_wysokosc
+from .teren import TYPY_DZIELNIC, dominujacy_typ, generuj_pokrycie, losuj_wysokosc, moze_byc_polem
 
 
 @dataclass
@@ -159,6 +159,9 @@ class EdycjeMixin:
         na nowo, materiały standardowe."""
         if not isinstance(typ, str) or typ not in self.tereny:
             raise BladModelu("teren", id=typ)
+
+        if not moze_byc_polem(self.tereny[typ]):
+            raise BladModelu("tylkoPokrycie", teren=typ)
 
         def zmien(pole, strumien):
             self._ustaw_pokrycie(pole, generuj_pokrycie(typ, strumien), strumien)

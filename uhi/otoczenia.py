@@ -12,7 +12,7 @@ Rysunek to kolejne kształty; późniejszy zakrywa wcześniejszy:
   linia(wzor, grubosc, (w, k), ...)   — łamana, np. droga albo rzeka
 
 Wzór to znaki z LEGENDA_PLANU (miasta.py) powtarzane jak kafelki; wiersze kafelka
-oddziela "/". Dzielnice mają format jak w miasta.py.
+oddziela "/". "R" to pole, przez które biegnie ulica (miasta.py). Dzielnice mają format jak w miasta.py.
 """
 
 BOK_OTOCZENIA = 60
@@ -205,9 +205,9 @@ OTOCZENIA = {
     "miastoPrzemyslowe": {
         "rysunek": [
             prostokat(0, 59, 0, 59, DOMY),
-            prostokat(4, 29, 24, 55, "IIIIIIII/IIIIIIII/IIIIIIIR"),
+            prostokat(4, 29, 24, 55, "I"),
             prostokat(31, 45, 8, 42, KWARTALY),
-            prostokat(31, 37, 36, 59, "IIIII/IIIIR"),
+            prostokat(31, 37, 36, 59, "I"),
             prostokat(41, 50, 40, 58, "BPB/PBP/DDD"),
             # lasy oddzielające przemysł od mieszkań
             prostokat(0, 3, 20, 59, "F"),

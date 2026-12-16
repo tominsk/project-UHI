@@ -210,17 +210,17 @@ w Polsce zimą. Albedo to typowe wartości po kilku latach użytkowania,
 a `e_mat` przyjęto umownie. Liczby trzeba sprawdzić w źródłach przed użyciem
 w pracy i skalibrować (v0.4).
 
-Skutek w mieście mieszanym (30% zabudowy średniej, 25% domów, 15% dróg, 5%
+Skutek w mieście mieszanym (35% zabudowy średniej, 35% domów, 5%
 przemysłu, reszta zieleń i woda; ziarno 11), zmiana **wszystkich** pól, średnia
 miasta w lipcu / styczniu:
 
 | zmiana | lipiec | styczeń |
 |---|---|---|
-| ciemna papa | +0,10°C | +0,01°C |
-| zielone dachy | −0,23°C | 0,00°C |
-| białe dachy | −0,39°C | −0,04°C |
-| powłoka odbijająca na nawierzchniach | −0,73°C | −0,08°C |
-| białe dachy i powłoka odbijająca | −1,12°C | −0,12°C |
+| ciemna papa | +0,13°C | +0,01°C |
+| zielone dachy | −0,29°C | 0,00°C |
+| białe dachy | −0,48°C | −0,05°C |
+| powłoka odbijająca na nawierzchniach | −0,59°C | −0,06°C |
+| białe dachy i powłoka odbijająca | −1,08°C | −0,12°C |
 
 ## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 
@@ -251,6 +251,13 @@ założeniem do sprawdzenia w v0.4.
 i zielenią). Pole z szablonu, np. 70% zabudowy średniej + 20% drogi + 10% parku,
 dostaje latem 0,7·1,1 + 0,2·0,6 + 0,1·0 = 0,89°C, czyli nieco mniej niż
 zmierzone 1,1°C dla LCZ 2. Do korekty przy kalibracji.
+
+**Droga nie jest osobnym typem pola.** Pole ma 100 m, a ulica zwykle 10–30 m,
+więc droga występuje tylko jako część pokrycia (`tylkoPokrycie` w
+`uhi/teren.py`). W gotowych miastach główna ulica zajmuje 20% pola, przez które
+biegnie (`SZEROKOSC_ULICY` w `uhi/miasta.py`, ok. 20 m, założenie); reszta pola ma
+zwykłe pokrycie swojego typu. Pole z przewagą drogi (duży parking, węzeł) może
+pochodzić z QGIS, ze starszego zapisu albo z ręcznie wpisanego pokrycia.
 
 ### 5.2. Parametry klas LCZ (Stewart i Oke 2012)
 

@@ -7,6 +7,8 @@ Każdy typ terenu opisuje się wyłącznie danymi:
                       w tej klasie jest wyższa niż w LCZ D (teren otwarty, niska
                       roślinność), °C, średnio dla VI–VIII i XII–II
   zrodloModyfikatora — "pomiar: ..." albo "szacunek: ..." ze źródłem
+  tylkoPokrycie     — (opcjonalne) True = typ występuje jako część pokrycia pola,
+                      ale nie da się go wybrać jako typu całego pola
   zabudowa          — czy pole liczy się do „średniej wysokości zabudowy”
   pojemnoscCieplna  — bezwładność pola, umowna, bez jednostek; jednakowa dla
                       terenów lądowych (1,2 — jak teren podmiejski), większa
@@ -68,6 +70,10 @@ TYPY_TERENU = [
     },
     {
         "id": "road",
+        # Pole ma 100 x 100 m, a ulica zwykle 10–30 m szerokości. Całe pole drogi
+        # może przyjść tylko z QGIS (duży parking, węzeł), ze starego zapisu
+        # albo z ręcznie wpisanego pokrycia.
+        "tylkoPokrycie": True,
         "ikona": "🛣️",
         "nazwa": { "pl": "Droga", "en": "Road" },
         "kolor": "gray",
@@ -224,6 +230,11 @@ POWIERZCHNIA_TERENU = {
 }
 
 TERENY_PO_ID = {teren["id"]: teren for teren in TYPY_TERENU}
+
+
+def moze_byc_polem(teren):
+    """Czy typ da się wybrać jako typ całego pola (generator, zmiana terenu)."""
+    return not teren.get("tylkoPokrycie", False)
 
 
 # Domyślne pokrycie nowo utworzonego pola danego typu (mieszane pokrycie).

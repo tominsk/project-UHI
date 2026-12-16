@@ -29,7 +29,7 @@ def pogoda_przez(m, dni):
 
 class Ziarno(TestModelu):
     def test_to_samo_ziarno_daje_to_samo_miasto_pogode_i_temperatury(self):
-        for udzialy in (None, {"park": 20, "block": 50, "road": 30}):
+        for udzialy in (None, {"park": 20, "block": 80}):
             a, b = model(12345, udzialy), model(12345, udzialy)
             self.assertEqual(a.serializuj_stan(), b.serializuj_stan())
             self.assertEqual(pogoda_przez(a, 50), pogoda_przez(b, 50))

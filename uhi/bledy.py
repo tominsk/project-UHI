@@ -14,6 +14,7 @@ KOMUNIKATY = {
     "brakZaznaczenia": "nie podano żadnego pola",
     "poleSpozaSiatki": "pole {pole} jest poza siatką",
     "teren": "nieznany typ terenu „{id}”",
+    "tylkoPokrycie": "„{teren}” nie może być typem całego pola, tylko częścią jego pokrycia",
     "material": "nieznany rodzaj materiału albo materiał",
     "brakZmiany": "nie podano żadnego materiału",
     "brakPowierzchni": "żadne z pól nie ma dachów ani nawierzchni do zmiany",

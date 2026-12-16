@@ -1,9 +1,9 @@
 {
     "nazwa": "przyklad-A-bez-parku",
-    "opis": "Wariant A: miasto o zabudowie średniej z drogami, bez dodatkowej zieleni.",
+    "opis": "Wariant A: miasto o zabudowie średniej, bez dodatkowej zieleni.",
     "ziarna": [1, 2, 3, 4, 5],
     "miasto": {
-        "udzialy": { "block": 50, "house": 20, "road": 20, "park": 5, "water": 5 }
+        "udzialy": { "block": 60, "house": 30, "park": 5, "water": 5 }
     },
     "pogoda": "losowa",
     "tury": 30,

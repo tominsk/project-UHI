@@ -47,6 +47,11 @@ Pole `rozmiar` wybiera bok mapy: 20 (domyślnie), 40 albo 60 pól, np.
 większych mapach dochodzi otoczenie: przedmieścia, osiedla, lasy, przemysł
 (`uhi/otoczenia.py`). `rozmiar` działa też z `udzialy` i z miastem losowym.
 
+W `udzialy` i w edycji `teren` nie ma drogi (`road`): pole ma 100 m, a ulica
+10–30 m, więc droga jest tylko częścią pokrycia pól. Starszy scenariusz
+z `"road": 20` w `udzialy` zgłosi błąd — rozdziel ten udział między inne typy.
+Duży parking można wpisać edycją `pokrycie`, np. `{ "road": 100 }`.
+
 Każde zaczyna się 1 lipca 2026 i ma falę upałów od 8 lipca (7 dni, +6°C);
 `dataStartowa` i `anomalie` scenariusza zastępują te wartości. Przy tym samym
 ziarnie pogoda we wszystkich jest identyczna, a `betonowe` i `zielone` mają

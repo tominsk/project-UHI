@@ -9,6 +9,9 @@
 const typyTerenu = DANE.typyTerenu;
 const terenyPoId = Object.fromEntries(typyTerenu.map(teren => [teren.id, teren]));
 
+// Typy do wyboru jako całe pole; droga jest tylko częścią pokrycia.
+const typyPol = typyTerenu.filter(teren => !teren.tylkoPokrycie);
+
 function znajdzTeren(id) {
     return Object.hasOwn(terenyPoId, id) ? terenyPoId[id] : undefined;
 }

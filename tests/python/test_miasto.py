@@ -6,7 +6,7 @@ import unittest
 
 from uhi import Model
 from uhi.materialy import MATERIALY, POWIERZCHNIE_TERENU, standardowe_materialy
-from uhi.miasta import GOTOWE_MIASTA, LEGENDA_PLANU, dzielnice_planu, plan_miasta, pola_planu
+from uhi.miasta import GOTOWE_MIASTA, LEGENDA_PLANU, ULICA, dodaj_ulice, dzielnice_planu, plan_miasta, pola_planu, ulice_planu
 from uhi.otoczenia import OTOCZENIA
 from uhi.teren import KLASY_LCZ
 
@@ -106,7 +106,7 @@ class Lcz(TestModelu):
         self.assertTrue(zakres["highrise"][0] > 25 and zakres["skyscraper"][0] > 25)
 
     def test_intensywnosc_uhi_rzedu_pomiarow(self):
-        m = model(11, {"block": 30, "house": 25, "road": 15, "park": 15, "forest": 5, "water": 5, "industrial": 5})
+        m = model(11, {"block": 35, "house": 35, "park": 15, "forest": 5, "water": 5, "industrial": 5})
         m.data_startowa = "2027-01-01"
         m.resetuj_do_tury_zero()
         delty = [m.statystyki["delta_srednia"]]
@@ -312,7 +312,7 @@ class Parametry(TestModelu):
 
 class Generator(TestModelu):
     def test_liczba_pol_zgodna_z_udzialami(self):
-        udzialy = {"park": 7.25, "block": 50.1, "road": 42.65}
+        udzialy = {"park": 7.25, "block": 50.1, "house": 42.65}
         m = model(3, udzialy)
         liczby = m.rozdziel_pola(udzialy)
         self.assertEqual(sum(liczby.values()), 400)
@@ -326,8 +326,23 @@ class Generator(TestModelu):
         przed = m.serializuj_stan()
         self.assertBlad("suma", m.nowa_symulacja, {"park": 50})
         self.assertBlad("wartosc", m.nowa_symulacja, {"parking": 100})
-        self.assertBlad("wartosc", m.nowa_symulacja, {"park": 150, "road": -50})
+        self.assertBlad("wartosc", m.nowa_symulacja, {"park": 150, "house": -50})
         self.assertEqual(m.serializuj_stan(), przed)
+
+    def test_droga_tylko_jako_czesc_pokrycia(self):
+        m = model(3)
+        self.assertNotIn("road", {p.teren["id"] for p in m.miasto})
+        self.assertGreater(m.statystyki["udzial_terenu"]["road"], 0)
+
+        przed = m.serializuj_stan()
+        self.assertBlad("tylkoPokrycie", m.nowa_symulacja, {"park": 50, "road": 50})
+        self.assertBlad("tylkoPokrycie", m.zmien_teren, [0], "road")
+        self.assertEqual(m.serializuj_stan(), przed)
+
+        # duży parking: wpisany ręcznie, przechodzi też przez zapis
+        m.zastosuj_pokrycie([0], {"road": 90, "park": 10})
+        self.assertEqual(odtworzony(przez_plik(m)).miasto[0].teren["id"], "road")
+        m.nowa_symulacja({"park": 100, "road": 0}, 1)
 
     def test_powierzchnia(self):
         self.assertEqual(model(1).statystyki["powierzchnia_ha"], 400)
@@ -387,7 +402,8 @@ class GotoweMiasta(TestModelu):
                     self.assertTrue(teksty["pl"] and teksty["en"])
 
                 self.assertEqual([len(wiersz) for wiersz in gotowe["plan"]], [N] * N)
-                self.assertLessEqual(set("".join(gotowe["plan"])), set(LEGENDA_PLANU))
+                self.assertLessEqual(set("".join(gotowe["plan"])), {*LEGENDA_PLANU, ULICA})
+                self.assertLessEqual(set("".join(plan_miasta(gotowe, 60))), set(LEGENDA_PLANU))
 
                 m = self.wczytaj(gotowe["id"])
                 typy = pola_planu(gotowe)
@@ -419,7 +435,7 @@ class GotoweMiasta(TestModelu):
                     plan = plan_miasta(gotowe, n)
                     od, wycinek = (n - N) // 2, (60 - n) // 2
                     self.assertEqual([len(wiersz) for wiersz in plan], [n] * n)
-                    self.assertEqual([wiersz[od:od + N] for wiersz in plan[od:od + N]], gotowe["plan"])
+                    self.assertEqual([wiersz[od:od + N] for wiersz in plan[od:od + N]], plan_miasta(gotowe))
                     self.assertEqual(plan, [w[wycinek:60 - wycinek] for w in plan60[wycinek:60 - wycinek]])
 
                     m = self.wczytaj(gotowe["id"], n)
@@ -446,6 +462,22 @@ class GotoweMiasta(TestModelu):
             # Na największej mapie widać wszystkie dzielnice otoczenia.
             self.assertEqual(len(dzielnice_planu(gotowe, 60)),
                              len(OTOCZENIA[gotowe["id"]]["dzielnice"]) + len(gotowe["dzielnice"]))
+
+    def test_ulica_zabiera_czesc_pola_a_nie_cale(self):
+        self.assertEqual(dodaj_ulice({"block": 70, "road": 20, "park": 10}, {"road": 100}),
+                         {"block": 56, "road": 36, "park": 8})
+        self.assertEqual(dodaj_ulice({"water": 100}, {"road": 80, "park": 20}),
+                         {"water": 80, "road": 16, "park": 4})
+
+        for gotowe in GOTOWE_MIASTA:
+            with self.subTest(gotowe["id"]):
+                m = self.wczytaj(gotowe["id"])
+                ulice = ulice_planu(gotowe)
+                self.assertEqual(ulice, [znak == ULICA for znak in "".join(gotowe["plan"])])
+
+                for pole, z_ulica in zip(m.miasto, ulice):
+                    self.assertNotEqual(pole.teren["id"], "road")
+                    self.assertTrue(not z_ulica or 15 < pole.pokrycie["road"] < 50)
 
     def test_ta_sama_pogoda_i_fala_upalow_od_8_lipca(self):
         przebiegi = []

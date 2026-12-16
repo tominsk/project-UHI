@@ -62,7 +62,7 @@ def dane_stale():
         "wzorceAnomalii": config.WZORCE_ANOMALII,
         "losoweAnomalie": list(config.LOSOWE_ANOMALIE),
         "limityAnomalii": config.LIMITY_ANOMALII,
-        "udzialyPoRowno": udzialy_po_rowno(list(m.tereny)),
+        "udzialyPoRowno": udzialy_po_rowno([t["id"] for t in m.typy_terenu if teren.moze_byc_polem(t)]),
         "legendaPlanu": miasta.LEGENDA_PLANU,
         "gotoweMiasta": [
             {**{k: g[k] for k in ("id", "ikona", "nazwa", "opis")},

@@ -3,7 +3,7 @@
     from uhi import Model
 
     m = Model()
-    m.nowa_symulacja({"block": 50, "park": 30, "road": 20}, ziarno=7)
+    m.nowa_symulacja({"block": 60, "park": 40}, ziarno=7)
     m.nastepna_tura()
     print(m.statystyki["srednia"])
 
@@ -205,7 +205,8 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
     # ---------------------------------------------------------------------
 
     def sprawdz_udzialy(self, udzialy):
-        """{id terenu: %}: znane typy, wartości 0–100, suma 100. Brakujący typ = 0%."""
+        """{id terenu: %}: znane typy, wartości 0–100, suma 100. Brakujący typ = 0%.
+        Typ, który może być tylko częścią pokrycia (droga), musi mieć 0%."""
         if not isinstance(udzialy, dict):
             raise BladModelu("wartosc", id="", wartosc=udzialy)
 
@@ -214,6 +215,9 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         for typ, procent in udzialy.items():
             if typ not in self.tereny or not jest_liczba(procent) or not 0 <= procent <= 100:
                 raise BladModelu("wartosc", id=typ, wartosc=procent)
+
+            if procent > 0 and not teren.moze_byc_polem(self.tereny[typ]):
+                raise BladModelu("tylkoPokrycie", teren=typ)
 
             suma += procent
 
@@ -254,12 +258,13 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         )
 
     def _generuj_miasto(self, udzialy, strumien):
-        """Bez udziałów: każde pole ma losowy typ z równym prawdopodobieństwem.
+        """Bez udziałów: każde pole ma losowy typ z równym prawdopodobieństwem
+        (poza typami, które są tylko częścią pokrycia).
         Z udziałami: liczba pól każdego typu jest dokładna, położenie losowe."""
         if udzialy is None:
-            ostatni = len(self.typy_terenu) - 1
+            typy = [t for t in self.typy_terenu if teren.moze_byc_polem(t)]
             self.miasto = [
-                self._nowe_pole(self.typy_terenu[strumien.calkowita(0, ostatni)], strumien)
+                self._nowe_pole(typy[strumien.calkowita(0, len(typy) - 1)], strumien)
                 for _ in range(self.n ** 2)
             ]
             return

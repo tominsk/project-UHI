@@ -1,7 +1,8 @@
 """Model daje te same wyniki co zapisane wzorce.
 
-Wzorce (wzorce/wyniki.json) policzyła dawna wersja modelu w JavaScripcie, więc
-test pilnuje, że wersja w Pythonie liczy tak samo, i wykrywa niezamierzone zmiany.
+Wzorce (wzorce/wyniki.json) policzył ten model; test wykrywa niezamierzone zmiany.
+Pierwsze wzorce pochodziły z dawnej wersji w JavaScripcie. Przeliczono je, gdy
+droga przestała być osobnym typem pola.
 Po celowej zmianie modelu: sprawdź różnice i przelicz wzorce
 (python tests/python/operacje.py).
 """
@@ -29,11 +30,6 @@ class Wzorce(unittest.TestCase):
         for przypadek, wzorzec in zip(przypadki, wyniki):
             with self.subTest(przypadek["nazwa"]):
                 wynik = json.loads(json.dumps(wykonaj(przypadek)))
-
-                # Wersja JS przy niektórych błędach podawała samo false, bez powodu.
-                for krok, krok_js in zip(wynik["kroki"], wzorzec["kroki"]):
-                    if krok_js[0] is False and krok[0] is not True:
-                        krok[0] = False
 
                 self.assertEqual(roznice(wynik, wzorzec, TOLERANCJA)[:5], [])
 
