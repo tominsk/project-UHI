@@ -4,11 +4,11 @@
 // Klucze płaskie dla napisów interfejsu, zagnieżdżone dla list
 // (pory roku, zachmurzenie, wiatr, dzielnice, nazwy terenów w liczbie mnogiej).
 // Wartości liczbowe (+2°C itd.) NIE są tu wpisywane — dokłada je render
-// na podstawie config.js, więc zmiana modelu nie wymaga zmiany tłumaczeń.
+// na podstawie danych modelu, więc zmiana modelu nie wymaga zmiany tłumaczeń.
 //
 // Statyczne napisy w index.html mają atrybut data-i18n="klucz".
-// Test tests/model.test.js pilnuje, że oba języki mają identyczny zestaw kluczy
-// i że każdy klucz użyty w HTML istnieje.
+// Test tests/python/test_aplikacja.py pilnuje, że oba języki mają klucze użyte
+// w HTML i teksty błędów modelu.
 // =====================================================================
 
 const texts = {
@@ -44,7 +44,7 @@ const texts = {
         applyCoverage: "Zastosuj pokrycie",
         coverageMustBe100: "Suma pokrycia musi wynosić 100% (jest {suma}%).",
         coverageApplied: "Zastosowano pokrycie do pól: {n}.",
-        // materiały dachów i nawierzchni (materialy.js)
+        // materiały dachów i nawierzchni (uhi/materialy.py)
         materialsTitle: "Materiały pola",
         materialsHint: "Dotyczy zaznaczonych pól. Materiał standardowy to typowy dla danego terenu; inne dodają albo odejmują ułamek stopnia, najwięcej latem przy słońcu i ciszy.",
         roofMaterial: "Dach",
@@ -292,14 +292,20 @@ const texts = {
         // zapis / odczyt
         loadOk: "Wczytano mapę (tura {n}).",
         loadFixed: "Wczytano mapę (tura {n}). Naprawiono pola o niepoprawnym pokryciu: {fixed}.",
+        // połączenie z modelem (api.js, uhi/serwer.py)
+        serwerBrak: "Brak połączenia z modelem. Sprawdź, czy okno programu w Pythonie jest otwarte.",
+        serwerSesja: "Program w Pythonie został uruchomiony ponownie. Odśwież stronę, żeby zacząć nową symulację.",
+        serwerBlad: "Błąd programu: {komunikat}",
+
         loadErrorPrefix: "Nie udało się wczytać pliku",
         loadBadJson: "to nie jest poprawny plik JSON",
         loadBadFormat: "nieznany format pliku",
         loadBadSize: "oczekiwano siatki {n} pól",
         loadBadTerrain: "nieznany typ terenu w polu #{pole}",
+        loadBadTurn: "za duży numer tury ({tura})",
         loadBadParams: "niepoprawne parametry modelu w pliku ({powod})",
 
-        // import z QGIS (import.js, docs/import-qgis.md)
+        // import z QGIS (uhi/importer.py, docs/import-qgis.md)
         importQgis: "🗺️ Import QGIS",
         importQgisTitle: "Wczytaj siatkę 100 m z QGIS (CSV albo GeoJSON): pokrycie terenu i wysokość w każdym oczku",
         importErrorPrefix: "Nie udało się zaimportować siatki",
@@ -394,7 +400,7 @@ const texts = {
         applyCoverage: "Apply coverage",
         coverageMustBe100: "Coverage must add up to 100% (currently {suma}%).",
         coverageApplied: "Coverage applied to fields: {n}.",
-        // roof and pavement materials (materialy.js)
+        // roof and pavement materials (uhi/materialy.py)
         materialsTitle: "Field materials",
         materialsHint: "Applies to the selected fields. The standard material is the one typical of the terrain; others add or subtract a fraction of a degree, most in summer with sun and calm air.",
         roofMaterial: "Roof",
@@ -638,11 +644,16 @@ const texts = {
 
         loadOk: "Map loaded (turn {n}).",
         loadFixed: "Map loaded (turn {n}). Fixed fields with invalid coverage: {fixed}.",
+        serwerBrak: "No connection to the model. Check that the Python program window is open.",
+        serwerSesja: "The Python program was restarted. Refresh the page to start a new simulation.",
+        serwerBlad: "Program error: {komunikat}",
+
         loadErrorPrefix: "Could not load the file",
         loadBadJson: "not a valid JSON file",
         loadBadFormat: "unknown file format",
         loadBadSize: "expected a grid of {n} fields",
         loadBadTerrain: "unknown terrain type in field #{pole}",
+        loadBadTurn: "turn number too large ({tura})",
         loadBadParams: "invalid model parameters in the file ({powod})",
 
         importQgis: "🗺️ QGIS import",

@@ -125,7 +125,7 @@ function zbudujFormularzParametrow() {
     }
 }
 
-// Jeden wiersz formularza na każdy typ terenu z terrain.js
+// Jeden wiersz formularza na każdy typ terenu
 // (wcześniej 10 ręcznie skopiowanych bloków w HTML i 3 kopie list w JS).
 function zbudujFormularzPokrycia() {
     el.pokrycieWejscia = {};
@@ -155,7 +155,7 @@ function zbudujFormularzPokrycia() {
 // Generator: wiersz na każdy typ terenu — etykieta, pole z procentem
 // i (wypełniana przez render) liczba pól. Domyślnie wszystkie typy po równo.
 function zbudujFormularzGeneratora() {
-    const poRowno = udzialyPoRowno();
+    const poRowno = DANE.udzialyPoRowno;
 
     el.generatorWejscia = {};
     el.generatorLiczby = {};

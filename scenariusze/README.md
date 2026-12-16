@@ -1,9 +1,9 @@
 # Scenariusze symulacji
 
-Pliki JSON opisujące serie symulacji uruchamiane bez interfejsu:
+Pliki JSON opisujące serie symulacji uruchamiane bez interfejsu (Python: `uhi/README.md`):
 
 ```
-node narzedzia/uruchom.js scenariusze/przyklad-A-bez-parku.json scenariusze/przyklad-B-park.json
+python -m uhi scenariusze/przyklad-A-bez-parku.json scenariusze/przyklad-B-park.json
 ```
 
 Wyniki trafiają do `wyniki/<nazwa>/` (folder jest w `.gitignore` — wyniki
@@ -28,7 +28,7 @@ odtwarza się z scenariusza i commita modelu zapisanego w `metadane.json`).
 ### Gotowe miasta
 
 Schematyczne plany typowych układów miejskich z dzielnicami i materiałami
-(`javaScript/miasta.js`). To nie są mapy konkretnych miast. W symulatorze:
+(`uhi/miasta.py`). To nie są mapy konkretnych miast. W symulatorze:
 zakładka „Generator” → „Gotowe miasta”.
 
 | `gotowe` | Miasto |
@@ -48,7 +48,7 @@ ziarnie pogoda we wszystkich jest identyczna, a `betonowe` i `zielone` mają
 te same budynki o tych samych wysokościach. Przykład pary:
 
 ```
-node narzedzia/uruchom.js scenariusze/przyklad-E-betonowe.json scenariusze/przyklad-F-zielone.json
+python -m uhi scenariusze/przyklad-E-betonowe.json scenariusze/przyklad-F-zielone.json
 ```
 
 ### Edycje
@@ -75,7 +75,7 @@ i kolumny włącznie.
 ### Parametry
 
 Każdą liczbę modelu można zmienić bez edycji kodu. Identyfikatory i zakresy
-są w `javaScript/parametry.js`; te same parametry zmienia zakładka
+są w `uhi/parametry.py`; te same parametry zmienia zakładka
 „Parametry” w symulatorze, a jej przycisk „Zapisz” daje plik
 `{ "parametry": { ... } }` gotowy do wklejenia do scenariusza.
 
@@ -115,4 +115,4 @@ i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
 
 - `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, tło (`tlo_C`), temperatura terenu podmiejskiego (`odniesienie_C`), średnia, **ΔT miasto − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane
 - `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa, materiał dachu i nawierzchni oraz ich wpływ (`wplyw_materialow_C`)
-- `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Node, czas obliczeń
+- `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Pythona, czas obliczeń

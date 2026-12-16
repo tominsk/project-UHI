@@ -1,7 +1,7 @@
 """
 Rdzeń wtyczki (bez parametrów Processing): oczka siatki, pokrycie terenu
 w oczkach i średnia wysokość obiektów. Wynik ma kolumny, które czyta
-importer symulatora (javaScript/import.js, docs/import-qgis.md).
+importer symulatora (uhi/importer.py, docs/import-qgis.md).
 """
 
 import math

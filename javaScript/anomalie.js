@@ -2,8 +2,7 @@
 // anomalie.js — zakładka „Anomalie” (lewy panel): ręczne wywoływanie fal
 // upałów i mrozów, zmiana ich siły, daty i czasu trwania.
 //
-// Logika modelu jest w simulation.js (dodajAnomalie, zmienAnomalie,
-// usunAnomalie, zakonczAnomalieDzis); tu tylko formularz i lista.
+// Logika modelu jest w Pythonie (uhi/klimat.py); tu tylko formularz i lista.
 // Każda zmiana zmienia temperatury DOCELOWE dnia — temperatury pól
 // dochodzą do nich w kolejnych turach (bezwładność), więc fala upałów
 // „rozkręca się” przez kilka dni.
@@ -24,9 +23,9 @@ function zbudujZakladkeAnomalii() {
         }
     }
 
-    el.anomalyValue.min = String(-LIMITY_ANOMALII.MAKS_WARTOSC);
-    el.anomalyValue.max = String(LIMITY_ANOMALII.MAKS_WARTOSC);
-    el.anomalyDays.max = String(LIMITY_ANOMALII.MAKS_DNI);
+    el.anomalyValue.min = String(-DANE.limityAnomalii.MAKS_WARTOSC);
+    el.anomalyValue.max = String(DANE.limityAnomalii.MAKS_WARTOSC);
+    el.anomalyDays.max = String(DANE.limityAnomalii.MAKS_DNI);
 
     el.anomalyPreset.addEventListener("change", () => wypelnijFormularzAnomalii(el.anomalyPreset.value));
     // Data początku podąża za bieżącym dniem, dopóki użytkownik jej nie zmieni.
@@ -35,14 +34,14 @@ function zbudujZakladkeAnomalii() {
     });
     el.anomalyToday.addEventListener("click", () => {
         delete el.anomalyStart.dataset.reczna;
-        el.anomalyStart.value = kalendarz().data;
+        el.anomalyStart.value = stan.kalendarz.data;
     });
     el.anomalyAdd.addEventListener("click", dodajAnomalieZFormularza);
 
     // Szansa na losowe fale = parametry "anomalie.<typ>.szansa" (parametry.js),
     // więc zapisuje się w pliku mapy i działa w scenariuszach.
     el.szanseFal = {};
-    for (const typ of Object.keys(LOSOWE_ANOMALIE)) {
+    for (const typ of DANE.losoweAnomalie) {
         const etykieta = document.createElement("label");
         etykieta.htmlFor = "randomChance-" + typ;
         etykieta.dataset.typ = typ;
@@ -73,7 +72,7 @@ function zbudujZakladkeAnomalii() {
         }
 
         const wartosc = pole.dataset.pole === "start" ? pole.value : Number(pole.value);
-        wykonajNaAnomalii(() => zmienAnomalie(id, { [pole.dataset.pole]: wartosc }));
+        wykonajNaAnomalii("zmienAnomalie", { id, zmiany: { [pole.dataset.pole]: wartosc } });
     });
 
     el.anomaliesList.addEventListener("click", (zdarzenie) => {
@@ -87,27 +86,27 @@ function zbudujZakladkeAnomalii() {
         const akcja = przycisk.dataset.akcja;
 
         if (akcja === "usun") {
-            wykonajNaAnomalii(() => usunAnomalie(id));
+            wykonajNaAnomalii("usunAnomalie", { id });
         } else if (akcja === "koniec") {
-            wykonajNaAnomalii(() => zakonczAnomalieDzis(id));
+            wykonajNaAnomalii("zakonczAnomalie", { id });
         } else if (akcja === "dluzej" || akcja === "krocej") {
             const anomalia = stan.anomalie.find(a => a.id === id);
-            wykonajNaAnomalii(() => zmienAnomalie(id, { dni: anomalia.dni + (akcja === "dluzej" ? 1 : -1) }));
+            wykonajNaAnomalii("zmienAnomalie", { id, zmiany: { dni: anomalia.dni + (akcja === "dluzej" ? 1 : -1) } });
         }
     });
 }
 
-function zastosujSzanseFal() {
+async function zastosujSzanseFal() {
     const nadpisania = { ...stan.parametry };
 
     for (const [typ, pole] of Object.entries(el.szanseFal)) {
         nadpisania[`anomalie.${typ}.szansa`] = pole.value.trim() === "" ? NaN : Number(pole.value);
     }
 
-    const kontrola = sprawdzParametry(nadpisania);
+    const kontrola = await zapytaj("sprawdzParametry", { zmiany: nadpisania });
 
     if (!kontrola.ok) {
-        el.randomMessage.textContent = t("paramsErrorPrefix") + ": " + tekstBleduParametrow(kontrola);
+        el.randomMessage.textContent = t("paramsErrorPrefix") + ": " + opisBledu(kontrola);
         el.randomMessage.className = "message error";
         return;
     }
@@ -116,14 +115,14 @@ function zastosujSzanseFal() {
         delete pole.dataset.edytowane;
     }
 
-    if (zastosujParametryZFormularza(nadpisania)) {
+    if (await zastosujParametryZFormularza(nadpisania)) {
         el.randomMessage.textContent = t("paramsApplied", { n: liczbaZmienionychParametrow() });
         el.randomMessage.className = "message ok";
     }
 }
 
 function wypelnijFormularzAnomalii(wzorzec) {
-    const w = WZORCE_ANOMALII[wzorzec];
+    const w = DANE.wzorceAnomalii[wzorzec];
 
     if (!w) {
         return;
@@ -140,14 +139,14 @@ function pokazKomunikatAnomalii(tekst, rodzaj = "info") {
     el.anomalyMessage.className = "message " + rodzaj;
 }
 
-function wykonajNaAnomalii(operacja) {
-    const wynik = operacja();
+async function wykonajNaAnomalii(operacja, argumenty) {
+    const wynik = await zapytaj(operacja, argumenty);
 
-    pokazKomunikatAnomalii(wynik.ok ? "" : t(wynik.powod, { maks: LIMITY_ANOMALII.MAKS_LICZBA }), wynik.ok ? "info" : "error");
+    pokazKomunikatAnomalii(wynik.ok ? "" : opisBledu(wynik), wynik.ok ? "info" : "error");
     renderujWszystko();
 }
 
-function dodajAnomalieZFormularza() {
+async function dodajAnomalieZFormularza() {
     const chmury = el.anomalyClouds.value;
     const wiatr = el.anomalyWind.value;
 
@@ -170,24 +169,24 @@ function dodajAnomalieZFormularza() {
         opis.wartosc = NaN;
     }
 
-    const wynik = dodajAnomalie(opis);
+    const wynik = await zapytaj("dodajAnomalie", opis);
 
     if (wynik.ok) {
         const a = stan.anomalie.find(x => x.id === wynik.id);
-        pokazKomunikatAnomalii(t("anomalyAdded", { od: fmtData(a.start, stan.lang), do: fmtData(koniecAnomalii(a), stan.lang) }), "ok");
+        pokazKomunikatAnomalii(t("anomalyAdded", { od: fmtData(a.start, stan.lang), do: fmtData(a.koniec, stan.lang) }), "ok");
         renderujWszystko();
     } else {
-        pokazKomunikatAnomalii(t(wynik.powod, { maks: LIMITY_ANOMALII.MAKS_LICZBA }), "error");
+        pokazKomunikatAnomalii(opisBledu(wynik), "error");
     }
 }
 
 // Napisy zależne od języka (wzorce, opcje pogody).
 function renderujListyAnomalii() {
-    wypelnijSelect(el.anomalyPreset, Object.keys(WZORCE_ANOMALII).map(id => ({ wartosc: id, etykieta: t("anomalyPresets." + id) })));
+    wypelnijSelect(el.anomalyPreset, Object.keys(DANE.wzorceAnomalii).map(id => ({ wartosc: id, etykieta: t("anomalyPresets." + id) })));
     wypelnijSelect(el.anomalyClouds, [{ wartosc: "", etykieta: t("anomalyRandomWeather") },
-        ...Object.keys(ZACHMURZENIE).map(id => ({ wartosc: id, etykieta: t("clouds." + id) }))]);
+        ...DANE.zachmurzenie.map(id => ({ wartosc: id, etykieta: t("clouds." + id) }))]);
     wypelnijSelect(el.anomalyWind, [{ wartosc: "", etykieta: t("anomalyRandomWeather") },
-        ...Object.keys(WIATR).map(id => ({ wartosc: id, etykieta: t("winds." + id) }))]);
+        ...DANE.wiatr.map(id => ({ wartosc: id, etykieta: t("winds." + id) }))]);
 
     for (const etykieta of el.randomChances.querySelectorAll("label")) {
         etykieta.textContent = t("randomChance", { typ: t("randomAnomalies." + etykieta.dataset.typ) });
@@ -200,25 +199,25 @@ function renderujListyAnomalii() {
 }
 
 function stanAnomalii(a) {
-    const dzis = kalendarz().data;
+    const dzis = stan.kalendarz.data;
 
     if (dzis < a.start) {
         return "planned";
     }
 
-    return dzis > koniecAnomalii(a) ? "finished" : "active";
+    return dzis > a.koniec ? "finished" : "active";
 }
 
 // Szanse (pola formularza) i fale wylosowane w bieżącym roku kalendarzowym.
 function renderujLosoweFale() {
     for (const [typ, pole] of Object.entries(el.szanseFal)) {
         if (!pole.dataset.edytowane) {
-            pole.value = String(LOSOWE_ANOMALIE[typ].szansa);
+            pole.value = String(wartoscParametru(`anomalie.${typ}.szansa`));
         }
     }
 
-    const { rok } = kalendarz();
-    const fale = losoweFaleRoku(rok).filter(a => a.start.startsWith(String(rok)) || koniecAnomalii(a).startsWith(String(rok)));
+    const { rok } = stan.kalendarz;
+    const fale = stan.losoweFale.filter(a => a.start.startsWith(String(rok)) || a.koniec.startsWith(String(rok)));
     el.randomYearTitle.textContent = t("randomThisYear", { rok });
 
     el.randomList.innerHTML = fale.length
@@ -230,7 +229,7 @@ function renderujLosoweFale() {
                     <strong>${a.wartosc >= 0 ? "🔥" : "❄️"} ${fmtZnak(a.wartosc)}°C</strong>
                     <span class="anomaly-state">${t("anomalyRandomLabel")} · ${t("anomalyState." + s)}</span>
                 </div>
-                <div class="anomaly-dates">${fmtData(a.start, stan.lang)} – ${fmtData(koniecAnomalii(a), stan.lang)} (${a.dni} d)</div>
+                <div class="anomaly-dates">${fmtData(a.start, stan.lang)} – ${fmtData(a.koniec, stan.lang)} (${a.dni} d)</div>
             </div>`;
         }).join("")
         : `<p class="hint">${t("randomNone")}</p>`;
@@ -241,17 +240,16 @@ function renderujAnomalie() {
         return;
     }
 
-    const aktywne = aktywneAnomalie();
-    const dzisiaj = anomaliaDnia();
-    const klucz = aktywne.length ? "anomalyNowManual"
-        : stan.klimat.reczny ? "anomalyNowNone"
-        : losoweAnomalieDnia().length ? "anomalyNowRandomWave" : "anomalyNowRandom";
-    el.anomalyNow.textContent = t(klucz, { v: fmtZnak(dzisiaj) });
+    const { wartosc, zrodlo } = stan.anomaliaDnia;
+    const klucze = {
+        wywolana: "anomalyNowManual", brak: "anomalyNowNone", fala: "anomalyNowRandomWave", losowa: "anomalyNowRandom"
+    };
+    el.anomalyNow.textContent = t(klucze[zrodlo], { v: fmtZnak(wartosc) });
 
     renderujLosoweFale();
 
     if (!el.anomalyStart.dataset.reczna || !el.anomalyStart.value) {
-        el.anomalyStart.value = kalendarz().data;
+        el.anomalyStart.value = stan.kalendarz.data;
     }
 
     if (!stan.anomalie.length) {
@@ -275,7 +273,7 @@ function renderujAnomalie() {
                 <strong>${ikona} ${fmtZnak(a.wartosc)}°C</strong>
                 <span class="anomaly-state">${t("anomalyState." + s)}</span>
             </div>
-            <div class="anomaly-dates">${fmtData(a.start, stan.lang)} – ${fmtData(koniecAnomalii(a), stan.lang)}</div>
+            <div class="anomaly-dates">${fmtData(a.start, stan.lang)} – ${fmtData(a.koniec, stan.lang)}</div>
             <div class="anomaly-weather">${esc(pogoda)}</div>
             <div class="anomaly-fields">
                 <label>${t("anomalyStart")}

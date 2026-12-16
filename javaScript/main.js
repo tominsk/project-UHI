@@ -1,22 +1,31 @@
 // =====================================================================
-// main.js — start aplikacji
+// main.js — start strony
 //
 // Kolejność ładowania skryptów (patrz index.html):
-//   config -> utils -> terrain -> parametry -> translations -> state   (dane, bez DOM)
-//   simulation -> miasta -> storage                         (model, też bez DOM)
+//   dane.js (z serwera) -> config -> utils -> terrain -> parametry -> translations -> state
+//   api                                                     (rozmowa z modelem w Pythonie)
 //   dom -> charts -> render -> anomalie -> ui               (interfejs)
 //   main                                                    (ten plik)
+//   raport
 // =====================================================================
 
-function uruchom() {
+async function uruchom() {
+    document.body.inert = true;             // bez klikania, dopóki nie ma miasta
+
     zbudujDom();
     zbudujZakladkeAnomalii();
     podlaczZdarzenia();
 
-    nowaSymulacja();
+    const wynik = await zapytaj("nowaSymulacja");
+
+    if (!wynik.ok) {
+        return;                             // komunikat pokazał już api.js
+    }
+
     wypelnijFormularzParametrow();
     odswiezJezyk();
     wypelnijFormularzPokrycia();
+    document.body.inert = false;
 }
 
 uruchom();

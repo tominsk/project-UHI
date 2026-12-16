@@ -1,13 +1,13 @@
 // =====================================================================
 // raport.js — symulacja wybranej liczby tur i raport CSV
 //
-// Dodatek: nie zmienia modelu ani pozostałych plików. W index.html wczytaj
-// go PO main.js. Korzysta z: stan, el, nastepnaTura(), kalendarz(), t(),
-// renderujWszystko(), pokazKomunikat().
+// Tury liczy model (operacja "turyDoRaportu"), porcjami, żeby było widać
+// postęp. W index.html wczytaj ten plik PO main.js.
 // =====================================================================
 
 const DOMYSLNA_LICZBA_TUR = 100;
 const MAKS_LICZBA_TUR = 3653;      // 10 lat symulacji (z latami przestępnymi)
+const TUR_NARAZ = 30;              // po tylu turach odświeża się licznik postępu
 
 // Nazwa z tłumaczeń bez emoji (czytelniejsze dane w arkuszu / QGIS).
 function nazwaDoRaportu(klucz) {
@@ -20,26 +20,23 @@ function liczbaDoRaportu(liczba, miejsca = 2) {
     return stan.lang === "pl" ? tekst.replace(".", ",") : tekst;
 }
 
-function wierszRaportu() {
-    const data = kalendarz();
-    const s = stan.statystyki;
-
+function wierszRaportu(w) {
     return [
-        stan.losowanie.ziarno,
-        stan.tura,
-        data.data,
-        nazwaDoRaportu("seasons." + data.pora),
-        nazwaDoRaportu("phases." + data.faza),
-        nazwaDoRaportu("clouds." + stan.klimat.zachmurzenie),
-        nazwaDoRaportu("winds." + stan.klimat.wiatr),
-        liczbaDoRaportu(stan.miasto[0].skladniki.baza),
-        liczbaDoRaportu(s.odniesienie),
-        liczbaDoRaportu(s.srednia),
-        liczbaDoRaportu(s.deltaSrednia),
-        liczbaDoRaportu(s.min),
-        liczbaDoRaportu(s.max),
-        s.przegrzane,
-        liczbaDoRaportu(s.procentPrzegrzanych, 1)
+        w.ziarno,
+        w.tura,
+        w.data,
+        nazwaDoRaportu("seasons." + w.pora),
+        nazwaDoRaportu("phases." + w.faza),
+        nazwaDoRaportu("clouds." + w.zachmurzenie),
+        nazwaDoRaportu("winds." + w.wiatr),
+        liczbaDoRaportu(w.tlo),
+        liczbaDoRaportu(w.odniesienie),
+        liczbaDoRaportu(w.srednia),
+        liczbaDoRaportu(w.deltaSrednia),
+        liczbaDoRaportu(w.min),
+        liczbaDoRaportu(w.max),
+        w.przegrzane,
+        liczbaDoRaportu(w.procentPrzegrzanych, 1)
     ];
 }
 
@@ -94,20 +91,31 @@ async function symulujZRaportem(przycisk, pole) {
     const start = performance.now();
 
     try {
-        const wiersze = stan.tura === 0 ? [wierszRaportu()] : [];
+        const tury = [];
 
-        while (wiersze.length < liczbaTur) {
-            zaslona.textContent = `${wiersze.length} / ${liczbaTur}`;
-            await new Promise(gotowe => setTimeout(gotowe, 0));   // pokaż postęp
+        while (tury.length < liczbaTur) {
+            zaslona.textContent = `${tury.length} / ${liczbaTur}`;
 
-            nastepnaTura();
-            wiersze.push(wierszRaportu());
+            const wynik = await zapytaj("turyDoRaportu", {
+                ile: Math.min(TUR_NARAZ, liczbaTur - tury.length),
+                odObecnej: tury.length === 0 && stan.tura === 0
+            });
+
+            if (!wynik.ok) {
+                return;             // komunikat pokazał już api.js
+            }
+
+            tury.push(...wynik.wiersze);
         }
 
-        const bok = Math.round(Math.sqrt(stan.miasto.length));
+        if (!(await zapytaj("stan")).ok) {
+            return;
+        }
+
+        const bok = CONFIG.ROZMIAR_MIASTA;
         pobierzCsv(
-            `raport_${bok}x${bok}_tury_${wiersze[0][0]}-${stan.tura}.csv`,
-            zbudujCsv(wiersze)
+            `raport_${bok}x${bok}_tury_${tury[0].ziarno}-${stan.tura}.csv`,
+            zbudujCsv(tury.map(wierszRaportu))
         );
 
         renderujWszystko();

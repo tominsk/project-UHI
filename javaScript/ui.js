@@ -1,22 +1,41 @@
 // =====================================================================
 // ui.js — obsługa zdarzeń: przyciski, mapa, zakładki, zapis/odczyt
 //
-// Każda akcja ma ten sam kształt: zmień stan (simulation.js / storage.js),
-// potem odśwież widok (render.js). Wcześniej logika modelu, odświeżanie
-// i obsługa przycisków były przemieszane w simulation.js, ui.js i main.js.
+// Każda akcja ma ten sam kształt: poproś model o operację (api.js), potem
+// odśwież widok (render.js).
 // =====================================================================
+
+// Operacja bez własnych komunikatów: model, potem cały widok.
+async function wykonajIOdswiez(operacja, argumenty) {
+    const wynik = await zapytaj(operacja, argumenty);
+
+    if (wynik.ok) {
+        renderujWszystko();
+    }
+
+    return wynik.ok;
+}
+
+function dzielnicaPoId(id) {
+    return stan.dzielnice.find(dzielnica => dzielnica.id === id) || null;
+}
 
 // Dzielnica wybrana na liście w lewym panelu (null = "bez dzielnicy").
 function wybranaDzielnica() {
     return el.districtSelect.value === "" ? null : dzielnicaPoId(Number(el.districtSelect.value));
 }
 
-function utworzDzielniceZFormularza() {
-    const dzielnica = utworzDzielnice(el.districtTypeSelect.value, el.districtName.value);
+async function utworzDzielniceZFormularza() {
+    const wynik = await zapytaj("utworzDzielnice", {
+        typ: el.districtTypeSelect.value,
+        nazwa: el.districtName.value
+    });
 
-    if (!dzielnica) {
+    if (!wynik.ok) {
         return;
     }
+
+    const dzielnica = dzielnicaPoId(wynik.id);
 
     el.districtName.value = "";
     renderujWszystko();
@@ -25,7 +44,7 @@ function utworzDzielniceZFormularza() {
     pokazKomunikat(t("districtCreated", { nazwa: etykietaDzielnicy(dzielnica) }));
 }
 
-function przypiszZaznaczoneDoDzielnicy() {
+async function przypiszZaznaczoneDoDzielnicy() {
     const liczbaPol = stan.zaznaczone.length;
 
     if (!liczbaPol) {
@@ -35,7 +54,12 @@ function przypiszZaznaczoneDoDzielnicy() {
 
     const dzielnica = wybranaDzielnica();
 
-    if (!przypiszDzielnice([...stan.zaznaczone], dzielnica ? dzielnica.id : null)) {
+    const wynik = await zapytaj("przypiszDzielnice", {
+        pola: stan.zaznaczone,
+        id: dzielnica ? dzielnica.id : null
+    });
+
+    if (!wynik.ok) {
         return;
     }
 
@@ -49,7 +73,7 @@ function przypiszZaznaczoneDoDzielnicy() {
     );
 }
 
-function usunWybranaDzielnice() {
+async function usunWybranaDzielnice() {
     const dzielnica = wybranaDzielnica();
 
     if (!dzielnica) {
@@ -65,10 +89,9 @@ function usunWybranaDzielnice() {
         return;
     }
 
-    usunDzielnice(dzielnica.id);
-    renderujWszystko();
-
-    pokazKomunikat(t("districtDeleted", { nazwa }));
+    if (await wykonajIOdswiez("usunDzielnice", { id: dzielnica.id })) {
+        pokazKomunikat(t("districtDeleted", { nazwa }));
+    }
 }
 
 function podlaczZdarzenia() {
@@ -100,10 +123,10 @@ function podlaczZdarzenia() {
         }
     });
 
-    el.generatorEqual.addEventListener("click", () => wypelnijFormularzGeneratora(udzialyPoRowno()));
+    el.generatorEqual.addEventListener("click", () => wypelnijFormularzGeneratora(DANE.udzialyPoRowno));
     el.generateCity.addEventListener("click", generujNoweMiasto);
     el.useCurrentSeed.addEventListener("click", () => {
-        el.seedInput.value = String(stan.losowanie.ziarno);
+        el.seedInput.value = String(stan.ziarno);
     });
 
     // --- parametry modelu ---
@@ -120,7 +143,7 @@ function podlaczZdarzenia() {
     el.paramsReset.addEventListener("click", () => zastosujParametryZFormularza({}));
 
     el.paramsSave.addEventListener("click", () => {
-        // Ten sam obiekt "parametry" można wkleić do scenariusza (uruchom.js).
+        // Ten sam obiekt "parametry" można wkleić do scenariusza (scenariusze/README.md).
         pobierzPlik("parametry.json", JSON.stringify({ parametry: stan.parametry }, null, 2) + "\n");
     });
 
@@ -134,15 +157,9 @@ function podlaczZdarzenia() {
         renderujStatus();
     });
 
-    el.nextTurnButton.addEventListener("click", () => {
-        nastepnaTura();
-        renderujWszystko();
-    });
+    el.nextTurnButton.addEventListener("click", () => wykonajIOdswiez("nastepnaTura"));
 
-    el.seasonButton.addEventListener("click", () => {
-        zmienPoreRoku();
-        renderujWszystko();
-    });
+    el.seasonButton.addEventListener("click", () => wykonajIOdswiez("nastepnaPora"));
 
     // Pytamy tylko, gdy jest co stracić (historia po turze 0).
     el.resetTimeButton.addEventListener("click", () => {
@@ -150,8 +167,7 @@ function podlaczZdarzenia() {
             return;
         }
 
-        resetujDoTuryZero();
-        renderujWszystko();
+        wykonajIOdswiez("resetuj");
     });
 
     el.langButton.addEventListener("click", () => {
@@ -161,42 +177,53 @@ function podlaczZdarzenia() {
 
     // --- edycja zaznaczonych pól ---
 
-    el.changeTerrainButton.addEventListener("click", () => {
+    el.changeTerrainButton.addEventListener("click", async () => {
         if (!stan.zaznaczone.length) {
             pokazKomunikat(t("noSelection"));
             return;
         }
 
-        zmienTeren([...stan.zaznaczone], el.terrainSelect.value);
+        const wynik = await zapytaj("teren", { pola: stan.zaznaczone, typ: el.terrainSelect.value });
+
+        if (!wynik.ok) {
+            return;
+        }
+
         wyczyscZaznaczenie();
         wypelnijFormularzPokrycia();
         renderujWszystko();
     });
 
-    el.applyCoverage.addEventListener("click", () => {
-        const wynik = zastosujPokrycie([...stan.zaznaczone], odczytajPokrycieZFormularza());
+    el.applyCoverage.addEventListener("click", async () => {
+        const liczbaPol = stan.zaznaczone.length;
+        const wynik = await zapytaj("pokrycie", {
+            pola: stan.zaznaczone,
+            pokrycie: odczytajPokrycieZFormularza()
+        });
 
         if (!wynik.ok) {
             pokazKomunikatPokrycia(
-                wynik.powod === "suma"
-                    ? t("coverageMustBe100", { suma: wynik.suma })
-                    : t("noSelection"),
+                wynik.klucz === "suma" ? t("coverageMustBe100", wynik.parametry)
+                    : wynik.klucz === "brakZaznaczenia" ? t("noSelection")
+                    : opisBledu(wynik),
                 "error"
             );
             return;
         }
-
-        const liczbaPol = stan.zaznaczone.length;
 
         wyczyscZaznaczenie();
         renderujWszystko();
         pokazKomunikatPokrycia(t("coverageApplied", { n: liczbaPol }), "ok");
     });
 
-    el.applyMaterials.addEventListener("click", () => {
-        const wynik = zmienMaterialy([...stan.zaznaczone], {
-            dach: el.roofSelect.value || undefined,
-            nawierzchnia: el.pavementSelect.value || undefined
+    el.applyMaterials.addEventListener("click", async () => {
+        // undefined nie trafia do zapytania, więc ten materiał zostaje bez zmian
+        const wynik = await zapytaj("materialy", {
+            pola: stan.zaznaczone,
+            zmiana: {
+                dach: el.roofSelect.value || undefined,
+                nawierzchnia: el.pavementSelect.value || undefined
+            }
         });
 
         if (!wynik.ok) {
@@ -206,7 +233,7 @@ function podlaczZdarzenia() {
                 brakPowierzchni: "materialsNoSurface"
             };
 
-            pokazKomunikatMaterialow(t(klucze[wynik.powod]), "error");
+            pokazKomunikatMaterialow(wynik.klucz in klucze ? t(klucze[wynik.klucz]) : opisBledu(wynik), "error");
             return;
         }
 
@@ -236,24 +263,26 @@ function podlaczZdarzenia() {
 
     // --- cofnij / ponów ---
 
-    el.undoButton.addEventListener("click", () => {
-        if (cofnij()) {
+    el.undoButton.addEventListener("click", async () => {
+        if (await wykonajIOdswiez("cofnij")) {
             wypelnijFormularzPokrycia();
-            renderujWszystko();
         }
     });
 
-    el.redoButton.addEventListener("click", () => {
-        if (ponow()) {
+    el.redoButton.addEventListener("click", async () => {
+        if (await wykonajIOdswiez("ponow")) {
             wypelnijFormularzPokrycia();
-            renderujWszystko();
         }
     });
 
     // --- zapis / odczyt ---
 
-    el.saveButton.addEventListener("click", () => {
-        pobierzPlik("miasto.json", JSON.stringify(serializujStan()));
+    el.saveButton.addEventListener("click", async () => {
+        const wynik = await zapytaj("zapisz");
+
+        if (wynik.ok) {
+            pobierzPlik("miasto.json", JSON.stringify(wynik.dane));
+        }
     });
 
     el.loadButton.addEventListener("click", () => el.loadInput.click());
@@ -341,16 +370,31 @@ function podlaczZdarzenia() {
         czyscPodswietlenie();
     });
 
-    // Ręczna pogoda zostaje zablokowana na kolejne tury (simulation.js).
-    el.applyClimate.addEventListener("click", () => {
-        ustawKlimat(el.weatherSelect.value, el.windSelect.value);
-        renderujWszystko();
-    });
+    // Ręczna pogoda zostaje zablokowana na kolejne tury.
+    el.applyClimate.addEventListener("click", () => wykonajIOdswiez("pogoda", {
+        zachmurzenie: el.weatherSelect.value,
+        wiatr: el.windSelect.value
+    }));
 
-    el.randomClimate.addEventListener("click", () => {
-        odblokujKlimat();
-        renderujWszystko();
-    });
+    el.randomClimate.addEventListener("click", () => wykonajIOdswiez("pogodaLosowa"));
+}
+
+// --- zaznaczanie pól ---
+
+function przelaczZaznaczenie(index) {
+    const pozycja = stan.zaznaczone.indexOf(index);
+
+    if (pozycja >= 0) {
+        stan.zaznaczone.splice(pozycja, 1);
+    } else {
+        stan.zaznaczone.push(index);
+    }
+
+    stan.aktywnePole = index;
+}
+
+function wyczyscZaznaczenie() {
+    stan.zaznaczone = [];
 }
 
 // Czy zastąpienie miasta nowym skasuje pracę użytkownika. Świeżo wczytane
@@ -363,18 +407,21 @@ function odciskMiasta() {
 }
 
 function jestCoStracic() {
-    return stan.tura > 0 || stan.cofnij.length > 0 ||
+    return stan.tura > 0 || stan.moznaCofnac ||
         ((stan.dzielnice.length > 0 || stan.anomalie.length > 0) && odciskMiasta() !== nietknieteGotoweMiasto);
 }
 
-function wczytajWybraneMiasto() {
+async function wczytajWybraneMiasto() {
     if (jestCoStracic() && !window.confirm(t("confirmCityPreset"))) {
         return;
     }
 
     const id = el.cityPreset.value;
 
-    wczytajGotoweMiasto(id);
+    if (!(await zapytaj("gotoweMiasto", { id, jezyk: stan.lang })).ok) {
+        return;
+    }
+
     nietknieteGotoweMiasto = odciskMiasta();
 
     wypelnijFormularzPokrycia();
@@ -384,14 +431,14 @@ function wczytajWybraneMiasto() {
     el.cityPresetMessage.className = "message ok";
 }
 
-function generujNoweMiasto() {
+async function generujNoweMiasto() {
     const udzialy = odczytajUdzialyZFormularza();
-    const kontrola = sprawdzUdzialy(udzialy);
+    const kontrola = await zapytaj("podgladUdzialow", { udzialy });
 
     if (!kontrola.ok) {
         pokazKomunikatGeneratora(
-            kontrola.powod === "suma"
-                ? t("generatorMustBe100", { suma: kontrola.suma })
+            kontrola.klucz === "suma"
+                ? t("generatorMustBe100", kontrola.parametry)
                 : t("generatorInvalidValue"),
             "error"
         );
@@ -406,8 +453,8 @@ function generujNoweMiasto() {
     if (tekstZiarna !== "") {
         ziarno = /^\d+$/.test(tekstZiarna) ? Number(tekstZiarna) : NaN;
 
-        if (!poprawneZiarno(ziarno)) {
-            pokazKomunikatGeneratora(t("seedInvalid", { maks: MAKS_ZIARNO }), "error");
+        if (!(ziarno <= DANE.maksZiarno)) {
+            pokazKomunikatGeneratora(t("seedInvalid", { maks: DANE.maksZiarno }), "error");
             return;
         }
     }
@@ -417,25 +464,27 @@ function generujNoweMiasto() {
         return;
     }
 
-    nowaSymulacja(udzialy, ziarno);
+    if (!(await zapytaj("nowaSymulacja", { udzialy, ziarno })).ok) {
+        return;
+    }
 
     wypelnijFormularzPokrycia();
     renderujWszystko();
     pokazKomunikatGeneratora(
-        t("generatorDone", { n: stan.miasto.length, ziarno: stan.losowanie.ziarno }),
+        t("generatorDone", { n: stan.miasto.length, ziarno: stan.ziarno }),
         "ok"
     );
 }
 
-// Parametry modelu (parametry.js): sprawdzenie, pytanie o utratę historii,
+// Parametry modelu (uhi/parametry.py): sprawdzenie, pytanie o utratę historii,
 // zastosowanie i powrót do tury 0 — model z nowymi parametrami startuje ze
 // stanu ustalonego, jak po wygenerowaniu miasta. Przy błędzie nic się nie zmienia.
 // Zwraca true, jeśli parametry zastosowano.
-function zastosujParametryZFormularza(nadpisania, komunikatOk = "paramsApplied") {
-    const kontrola = sprawdzParametry(nadpisania);
+async function zastosujParametryZFormularza(nadpisania, komunikatOk = "paramsApplied") {
+    const kontrola = await zapytaj("sprawdzParametry", { zmiany: nadpisania });
 
     if (!kontrola.ok) {
-        renderujStanParametrow(`${t("paramsErrorPrefix")}: ${tekstBleduParametrow(kontrola)}`, "error");
+        renderujStanParametrow(`${t("paramsErrorPrefix")}: ${opisBledu(kontrola)}`, "error");
         return false;
     }
 
@@ -443,8 +492,9 @@ function zastosujParametryZFormularza(nadpisania, komunikatOk = "paramsApplied")
         return false;
     }
 
-    zastosujParametry(nadpisania);
-    resetujDoTuryZero();
+    if (!(await zapytaj("parametry", { zmiany: nadpisania })).ok) {
+        return false;
+    }
 
     wypelnijFormularzParametrow();
     renderujListeMaterialow();
@@ -474,7 +524,7 @@ async function wczytajPlikParametrow(zdarzenie) {
         }
 
         const nadpisania = dane && typeof dane === "object" && "parametry" in dane ? dane.parametry : dane;
-        zastosujParametryZFormularza(nadpisania, "paramsLoaded");
+        await zastosujParametryZFormularza(nadpisania, "paramsLoaded");
     } finally {
         zdarzenie.target.value = "";
     }
@@ -508,8 +558,8 @@ function pobierzPlik(nazwa, tekst) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function pokazBladWczytania(klucz, parametry) {
-    pokazKomunikat(`${t("loadErrorPrefix")}: ${t(klucz, parametry)}`, "error");
+function pokazBladWczytania(blad) {
+    pokazKomunikat(`${t("loadErrorPrefix")}: ${opisBledu(blad)}`, "error");
 }
 
 // Wcześniej: brak obsługi błędu JSON, a ponowne wczytanie tego samego pliku
@@ -527,14 +577,14 @@ async function wczytajPlik(zdarzenie) {
         try {
             dane = JSON.parse(await plik.text());
         } catch (blad) {
-            pokazBladWczytania("loadBadJson");
+            pokazBladWczytania({ klucz: "loadBadJson" });
             return;
         }
 
-        const wynik = odtworzStan(dane);
+        const wynik = await zapytaj("wczytaj", { dane });
 
         if (!wynik.ok) {
-            pokazBladWczytania(wynik.klucz, wynik.parametry);
+            pokazBladWczytania(wynik);
             return;
         }
 
@@ -554,7 +604,7 @@ async function wczytajPlik(zdarzenie) {
     }
 }
 
-// Siatka z QGIS (CSV / GeoJSON) -> nowa mapa w turze 0 (import.js).
+// Siatka z QGIS (CSV / GeoJSON) -> nowa mapa w turze 0 (uhi/importer.py).
 async function importujPlikQgis(zdarzenie) {
     const plik = zdarzenie.target.files[0];
 
@@ -563,10 +613,10 @@ async function importujPlikQgis(zdarzenie) {
     }
 
     try {
-        const wynik = importujZQgis(await plik.text(), plik.name);
+        const wynik = await zapytaj("importuj", { tekst: await plik.text(), nazwa: plik.name });
 
         if (!wynik.ok) {
-            pokazKomunikat(`${t("importErrorPrefix")}: ${t(wynik.klucz, wynik.parametry)}`, "error");
+            pokazKomunikat(`${t("importErrorPrefix")}: ${opisBledu(wynik)}`, "error");
             return;
         }
 
