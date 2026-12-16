@@ -16,14 +16,40 @@ odtwarza się z scenariusza i commita modelu zapisanego w `metadane.json`).
 | `nazwa` | nie (domyślnie nazwa pliku) | nazwa folderu wyników; litery, cyfry, spacje, `. _ -` |
 | `opis` | nie | dowolny tekst, trafia do metadanych |
 | `ziarna` | nie (domyślnie `[1]`) | lista ziaren; każde to osobna symulacja (seria Monte Carlo). Zamiast listy można podać `"ziarno": 7` |
-| `miasto` | nie | `{ "udzialy": { "block": 50, ... } }` — generator (suma 100%), albo `{ "plik": "mapa.json" }` — mapa zapisana w symulatorze, albo `{ "qgis": "siatka.csv" }` — siatka z QGIS, CSV lub GeoJSON (docs/import-qgis.md; ścieżki względem pliku scenariusza); bez tego pola: miasto losowe |
-| `dataStartowa` | nie | data tury 0, np. `"2026-07-01"`; domyślnie z pliku mapy albo `CONFIG.DATA_STARTOWA` (1 czerwca 2026) |
+| `miasto` | nie | `{ "udzialy": { "block": 50, ... } }` — generator (suma 100%), albo `{ "plik": "mapa.json" }` — mapa zapisana w symulatorze, albo `{ "qgis": "siatka.csv" }` — siatka z QGIS, CSV lub GeoJSON (docs/import-qgis.md; ścieżki względem pliku scenariusza), albo `{ "gotowe": "betonowe" }` — gotowe miasto (patrz niżej); bez tego pola: miasto losowe |
+| `dataStartowa` | nie | data tury 0, np. `"2026-07-01"`; domyślnie z pliku mapy, gotowego miasta albo `CONFIG.DATA_STARTOWA` (1 czerwca 2026) |
 | `edycje` | nie | lista zmian stosowanych po zbudowaniu miasta (patrz niżej) |
 | `pogoda` | nie (domyślnie `"losowa"`) | `"losowa"` (z ziarna) albo stała: `{ "zachmurzenie": "lowClouds", "wiatr": "noWind" }` |
-| `anomalie` | nie (domyślnie z pliku mapy albo brak) | fale upałów / mrozów: `[{ "start": "2026-07-10", "dni": 7, "wartosc": 6, "pogoda": { "zachmurzenie": "lowClouds", "wiatr": "noWind" } }]`; `pogoda` może być `null` (losowa). W dniach anomalii jej siła zastępuje losową anomalię temperatury (docs/model.md, p. 4.6) |
+| `anomalie` | nie (domyślnie z pliku mapy albo gotowego miasta, inaczej brak; `[]` usuwa) | fale upałów / mrozów: `[{ "start": "2026-07-10", "dni": 7, "wartosc": 6, "pogoda": { "zachmurzenie": "lowClouds", "wiatr": "noWind" } }]`; `pogoda` może być `null` (losowa). W dniach anomalii jej siła zastępuje losową anomalię temperatury (docs/model.md, p. 4.6) |
 | `parametry` | nie (domyślnie `{}`) | parametry modelu zmienione ręcznie, np. `{ "teren.block.lato": 1.3, "wymiana.dyfuzja": 0.04 }` (patrz niżej) |
 | `tury` | tak | liczba kroków czasu (dni) po turze 0 |
 | `wyniki` | nie | `{ "katalog": "wyniki", "polaKoncowe": true, "formatPl": false }`; `formatPl: true` = `;` i przecinek dziesiętny (polski Excel) |
+
+### Gotowe miasta
+
+Schematyczne plany typowych układów miejskich z dzielnicami i materiałami
+(`javaScript/miasta.js`). To nie są mapy konkretnych miast. W symulatorze:
+zakładka „Generator” → „Gotowe miasta”.
+
+| `gotowe` | Miasto |
+|---|---|
+| `stareMiasto` | stare miasto z plantami nad rzeką |
+| `blokowisko` | osiedle z wielkiej płyty |
+| `centrumBiznesowe` | wieżowce wokół placu |
+| `miastoPrzemyslowe` | strefa hal oddzielona kanałem i lasem |
+| `miastoOgrod` | domy z ogrodami, małe centrum |
+| `miastoNadmorskie` | morze, promenada, centrum |
+| `betonowe` | śródmieście bez zieleni (wariant A) |
+| `zielone` | to samo śródmieście po przebudowie (wariant B) |
+
+Każde zaczyna się 1 lipca 2026 i ma falę upałów od 8 lipca (7 dni, +6°C);
+`dataStartowa` i `anomalie` scenariusza zastępują te wartości. Przy tym samym
+ziarnie pogoda we wszystkich jest identyczna, a `betonowe` i `zielone` mają
+te same budynki o tych samych wysokościach. Przykład pary:
+
+```
+node narzedzia/uruchom.js scenariusze/przyklad-E-betonowe.json scenariusze/przyklad-F-zielone.json
+```
 
 ### Edycje
 

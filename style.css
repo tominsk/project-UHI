@@ -696,6 +696,27 @@ label[for="districtTypeSelect"] {
     border-color: var(--accent);
 }
 
+/* gotowe miasta: miniatura planu + opis */
+.city-preset {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.city-preset canvas {
+    width: 100px;
+    height: 100px;
+    border-radius: 4px;
+}
+
+.city-preset p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--text-muted);
+}
+
 /* generator: wiersz = etykieta typu, procent, liczba pól */
 .generator-row {
     display: grid;

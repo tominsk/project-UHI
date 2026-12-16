@@ -82,6 +82,11 @@ function podlaczZdarzenia() {
         });
     });
 
+    // --- gotowe miasta ---
+
+    el.cityPreset.addEventListener("change", renderujPodgladGotowegoMiasta);
+    el.loadCityPreset.addEventListener("click", wczytajWybraneMiasto);
+
     // --- generator ---
 
     el.generatorRows.addEventListener("input", () => {
@@ -348,6 +353,37 @@ function podlaczZdarzenia() {
     });
 }
 
+// Czy zastąpienie miasta nowym skasuje pracę użytkownika. Świeżo wczytane
+// gotowe miasto ma dzielnice i falę upałów, ale nie ma czego stracić —
+// dopiero zmiana pól, dzielnic, anomalii albo upływ czasu.
+let nietknieteGotoweMiasto = null;
+
+function odciskMiasta() {
+    return JSON.stringify([stan.dzielnice, stan.anomalie, stan.georeferencja]);
+}
+
+function jestCoStracic() {
+    return stan.tura > 0 || stan.cofnij.length > 0 ||
+        ((stan.dzielnice.length > 0 || stan.anomalie.length > 0) && odciskMiasta() !== nietknieteGotoweMiasto);
+}
+
+function wczytajWybraneMiasto() {
+    if (jestCoStracic() && !window.confirm(t("confirmCityPreset"))) {
+        return;
+    }
+
+    const id = el.cityPreset.value;
+
+    wczytajGotoweMiasto(id);
+    nietknieteGotoweMiasto = odciskMiasta();
+
+    wypelnijFormularzPokrycia();
+    renderujWszystko();
+
+    el.cityPresetMessage.textContent = t("cityPresetDone", { nazwa: gotoweMiastoPoId(id).nazwa[stan.lang] });
+    el.cityPresetMessage.className = "message ok";
+}
+
 function generujNoweMiasto() {
     const udzialy = odczytajUdzialyZFormularza();
     const kontrola = sprawdzUdzialy(udzialy);
@@ -377,10 +413,7 @@ function generujNoweMiasto() {
     }
 
     // Generator zastępuje całą symulację — pytamy, gdy jest co stracić.
-    const maDzielnice = Boolean(stan.dzielnice && stan.dzielnice.length > 0);
-    const jestCoStracic = stan.tura > 0 || maDzielnice || stan.cofnij.length > 0;
-
-    if (jestCoStracic && !window.confirm(t("confirmGenerate"))) {
+    if (jestCoStracic() && !window.confirm(t("confirmGenerate"))) {
         return;
     }
 

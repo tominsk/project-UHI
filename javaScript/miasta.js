@@ -1,0 +1,455 @@
+// =====================================================================
+// miasta.js — gotowe scenariusze miast (dane + budowa miasta, bez DOM)
+//
+// Każdy scenariusz to schematyczny plan 20 x 20 pól (2 x 2 km) typowego
+// układu miejskiego. To NIE są mapy konkretnych miast: rzeczywisty fragment
+// miasta wczytuje się z QGIS (import.js, docs/import-qgis.md).
+//
+// Nowy scenariusz = jeden wpis w GOTOWE_MIASTA (poprawność pilnują
+// tests/miasta.test.js; lista w interfejsie buduje się sama):
+//
+//   id         — używane w interfejsie i w scenariuszach: "miasto": { "gotowe": id }
+//   nazwa, opis — { pl, en }
+//   plan       — 20 napisów po 20 znaków, wiersz 0 = północ; LEGENDA_PLANU
+//   pokrycia   — (opcjonalne) { typ: { id: % } } zamiast domyślnego pokrycia typu;
+//                typ musi w nim zostać dominujący
+//   wysokosci  — (opcjonalne) { typ: [min, max] } w metrach zamiast zakresu typu
+//   materialy  — (opcjonalne) { typ: { dach, nawierzchnia } } (materialy.js)
+//   dzielnice  — [{ typ, nazwa: { pl, en }, obszary: [[w0, w1, k0, k1], ...] }]:
+//                prostokąty (włącznie); przy nakładaniu wygrywa późniejsza dzielnica;
+//                bez dzielnicy może zostać tylko woda (np. morze)
+//
+// Wszystkie scenariusze mają to samo domyślne ziarno, datę startową i falę
+// upałów, więc mają identyczną pogodę — wyniki różnych miast można
+// porównywać wprost.
+// =====================================================================
+
+const LEGENDA_PLANU = {
+    P: "park",
+    F: "forest",
+    W: "water",
+    R: "road",
+    D: "house",
+    B: "block",
+    H: "highrise",
+    S: "skyscraper",
+    I: "industrial",
+    Z: "plaza"
+};
+
+const START_GOTOWYCH_MIAST = {
+    ziarno: 2026,
+    dataStartowa: "2026-07-01",
+    // Wzorzec „Fala upałów” (config.js) po tygodniu zwykłej pogody.
+    anomalie: [{ start: "2026-07-08", ...WZORCE_ANOMALII.heatWave }]
+};
+
+const GOTOWE_MIASTA = [
+    {
+        id: "stareMiasto",
+        ikona: "🏰",
+        nazwa: { pl: "Stare miasto nad rzeką", en: "Old town by a river" },
+        opis: {
+            pl: "Zwarte śródmieście z rynkiem, otoczone pierścieniem plant, rzeka z zielonymi brzegami i domy na obrzeżach. Dachy z dachówki. Pokazuje, jak zieleń i woda chłodzą gęste centrum.",
+            en: "A compact centre with a market square, surrounded by a ring of parks, a river with green banks and houses on the outskirts. Tiled roofs. Shows how greenery and water cool a dense centre."
+        },
+        plan: [
+            "DDDRDDDDDDDDPWWWPPDD",
+            "DPDRDDDDDDDDPWWWPDDD",
+            "DDDRDDBBBBBBPWWWPDDD",
+            "DDDRBBBBBBBBBPWWWPDD",
+            "DDBRBPPPPPPPBPWWWPDD",
+            "DDBRPPBBBBBPPPWWWPDD",
+            "DBBRPBBBBBBBPPWWWPDD",
+            "BBBRPBBBBBBBPPWWWPBB",
+            "BBBRPBBBZZBBPPWWWPBB",
+            "RRRRRRRRZZRRRRRRRRRR",
+            "BBBRPBBBZZBBPPWWWPBB",
+            "BBBRPBBBBBBBPPWWWPBD",
+            "DBBRPBBBBBBBPPWWWPDD",
+            "DDBRPPBBBBBPPPWWWPDD",
+            "DDBRBPPPPPPPBPWWWPDD",
+            "DDDRBBBBBBBBBPWWWPDD",
+            "DDDRDDBBBBBBPWWWPDDD",
+            "DPDRDDDDDDDDPWWWPDDD",
+            "DDDRDDDDDDDPWWWPPFFF",
+            "DDDRDDDDDDPWWWPPFFFF"
+        ],
+        materialy: { block: { dach: "tileRoof" }, house: { dach: "tileRoof" } },
+        dzielnice: [
+            { typ: "residential", nazwa: { pl: "Przedmieście zachodnie", en: "Western suburb" }, obszary: [[0, 19, 0, 11]] },
+            { typ: "green", nazwa: { pl: "Dolina rzeki", en: "River valley" }, obszary: [[0, 19, 12, 17]] },
+            { typ: "residential", nazwa: { pl: "Zarzecze", en: "Across the river" }, obszary: [[0, 19, 18, 19]] },
+            { typ: "green", nazwa: { pl: "Planty", en: "Park ring" }, obszary: [[4, 14, 4, 12]] },
+            { typ: "cityCenter", nazwa: { pl: "Stare Miasto", en: "Old Town" }, obszary: [[6, 12, 5, 11]] }
+        ]
+    },
+    {
+        id: "blokowisko",
+        ikona: "🏢",
+        nazwa: { pl: "Osiedle z wielkiej płyty", en: "Panel-block housing estate" },
+        opis: {
+            pl: "Bloki 11-piętrowe rozstawione wśród zieleni, niższe bloki przy centrum handlowym, park ze stawem i pas domów na północy. Przykład wysokiej, ale luźnej zabudowy.",
+            en: "Eleven-storey blocks spread among greenery, lower blocks near a shopping centre, a park with a pond and a strip of houses in the north. An example of tall but open development."
+        },
+        plan: [
+            "DDDDDDDDDRDDDDDDDDDD",
+            "DDPDDDDDDRDDDDDPDDDD",
+            "HPHPHPHPHRPHPHPHPHPH",
+            "PHPHPHPHPRHPHPHPHPHP",
+            "HPHPBBPHPRPHPBBPHPHP",
+            "PHPHBBHPHRHPHBBHPHPH",
+            "HPHPPPPHPRPHPPPPHPHP",
+            "PHPHPHPHPRHPHPHPHPHP",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "BPBPBPBPBRZZIIPBPBPB",
+            "PBPBPBPBPRZZIIPPBPBP",
+            "BPBPBPBPBRZZRRPBPBPB",
+            "PBPBPBPBPRPBPBPBPBPB",
+            "HPHPHPHPHRPPPPPPPHPH",
+            "PHPHPHPHPRPFFFFFPPHP",
+            "HPHPBBPHPRPFWWWFPHPH",
+            "PHPHBBHPHRPFWWWFPPHP",
+            "HPHPPPPHPRPFFFFFPHPH",
+            "PHPHPHPHPRPPPPPPPPHP",
+            "HPHPHPHPHRPHPHPHPHPH"
+        ],
+        // 11 kondygnacji ok. 33 m, 5 kondygnacji ok. 15 m
+        wysokosci: { highrise: [32, 36], block: [14, 16] },
+        materialy: { highrise: { dach: "darkRoof" }, block: { dach: "darkRoof" } },
+        dzielnice: [
+            { typ: "residential", nazwa: { pl: "Domy północne", en: "Northern houses" }, obszary: [[0, 1, 0, 19]] },
+            { typ: "residential", nazwa: { pl: "Osiedle Północ", en: "North Estate" }, obszary: [[2, 7, 0, 19]] },
+            { typ: "residential", nazwa: { pl: "Osiedle Środkowe", en: "Middle Estate" }, obszary: [[8, 12, 0, 19]] },
+            { typ: "residential", nazwa: { pl: "Osiedle Południe", en: "South Estate" }, obszary: [[13, 19, 0, 19]] },
+            { typ: "business", nazwa: { pl: "Centrum handlowe", en: "Shopping centre" }, obszary: [[9, 11, 10, 13]] },
+            { typ: "green", nazwa: { pl: "Park ze stawem", en: "Pond park" }, obszary: [[13, 18, 10, 16]] }
+        ]
+    },
+    {
+        id: "centrumBiznesowe",
+        ikona: "🌆",
+        nazwa: { pl: "Centrum biznesowe", en: "Business district" },
+        opis: {
+            pl: "Wieżowce i zabudowa wysoka wokół placu ze skwerem, dalej zwarte kamienice i pojedyncze parki. Najwyższa zabudowa ze wszystkich scenariuszy.",
+            en: "Skyscrapers and high-rises around a plaza with a small green, then compact mid-rise blocks and a few parks. The tallest development of all scenarios."
+        },
+        plan: [
+            "BBBBBBRBBBBBBRBBBPPP",
+            "BBBBBBRBBBBBBRBBBPPP",
+            "BBBBBBRBBBBBBRBBBBPP",
+            "BBHHBHRHSSSHBRHBHBBB",
+            "BBHSSHRSSSSSHRSSHHBB",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "BHHSSSRSSSSSSRSSSHBB",
+            "BHSSSSRZZZZZSRSSSHHB",
+            "BHSSSSRZPPPZSRSSSHHB",
+            "BHSSSSRZPPPZSRSSSHHB",
+            "BHHSSSRZZZZZSRSSSHBB",
+            "BBHSSHRSSSSSHRSSHHBB",
+            "BBHHBHRHSSSHBRHBHBBB",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "BBBBBBRBBBBBBRBBBBBB",
+            "PPBBBBRBBBBBBRBBBBBD",
+            "PPPBBBRBBBBBBRBBBBDD",
+            "PPPBBBRBBDDBBRBBDDDD",
+            "PPBBDDRDDDDDDRDDDDDD",
+            "BBDDDDRDDDDDDRDDDDDD"
+        ],
+        dzielnice: [
+            { typ: "residential", nazwa: { pl: "Śródmieście Północ", en: "Downtown North" }, obszary: [[0, 12, 0, 19]] },
+            { typ: "residential", nazwa: { pl: "Śródmieście Południe", en: "Downtown South" }, obszary: [[13, 19, 0, 19]] },
+            { typ: "green", nazwa: { pl: "Park Zachodni", en: "West Park" }, obszary: [[15, 18, 0, 2]] },
+            { typ: "green", nazwa: { pl: "Park Wschodni", en: "East Park" }, obszary: [[0, 2, 17, 19]] },
+            { typ: "business", nazwa: { pl: "City", en: "The City" }, obszary: [[3, 12, 1, 18]] },
+            { typ: "cityCenter", nazwa: { pl: "Plac Centralny", en: "Central Plaza" }, obszary: [[7, 10, 7, 11]] }
+        ]
+    },
+    {
+        id: "miastoPrzemyslowe",
+        ikona: "🏭",
+        nazwa: { pl: "Miasto przemysłowe", en: "Industrial city" },
+        opis: {
+            pl: "Duża strefa hal z ciemnymi dachami i asfaltem, oddzielona od mieszkań kanałem i pasem lasu. Do sprawdzania, jak działa zieleń izolacyjna i jasne dachy hal.",
+            en: "A large zone of halls with dark roofs and asphalt, separated from housing by a canal and a forest belt. Use it to test buffer greenery and bright hall roofs."
+        },
+        plan: [
+            "FFFFIIIIIIIRIIIIIIII",
+            "DFFFIIIIIIIRIIIIIIII",
+            "DDFFIIIIIIIRIIIIIIII",
+            "DDFFIIIIIIIRIIIIIIII",
+            "DDDFFIIIIIIRIIIIIIII",
+            "DDDFFIIIIIIRIIIIIIII",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "DDDPFFIIIIIRIIIIIIII",
+            "DDDPPFFIIIIRIIIIIIII",
+            "DDDDPPFFIIIRIIIIIIII",
+            "WWWWWWWWWWWRWWWWWWWW",
+            "BBBBPPPFFPPRPFFIIIII",
+            "BBBBBBPPPBBRBPFFIIII",
+            "BBBBBBBBBBBRBBPFFIII",
+            "BBBZZBBBBBBRBBBPFFII",
+            "BBBZZBBBBBBRBBBBPFFI",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "DDBBBBBBBDDRDDBBBPFF",
+            "DDDDBBBDDDDRDDDDDPPF",
+            "DDDDDDDDDDDRDDDDDDPP"
+        ],
+        materialy: { industrial: { dach: "darkRoof", nawierzchnia: "asphalt" } },
+        dzielnice: [
+            { typ: "industrial", nazwa: { pl: "Strefa Północna", en: "Northern Zone" }, obszary: [[0, 9, 4, 19]] },
+            { typ: "residential", nazwa: { pl: "Kolonia robotnicza", en: "Workers' colony" }, obszary: [[0, 9, 0, 3]] },
+            { typ: "green", nazwa: { pl: "Kanał i pas zieleni", en: "Canal and green belt" }, obszary: [[10, 11, 0, 19]] },
+            { typ: "cityCenter", nazwa: { pl: "Śródmieście", en: "Downtown" }, obszary: [[12, 16, 0, 14]] },
+            { typ: "industrial", nazwa: { pl: "Strefa Wschodnia", en: "Eastern Zone" }, obszary: [[12, 16, 15, 19]] },
+            { typ: "residential", nazwa: { pl: "Osiedle Południowe", en: "Southern Estate" }, obszary: [[17, 19, 0, 19]] }
+        ]
+    },
+    {
+        id: "miastoOgrod",
+        ikona: "🏡",
+        nazwa: { pl: "Miasto-ogród", en: "Garden city" },
+        opis: {
+            pl: "Domy z dużymi ogrodami, małe centrum z rynkiem, skwery, staw i otulina lasu. Najmniej uszczelnione miasto — dobry punkt odniesienia dla gęstej zabudowy.",
+            en: "Houses with large gardens, a small centre with a square, pocket parks, a pond and a surrounding forest. The least sealed city: a good reference for dense development."
+        },
+        plan: [
+            "FFFFFFFFFFRFFFFFFFFF",
+            "FFDDDDDDDDRDDDDDDDFF",
+            "FDDDDPDDDDRDDDPDDDDF",
+            "FDDDDPDDDDRDDDPDDDDF",
+            "FDDPPPPDDDRDDPPPPDDF",
+            "FDDDDPDDDDRDDDPDDDDF",
+            "FDDDDPDDDDRDDDPDDDDF",
+            "FDDDDDDDPPRPPDDDDDDF",
+            "FDDDDDDPBBRBBPDDDDDF",
+            "RRRRRRRRBZZZBRRRRRRR",
+            "FDDDDDDPBZZZBPDDDDDF",
+            "FDDDDDDPBBRBBPDDDDDF",
+            "FDDDDDDDPPRPPDDDDDDF",
+            "FDDDDPDDDDRDDDDDDDDF",
+            "FDDDDPDDDDRDDDWWDDDF",
+            "FDDPPPPDDDRDDWWWWDDF",
+            "FDDDDPDDDDRDDWWWPDDF",
+            "FDDDDPDDDDRDDDPPDDDF",
+            "FFDDDDDDDDRDDDDDDDFF",
+            "FFFFFFFFFFRFFFFFFFFF"
+        ],
+        // Duże działki: połowa pola to dom z podjazdem, reszta to ogród i ulica.
+        pokrycia: { house: { house: 50, park: 40, road: 10 } },
+        materialy: { block: { dach: "tileRoof" }, house: { dach: "tileRoof" } },
+        dzielnice: [
+            { typ: "green", nazwa: { pl: "Otulina leśna", en: "Forest belt" }, obszary: [[0, 19, 0, 19]] },
+            { typ: "residential", nazwa: { pl: "Ogrody Północno-Zachodnie", en: "North-West Gardens" }, obszary: [[1, 8, 1, 10]] },
+            { typ: "residential", nazwa: { pl: "Ogrody Północno-Wschodnie", en: "North-East Gardens" }, obszary: [[1, 8, 11, 18]] },
+            { typ: "residential", nazwa: { pl: "Ogrody Południowo-Zachodnie", en: "South-West Gardens" }, obszary: [[9, 18, 1, 10]] },
+            { typ: "residential", nazwa: { pl: "Ogrody nad Stawem", en: "Pond Gardens" }, obszary: [[9, 18, 11, 18]] },
+            { typ: "cityCenter", nazwa: { pl: "Rynek", en: "Market Square" }, obszary: [[7, 12, 7, 13]] }
+        ]
+    },
+    {
+        id: "miastoNadmorskie",
+        ikona: "🌊",
+        nazwa: { pl: "Miasto nadmorskie", en: "Seaside city" },
+        opis: {
+            pl: "Morze na północy, promenada, zwarte centrum z hotelami, las nadmorski i domy w głębi lądu. Pokazuje zasięg chłodzenia dużej wody latem i ocieplenia zimą.",
+            en: "The sea to the north, a promenade, a compact centre with hotels, coastal forest and houses inland. Shows how far a large water body cools in summer and warms in winter."
+        },
+        plan: [
+            "WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWPFF",
+            "FFFPZZZZZZZZZPPFFFFF",
+            "FFFPPHBBZZBBHPPPFFFF",
+            "DFFPBBBBZZBBBBBPPFFF",
+            "DDPBBBBBRBBBBBBPPDDF",
+            "DDPBBBBBRBBBBBBBPDDD",
+            "DDDBBBBBRBBBBBBBDDDD",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "DDDDBBBBRBBBBBDDDDDD",
+            "DDDDDBBBRBBBBDDDPDDD",
+            "DPPDDDDDRDDDDDDPPPDD",
+            "DPPDDDDDRDDDDDDDPDDD",
+            "DDDDDDDDRDDDDDDDDIII",
+            "FFDDDDDDRDDDDDDDIIII",
+            "FFFDDDDDRDDDDDDIIIII",
+            "FFFFFDDDRDDDDFFFIIII"
+        ],
+        dzielnice: [
+            { typ: "residential", nazwa: { pl: "Osiedle w głębi lądu", en: "Inland Estate" }, obszary: [[11, 19, 0, 19]] },
+            { typ: "green", nazwa: { pl: "Las nadmorski", en: "Coastal Forest" }, obszary: [[4, 10, 13, 19], [5, 10, 0, 2]] },
+            { typ: "cityCenter", nazwa: { pl: "Centrum i promenada", en: "Centre and promenade" }, obszary: [[5, 10, 3, 14]] },
+            { typ: "industrial", nazwa: { pl: "Strefa składowa", en: "Warehouse Zone" }, obszary: [[16, 19, 16, 19]] }
+        ]
+    },
+    {
+        id: "betonowe",
+        ikona: "🧱",
+        nazwa: { pl: "Betonowe śródmieście", en: "Concrete downtown" },
+        opis: {
+            pl: "Zwarta zabudowa bez zieleni: wybetonowany plac, place parkingowe, ciemne dachy i asfalt. Wariant A pary — porównaj z „Zielone śródmieście”.",
+            en: "Dense development with no greenery: a paved square, parking lots, dark roofs and asphalt. Variant A of a pair: compare it with “Green downtown”."
+        },
+        plan: [
+            "DDBBBBRBBBBBBBRBBBDD",
+            "DDBBBBRBBBBBBBRBBBBD",
+            "DBBBBBRBBBBBBBRBBBBB",
+            "BBBBRRRBBBZBBBRBBBBB",
+            "BBBBRRRBBBZBBBRBBBBB",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "BBBBBBRBBBBBBBRBBIIB",
+            "BBBBBBRBZZZZZBRBBIIB",
+            "BBBBBBRBZZZZZBRBBRRB",
+            "BBZBBBRBZZZZZBRBBRRB",
+            "BBZBBBRBZZZZZBRBBBBB",
+            "BBBBBBRBZZZZZBRBBBBB",
+            "BBBBBBRBBBBBBBRBBBBB",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "BBBBBBRBBBBBBBRBZZBB",
+            "BIIRBBRBBBBBBBRBZZBB",
+            "BIIRBBRBBBZBBBRBBBBB",
+            "BBBBBBRBBBZBBBRBBBBB",
+            "DBBBBBRBBBBBBBRBBBBD",
+            "DDBBBBRBBBBBBBRBBBDD"
+        ],
+        pokrycia: {
+            block: { block: 75, road: 25 },
+            house: { house: 80, road: 20 }
+        },
+        materialy: {
+            house:      { dach: "darkRoof", nawierzchnia: "asphalt" },
+            block:      { dach: "darkRoof", nawierzchnia: "asphalt" },
+            industrial: { dach: "darkRoof", nawierzchnia: "asphalt" }
+        },
+        dzielnice: [
+            { typ: "residential", nazwa: { pl: "Kwartały północne", en: "Northern blocks" }, obszary: [[0, 4, 0, 19]] },
+            { typ: "residential", nazwa: { pl: "Kwartały zachodnie", en: "Western blocks" }, obszary: [[5, 13, 0, 6]] },
+            { typ: "cityCenter", nazwa: { pl: "Plac Główny", en: "Main Square" }, obszary: [[5, 13, 7, 13]] },
+            { typ: "business", nazwa: { pl: "Kwartały handlowe", en: "Retail blocks" }, obszary: [[5, 13, 14, 19]] },
+            { typ: "residential", nazwa: { pl: "Kwartały południowe", en: "Southern blocks" }, obszary: [[14, 19, 0, 19]] }
+        ]
+    },
+    {
+        id: "zielone",
+        ikona: "🌿",
+        nazwa: { pl: "Zielone śródmieście", en: "Green downtown" },
+        opis: {
+            pl: "To samo śródmieście po przebudowie: te same budynki i ulice, ale place i parkingi zmienione w parki, drzewa w kwartałach, białe i zielone dachy, jasna nawierzchnia placu. Wariant B pary z „Betonowe śródmieście”.",
+            en: "The same downtown after redevelopment: the same buildings and streets, but squares and parking lots turned into parks, trees inside blocks, white and green roofs, a bright square. Variant B of the pair with “Concrete downtown”."
+        },
+        plan: [
+            "DDBBBBRBBBBBBBRBBBDD",
+            "DDBBBBRBBBBBBBRBBBBD",
+            "DBBBBBRBBBBBBBRBBBBB",
+            "BBBBPPRBBBPBBBRBBBBB",
+            "BBBBPPRBBBPBBBRBBBBB",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "BBBBBBRBBBBBBBRBBIIB",
+            "BBBBBBRBPPPPPBRBBIIB",
+            "BBBBBBRBPZZZPBRBBPPB",
+            "BBPBBBRBPZWZPBRBBPPB",
+            "BBPBBBRBPZZZPBRBBBBB",
+            "BBBBBBRBPPPPPBRBBBBB",
+            "BBBBBBRBBBBBBBRBBBBB",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "BBBBBBRBBBBBBBRBPPBB",
+            "BIIPBBRBBBBBBBRBPPBB",
+            "BIIPBBRBBBPBBBRBBBBB",
+            "BBBBBBRBBBPBBBRBBBBB",
+            "DBBBBBRBBBBBBBRBBBBD",
+            "DDBBBBRBBBBBBBRBBBDD"
+        ],
+        // Zabudowa zajmuje tyle samo co w wariancie A; zieleń zabiera część ulic.
+        pokrycia: {
+            block: { block: 75, road: 10, park: 15 },
+            house: { house: 80, road: 5, park: 15 },
+            road:  { road: 80, park: 20 }
+        },
+        materialy: {
+            house:      { dach: "tileRoof" },
+            block:      { dach: "coolRoof" },
+            industrial: { dach: "greenRoof", nawierzchnia: "grassPaver" },
+            plaza:      { nawierzchnia: "coolPavement" }
+        },
+        dzielnice: [
+            { typ: "residential", nazwa: { pl: "Kwartały północne", en: "Northern blocks" }, obszary: [[0, 4, 0, 19]] },
+            { typ: "residential", nazwa: { pl: "Kwartały zachodnie", en: "Western blocks" }, obszary: [[5, 13, 0, 6]] },
+            { typ: "cityCenter", nazwa: { pl: "Plac Główny", en: "Main Square" }, obszary: [[5, 13, 7, 13]] },
+            { typ: "business", nazwa: { pl: "Kwartały handlowe", en: "Retail blocks" }, obszary: [[5, 13, 14, 19]] },
+            { typ: "residential", nazwa: { pl: "Kwartały południowe", en: "Southern blocks" }, obszary: [[14, 19, 0, 19]] }
+        ]
+    }
+];
+
+function gotoweMiastoPoId(id) {
+    return GOTOWE_MIASTA.find(miasto => miasto.id === id);
+}
+
+// Id typów terenu kolejnych pól planu (wiersz po wierszu).
+function polaPlanu(miasto) {
+    return [...miasto.plan.join("")].map(znak => LEGENDA_PLANU[znak]);
+}
+
+// Zastępuje całą symulację gotowym miastem: plan, pokrycie, wysokości,
+// materiały, dzielnice, data startowa i fala upałów; tura 0 po rozruchu.
+// ziarno (opcjonalne) zmienia pogodę i losowane wysokości, nie plan miasta.
+// Parametry modelu zmienione ręcznie zostają (jak w nowaSymulacja).
+// Zwraca { ok: true, ziarno } albo { ok: false, powod } — wtedy stan
+// zostaje nietknięty.
+function wczytajGotoweMiasto(id, ziarno = START_GOTOWYCH_MIAST.ziarno) {
+    const gotowe = gotoweMiastoPoId(id);
+
+    if (!gotowe) {
+        return { ok: false, powod: "miasto" };
+    }
+
+    const wynik = nowaSymulacja(undefined, ziarno);     // czyści cały stan
+
+    if (!wynik.ok) {
+        return wynik;
+    }
+
+    // Dzielnice przed podmianą pól: utworzDzielnice liczy statystyki, a nowe
+    // pola nie mają jeszcze policzonych składników temperatury.
+    const idDzielnic = gotowe.dzielnice.map(opis => utworzDzielnice(opis.typ, opis.nazwa[stan.lang]).id);
+
+    // Każde pole powstaje przez nowePole, więc zużywa tyle samo liczb
+    // losowych bez względu na "pokrycia": te same budynki w dwóch
+    // wariantach planu mają te same wysokości.
+    stan.miasto = zeStrumieniem({ ziarno, strumien: STRUMIENIE.MIASTO, licznik: 0 }, () =>
+        polaPlanu(gotowe).map((typ) => {
+            const teren = znajdzTeren(typ);
+            const zakres = gotowe.wysokosci?.[typ];
+            const pole = nowePole(zakres
+                ? { ...teren, minWysokosc: zakres[0], maxWysokosc: zakres[1] }
+                : teren);
+
+            pole.teren = teren;
+            pole.materialy = { ...pole.materialy, ...gotowe.materialy?.[typ] };
+
+            if (gotowe.pokrycia?.[typ]) {
+                pole.pokrycie = { ...gotowe.pokrycia[typ] };
+            }
+
+            return pole;
+        })
+    );
+
+    gotowe.dzielnice.forEach((opis, i) => {
+        for (const [w0, w1, k0, k1] of opis.obszary) {
+            for (let w = w0; w <= w1; w++) {
+                for (let k = k0; k <= k1; k++) {
+                    stan.miasto[w * CONFIG.ROZMIAR_MIASTA + k].district = idDzielnic[i];
+                }
+            }
+        }
+    });
+
+    stan.dataStartowa = START_GOTOWYCH_MIAST.dataStartowa;
+    ustawAnomalie(START_GOTOWYCH_MIAST.anomalie);
+    resetujDoTuryZero();
+
+    return { ok: true, ziarno };
+}

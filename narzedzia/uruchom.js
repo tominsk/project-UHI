@@ -51,7 +51,7 @@ function wczytajScenariusz(plik) {
         pogoda: dane.pogoda ?? "losowa",
         edycje: dane.edycje ?? [],
         parametry: dane.parametry ?? {},
-        anomalie: dane.anomalie ?? [],
+        anomalie: dane.anomalie,
         tury: dane.tury,
         wyniki: { katalog: "wyniki", polaKoncowe: true, formatPl: false, ...(dane.wyniki || {}) }
     };
@@ -68,15 +68,15 @@ function wczytajScenariusz(plik) {
         blad(plik, "\"tury\" musi być liczbą całkowitą >= 0");
     }
 
-    if (["udzialy", "plik", "qgis"].filter(klucz => s.miasto[klucz] !== undefined).length > 1) {
-        blad(plik, "\"miasto\" może mieć tylko jedno z: \"udzialy\", \"plik\", \"qgis\"");
+    if (["udzialy", "plik", "qgis", "gotowe"].filter(klucz => s.miasto[klucz] !== undefined).length > 1) {
+        blad(plik, "\"miasto\" może mieć tylko jedno z: \"udzialy\", \"plik\", \"qgis\", \"gotowe\"");
     }
 
     if (!s.parametry || typeof s.parametry !== "object" || Array.isArray(s.parametry)) {
         blad(plik, "\"parametry\" musi być obiektem { \"id parametru\": liczba }");
     }
 
-    if (!Array.isArray(s.anomalie)) {
+    if (s.anomalie !== undefined && !Array.isArray(s.anomalie)) {
         blad(plik, "\"anomalie\" musi być listą { \"start\": \"RRRR-MM-DD\", \"dni\": n, \"wartosc\": °C }");
     }
 
@@ -173,6 +173,15 @@ function symuluj(s, ziarno) {
         m.stan.losowanie = { ziarno, licznikEdycji: 0 };
         m.stan.tura = 0;
         m.stan.historiaMiasta = [];
+    } else if (s.miasto.gotowe !== undefined) {
+        // Gotowe miasto (miasta.js) ma też datę startową i falę upałów;
+        // "dataStartowa" i "anomalie" scenariusza je zastępują.
+        const wynik = m.wczytajGotoweMiasto(s.miasto.gotowe, ziarno);
+
+        if (!wynik.ok) {
+            blad(s.plik, `nieznane gotowe miasto ${JSON.stringify(s.miasto.gotowe)}; dozwolone: ` +
+                m.GOTOWE_MIASTA.map(miasto => miasto.id).join(", "));
+        }
     } else {
         const wynik = m.nowaSymulacja(s.miasto.udzialy, ziarno);
 
@@ -233,7 +242,8 @@ function symuluj(s, ziarno) {
 
     // Anomalie wywołane ręcznie (fale upałów / mrozów) — zastępują listę
     // z pliku mapy, jeśli scenariusz ją podaje.
-    if (s.anomalie.length) {
+    // Pusta lista usuwa anomalie z mapy albo gotowego miasta.
+    if (s.anomalie !== undefined) {
         const wynik = m.ustawAnomalie(s.anomalie);
 
         if (!wynik.ok) {

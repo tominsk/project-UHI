@@ -290,6 +290,12 @@ function renderujListy() {
 
     renderujListeMaterialow();
 
+    wypelnijSelect(
+        el.cityPreset,
+        GOTOWE_MIASTA.map(miasto => ({ wartosc: miasto.id, etykieta: `${miasto.ikona} ${miasto.nazwa[stan.lang]}` }))
+    );
+    renderujPodgladGotowegoMiasta();
+
     // lista typów do tworzenia nowej dzielnicy
     // (lista utworzonych dzielnic: renderujListeDzielnic())
     wypelnijSelect(
@@ -485,6 +491,22 @@ function aktualizujSumePokrycia() {
 
     el.coverageSum.textContent = `${t("coverageSum")}: ${zaokraglij(suma, 2)}%`;
     el.coverageSum.classList.toggle("invalid", Math.abs(suma - 100) > 1e-6);
+}
+
+// Opis i miniatura planu gotowego miasta wybranego na liście (miasta.js).
+function renderujPodgladGotowegoMiasta() {
+    const miasto = gotoweMiastoPoId(el.cityPreset.value);
+    const n = CONFIG.ROZMIAR_MIASTA;
+    const bok = el.cityPresetPreview.width / n;
+    const ctx = el.cityPresetPreview.getContext("2d");
+
+    polaPlanu(miasto).forEach((typ, i) => {
+        ctx.fillStyle = znajdzTeren(typ).kolor;
+        ctx.fillRect((i % n) * bok, Math.floor(i / n) * bok, bok, bok);
+    });
+
+    el.cityPresetDescription.textContent = miasto.opis[stan.lang];
+    el.cityPresetMessage.textContent = "";
 }
 
 // Udziały (%) typów terenu wpisane w generatorze. Puste pole to 0%.

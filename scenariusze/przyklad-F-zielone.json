@@ -1,0 +1,9 @@
+{
+    "nazwa": "przyklad-F-zielone",
+    "opis": "Wariant B pary: to samo śródmieście po przebudowie (parki zamiast placów i parkingów, drzewa, jasne i zielone dachy). Te same budynki i ta sama pogoda; różnica F − E to łączny wpływ przebudowy.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "gotowe": "zielone" },
+    "pogoda": "losowa",
+    "tury": 30,
+    "wyniki": { "formatPl": false }
+}

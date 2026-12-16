@@ -160,6 +160,26 @@
 
         <div id="generatorPanel" data-left-panel="generator" hidden>
 
+            <!-- GOTOWE MIASTA (miasta.js) -->
+
+            <h3 data-i18n="cityPresetsTitle"></h3>
+
+            <p class="hint" data-i18n="cityPresetsIntro"></p>
+
+            <label for="cityPreset" data-i18n="cityPreset"></label>
+            <select id="cityPreset"></select>
+
+            <div class="city-preset">
+                <canvas id="cityPresetPreview" width="100" height="100" aria-hidden="true"></canvas>
+                <p id="cityPresetDescription"></p>
+            </div>
+
+            <button id="loadCityPreset" data-i18n="loadCityPreset"></button>
+
+            <p id="cityPresetMessage" class="message" role="status"></p>
+
+            <hr>
+
             <h3 data-i18n="generatorTitle"></h3>
 
             <p class="hint" data-i18n="generatorIntro"></p>
@@ -405,6 +425,7 @@
 <script src="javaScript/translations.js"></script>
 <script src="javaScript/state.js"></script>
 <script src="javaScript/simulation.js"></script>
+<script src="javaScript/miasta.js"></script>
 <script src="javaScript/storage.js"></script>
 <script src="javaScript/import.js"></script>
 <script src="javaScript/dom.js"></script>

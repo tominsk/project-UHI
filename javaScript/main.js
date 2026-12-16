@@ -3,7 +3,7 @@
 //
 // Kolejność ładowania skryptów (patrz index.html):
 //   config -> utils -> terrain -> parametry -> translations -> state   (dane, bez DOM)
-//   simulation -> storage                                   (model, też bez DOM)
+//   simulation -> miasta -> storage                         (model, też bez DOM)
 //   dom -> charts -> render -> anomalie -> ui               (interfejs)
 //   main                                                    (ten plik)
 // =====================================================================

@@ -21,7 +21,7 @@ const KATALOG_MODELU = path.join(__dirname, "..", "javaScript");
 // Kolejność jak w index.html; bez plików interfejsu (dom, render, ui...).
 const PLIKI_MODELU = [
     "config.js", "utils.js", "terrain.js", "materialy.js", "parametry.js", "translations.js",
-    "state.js", "simulation.js", "storage.js", "import.js"
+    "state.js", "simulation.js", "miasta.js", "storage.js", "import.js"
 ];
 
 // Nazwy udostępniane na zewnątrz. const/let z globalnego zakresu skryptów
@@ -31,6 +31,7 @@ const EKSPORT = [
     "pogodaDnia", "ANOMALIA", "anomaliaTemperatury",
     "WZORCE_ANOMALII", "dodajAnomalie", "zmienAnomalie", "usunAnomalie", "ustawAnomalie", "zakonczAnomalieDzis",
     "aktywneAnomalie", "anomaliaDnia", "LOSOWE_ANOMALIE", "losowaFala", "losoweFaleRoku", "losoweAnomalieDnia", "poZmianieAnomalii", "koniecAnomalii", "wspolczynnikUHI", "modyfikatorZachmurzenia", "modyfikatoryKlimatu",
+    "GOTOWE_MIASTA", "LEGENDA_PLANU", "START_GOTOWYCH_MIAST", "polaPlanu", "wczytajGotoweMiasto",
     "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienMaterialy", "zmienPoreRoku",
     "MATERIALY", "POWIERZCHNIE_TERENU", "WPLYW_ALBEDO", "modyfikatorMaterialow", "standardoweMaterialy",
     "importujZQgis", "parsujCsv", "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",

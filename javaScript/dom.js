@@ -12,6 +12,7 @@
 const el = {};
 
 const WYMAGANE_ELEMENTY = [
+    "cityPreset", "cityPresetPreview", "cityPresetDescription", "loadCityPreset", "cityPresetMessage",
     "generatorRows", "generatorSum", "generatorEqual", "generateCity", "generatorMessage",
     "seedInput", "useCurrentSeed",
     "paramsGroups", "paramsInfo", "paramsApply", "paramsReset", "paramsSave", "paramsLoad", "paramsInput", "paramsStatus",

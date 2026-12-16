@@ -1,0 +1,9 @@
+{
+    "nazwa": "przyklad-E-betonowe",
+    "opis": "Wariant A pary: gotowe miasto „Betonowe śródmieście” (bez zieleni, ciemne dachy, asfalt). Start 1 lipca, fala upałów od 8 lipca.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "gotowe": "betonowe" },
+    "pogoda": "losowa",
+    "tury": 30,
+    "wyniki": { "formatPl": false }
+}
