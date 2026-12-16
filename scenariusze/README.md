@@ -6,6 +6,12 @@ Pliki JSON opisujące serie symulacji uruchamiane bez interfejsu:
 node narzedzia/uruchom.js scenariusze/przyklad-A-bez-parku.json scenariusze/przyklad-B-park.json
 ```
 
+To samo w Pythonie (bez Node.js, te same wyniki; instrukcja: `uhi/README.md`):
+
+```
+python -m uhi scenariusze/przyklad-A-bez-parku.json scenariusze/przyklad-B-park.json
+```
+
 Wyniki trafiają do `wyniki/<nazwa>/` (folder jest w `.gitignore` — wyniki
 odtwarza się z scenariusza i commita modelu zapisanego w `metadane.json`).
 

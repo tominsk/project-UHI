@@ -1,0 +1,445 @@
+"""Serie symulacji bez interfejsu (odpowiednik narzedzia/uruchom.js).
+
+    python -m uhi scenariusze/przyklad-A-bez-parku.json [kolejny.json ...]
+
+Scenariusz to plik JSON (opis pól: scenariusze/README.md). Dla każdego ziarna
+z listy program buduje miasto, stosuje edycje, liczy rozruch, symuluje zadaną
+liczbę tur i zapisuje w wyniki/<nazwa>/:
+  przebieg.csv      — statystyki miasta w każdej turze (wszystkie ziarna)
+  pola_koncowe.csv  — stan każdego pola po ostatniej turze
+  metadane.json     — scenariusz, wersja modelu (commit Git), czas
+
+Pliki CSV mają te same kolumny i format co w wersji JS.
+"""
+
+import argparse
+import json
+import platform
+import re
+import subprocess
+import sys
+import time
+from copy import deepcopy
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .bledy import BladModelu
+from .klimat import poprawna_data
+from .liczby import jest_calkowita, jest_liczba, na_stale, suma
+from .miasta import GOTOWE_MIASTA
+from .model import Model
+from .zapis import wczytaj_json
+
+KATALOG_PROJEKTU = Path(__file__).resolve().parent.parent
+
+
+class BladScenariusza(Exception):
+    pass
+
+
+# ---------------------------------------------------------------------
+# Wczytanie i sprawdzenie scenariusza
+# ---------------------------------------------------------------------
+
+def wczytaj_scenariusz(plik):
+    """Scenariusz z pliku JSON jako słownik z uzupełnionymi wartościami domyślnymi."""
+    plik = Path(plik)
+
+    def blad(komunikat):
+        raise BladScenariusza(f"{plik}: {komunikat}")
+
+    try:
+        dane = wczytaj_json(plik.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        blad(f"nie można odczytać pliku JSON ({e})")
+
+    if not isinstance(dane, dict):
+        blad("scenariusz musi być obiektem { ... }")
+
+    def pole(klucz, domyslna):
+        return domyslna if dane.get(klucz) is None else dane[klucz]
+
+    s = {
+        "plik": plik,
+        "dane": dane,
+        "nazwa": pole("nazwa", plik.stem),
+        "ziarna": pole("ziarna", [dane["ziarno"]] if "ziarno" in dane else [1]),
+        "miasto": pole("miasto", {}),
+        "dataStartowa": dane.get("dataStartowa"),
+        "pogoda": pole("pogoda", "losowa"),
+        "edycje": pole("edycje", []),
+        "parametry": pole("parametry", {}),
+        "anomalie": dane.get("anomalie"),
+        "tury": dane.get("tury"),
+        "wyniki": {"katalog": "wyniki", "polaKoncowe": True, "formatPl": False, **(dane.get("wyniki") or {})},
+    }
+
+    if not isinstance(s["nazwa"], str) or not re.fullmatch(r"[\w .-]+", s["nazwa"]) or not s["nazwa"].strip(" ."):
+        blad('"nazwa" może zawierać tylko litery, cyfry, spacje i . _ -')
+
+    if not isinstance(s["ziarna"], list) or not s["ziarna"]:
+        blad('"ziarna" musi być niepustą listą liczb całkowitych')
+
+    if not jest_calkowita(s["tury"]) or s["tury"] < 0:
+        blad('"tury" musi być liczbą całkowitą >= 0')
+
+    if not isinstance(s["miasto"], dict):
+        blad('"miasto" musi być obiektem { ... }')
+
+    if sum(klucz in s["miasto"] for klucz in ("udzialy", "plik", "qgis", "gotowe")) > 1:
+        blad('"miasto" może mieć tylko jedno z: "udzialy", "plik", "qgis", "gotowe"')
+
+    if not isinstance(s["parametry"], dict):
+        blad('"parametry" musi być obiektem { "id parametru": liczba }')
+
+    if s["anomalie"] is not None and not isinstance(s["anomalie"], list):
+        blad('"anomalie" musi być listą { "start": "RRRR-MM-DD", "dni": n, "wartosc": °C }')
+
+    if not isinstance(s["edycje"], list) or not all(isinstance(e, dict) for e in s["edycje"]):
+        blad('"edycje" musi być listą obiektów { ... }')
+
+    if s["pogoda"] != "losowa" and not isinstance(s["pogoda"], dict):
+        blad('"pogoda" to "losowa" albo { "zachmurzenie": ..., "wiatr": ... }')
+
+    s["tury"] = int(s["tury"])
+    return s
+
+
+def _pola_edycji(edycja, n):
+    """{"pola": [indeksy]} albo {"prostokat": {"wiersze": [od, do], "kolumny":
+    [od, do]}} (włącznie)."""
+    if isinstance(edycja.get("pola"), list):
+        for i in edycja["pola"]:
+            if not jest_calkowita(i) or not 0 <= i < n * n:
+                raise BladScenariusza(f"pole {i} jest poza siatką 0..{n * n - 1}")
+
+        return [int(i) for i in edycja["pola"]]
+
+    try:
+        w0, w1 = edycja["prostokat"]["wiersze"]
+        k0, k1 = edycja["prostokat"]["kolumny"]
+    except (KeyError, TypeError, ValueError):
+        raise BladScenariusza('podaj "pola" albo "prostokat"') from None
+
+    if not all(jest_calkowita(x) and 0 <= x < n for x in (w0, w1, k0, k1)) or w0 > w1 or k0 > k1:
+        raise BladScenariusza(f"prostokąt poza siatką 0..{n - 1}")
+
+    return [w * n + k for w in range(int(w0), int(w1) + 1) for k in range(int(k0), int(k1) + 1)]
+
+
+# ---------------------------------------------------------------------
+# Jedna symulacja (jedno ziarno)
+# ---------------------------------------------------------------------
+
+def symuluj(s, ziarno):
+    """Zwraca słownik: przebieg i pola (listy wierszy CSV), iteracje_rozruchu,
+    parametry (zmienione)."""
+    try:
+        return _symuluj(s, ziarno)
+    except (BladModelu, BladScenariusza) as e:
+        raise BladScenariusza(f"{s['plik']}: {e}") from e
+
+
+def _symuluj(s, ziarno):
+    m = Model()
+
+    # Parametry przed budową miasta, bo wpływają też na losowane wysokości.
+    m.zastosuj_parametry(s["parametry"])
+    _zbuduj_miasto(m, s, ziarno)
+
+    # Data tury 0 (domyślnie: z pliku mapy, gotowego miasta albo DATA_STARTOWA).
+    if s["dataStartowa"] is not None:
+        if not poprawna_data(s["dataStartowa"]):
+            raise BladScenariusza(f'"dataStartowa" musi być datą RRRR-MM-DD (jest {s["dataStartowa"]!r})')
+
+        m.data_startowa = s["dataStartowa"]
+
+    # Edycje (np. wariant B: park zamiast zabudowy).
+    for nr, edycja in enumerate(s["edycje"], 1):
+        try:
+            _zastosuj_edycje(m, edycja)
+        except (BladModelu, BladScenariusza) as e:
+            raise BladScenariusza(f"edycja {nr}: {e}") from e
+
+    # Pogoda stała albo losowa (z ziarna).
+    if s["pogoda"] != "losowa":
+        try:
+            m.ustaw_klimat(s["pogoda"].get("zachmurzenie"), s["pogoda"].get("wiatr"))
+        except BladModelu as e:
+            raise BladScenariusza(f"{e}; dozwolone: zachmurzenie {'/'.join(m.zachmurzenie)}, "
+                                  f"wiatr {'/'.join(m.wiatr)}") from e
+
+    # Anomalie zastępują listę z pliku mapy albo gotowego miasta; [] ją usuwa.
+    if s["anomalie"] is not None:
+        m.ustaw_anomalie(s["anomalie"])
+        m.po_zmianie_anomalii()
+
+    # Stan początkowy = stan ustalony miasta PO edycjach i przy pogodzie
+    # scenariusza, więc tura 0 nie zawiera stanu przejściowego.
+    for pole in m.miasto:
+        pole.historia = []
+
+    m.historia_miasta = []
+    m.rozruch()
+
+    przebieg = [_wiersz_przebiegu(m)]
+
+    for _ in range(s["tury"]):
+        m.nastepna_tura()
+        przebieg.append(_wiersz_przebiegu(m))
+
+    return {
+        "przebieg": przebieg,
+        "pola": _wiersze_pol(m),
+        "iteracje_rozruchu": m.iteracje_rozruchu,
+        "parametry": dict(m.zmienione_parametry),
+    }
+
+
+def _zbuduj_miasto(m, s, ziarno):
+    """Miasto z siatki QGIS, z pliku zapisu, gotowe, z udziałów albo losowe."""
+    miasto = s["miasto"]
+    katalog = s["plik"].parent      # ścieżki względem pliku scenariusza
+
+    if miasto.get("qgis"):
+        try:
+            tekst = (katalog / miasto["qgis"]).read_text(encoding="utf-8-sig")
+        except (OSError, ValueError) as e:
+            raise BladScenariusza(f"nie można odczytać siatki QGIS {miasto['qgis']} ({e})") from e
+
+        m.importuj_z_qgis(tekst, miasto["qgis"], ziarno=ziarno)
+
+    elif miasto.get("plik"):
+        try:
+            mapa = wczytaj_json((katalog / miasto["plik"]).read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as e:
+            raise BladScenariusza(f"nie można wczytać mapy {miasto['plik']} ({e})") from e
+
+        # Starsze mapy (wersje 1–2) nie mają ziarna. odtworz_stan() losuje wtedy
+        # nowe, więc ten sam scenariusz dawałby za każdym razem inny wynik.
+        if isinstance(mapa, dict) and not mapa.get("losowanie"):
+            mapa["losowanie"] = {"ziarno": ziarno, "licznikEdycji": 0}
+
+        m.odtworz_stan(mapa)
+
+        # Parametry scenariusza mają pierwszeństwo przed parametrami z pliku,
+        # a ziarno scenariusza zastępuje ziarno z pliku: decyduje o pogodzie.
+        m.zastosuj_parametry({**m.zmienione_parametry, **s["parametry"]})
+        m.ustaw_ziarno(ziarno)
+        m.tura = 0
+        m.historia_miasta = []
+
+    elif "gotowe" in miasto:
+        if miasto["gotowe"] not in [g["id"] for g in GOTOWE_MIASTA]:
+            raise BladScenariusza(f"nieznane gotowe miasto {miasto['gotowe']!r}; dozwolone: "
+                                  + ", ".join(g["id"] for g in GOTOWE_MIASTA))
+
+        m.wczytaj_gotowe_miasto(miasto["gotowe"], ziarno)
+
+    else:
+        m.nowa_symulacja(miasto.get("udzialy"), ziarno)
+
+
+def _zastosuj_edycje(m, edycja):
+    pola = _pola_edycji(edycja, m.n)
+
+    if "teren" in edycja:
+        m.zmien_teren(pola, edycja["teren"])
+    elif "pokrycie" in edycja:
+        m.zastosuj_pokrycie(pola, edycja["pokrycie"])
+    elif "materialy" not in edycja:
+        raise BladScenariusza('podaj "teren", "pokrycie" albo "materialy"')
+
+    # Materiały po terenie / pokryciu, więc można je podać w jednej edycji.
+    if "materialy" in edycja:
+        try:
+            m.zmien_materialy(pola, edycja["materialy"])
+        except BladModelu as e:
+            dozwolone = ", ".join(f"{rodzaj}: {'/'.join(lista)}" for rodzaj, lista in m.materialy.items())
+            raise BladScenariusza(f'niepoprawne "materialy" ({e}); dozwolone: {dozwolone}') from e
+
+
+def _wiersz_przebiegu(m):
+    dzien = m.kalendarz()
+    st = m.statystyki
+    skladniki = m.miasto[0].skladniki
+
+    return {
+        "ziarno": m.ziarno,
+        "tura": m.tura,
+        "data": dzien.data,
+        "rok": dzien.rok,
+        "pora": dzien.pora,
+        "czesc_pory": dzien.faza,
+        "zachmurzenie": m.klimat.zachmurzenie,
+        "wiatr": m.klimat.wiatr,
+        "tlo_C": skladniki["baza"],               # tło klimatyczne dnia
+        "anomalia_C": skladniki["anomalia"],      # anomalia synoptyczna dnia
+        "odniesienie_C": st["odniesienie"],       # teren podmiejski (brzeg siatki)
+        "srednia_C": st["srednia"],
+        "deltaT_C": st["delta_srednia"],          # intensywność UHI: miasto − teren podmiejski
+        "min_C": st["min"],
+        "max_C": st["max"],
+        "przegrzane_pola": st["przegrzane"],
+        "przegrzane_procent": st["procent_przegrzanych"],
+    }
+
+
+def _wiersze_pol(m):
+    """x_m, y_m — środek pola w metrach: początek w lewym dolnym rogu siatki,
+    x na wschód, y na północ. x_uklad, y_uklad — to samo w układzie mapy
+    zaimportowanej z QGIS; puste, gdy mapa nie ma georeferencji."""
+    n = m.n
+    bok = m.config["ROZMIAR_POLA_M"]
+    odniesienie = m.statystyki["odniesienie"]
+    geo = m.georeferencja
+    wiersze = []
+
+    for i, pole in enumerate(m.miasto):
+        wiersz, kolumna = divmod(i, n)
+
+        wiersze.append({
+            "ziarno": m.ziarno,
+            "pole": i,
+            "wiersz": wiersz,
+            "kolumna": kolumna,
+            "x_m": (kolumna + 0.5) * bok,
+            "y_m": (n - wiersz - 0.5) * bok,
+            "x_uklad": geo["x0"] + (kolumna + 0.5) * geo["rozmiarPola"] if geo else "",
+            "y_uklad": geo["y0"] - (wiersz + 0.5) * geo["rozmiarPola"] if geo else "",
+            "teren": pole.teren["id"],
+            "pokrycie": " ".join(f"{typ}:{_krotko(p)}" for typ, p in pole.pokrycie.items()),
+            "wysokosc_m": pole.wysokosc,
+            "dzielnica": "" if pole.dzielnica is None else pole.dzielnica,
+            "temperatura_C": pole.temperatura,
+            "deltaT_C": pole.temperatura - odniesienie,
+            "docelowa_C": pole.skladniki["docelowa"],
+            "dach": pole.materialy["dach"],
+            "nawierzchnia": pole.materialy["nawierzchnia"],
+            "wplyw_materialow_C": pole.skladniki["materialy"],
+        })
+
+    return wiersze
+
+
+# ---------------------------------------------------------------------
+# Zapis wyników
+# ---------------------------------------------------------------------
+
+def _krotko(x):
+    """Liczba jak w JS: 70.0 -> "70", 70.25 -> "70.25"."""
+    return str(int(x) if jest_calkowita(x) else x)
+
+
+def do_csv(wiersze, format_pl=False):
+    """format_pl: separator ";" i przecinek dziesiętny (polski Excel).
+    Domyślnie "," i kropka (Python, R, QGIS)."""
+    if not wiersze:
+        return ""
+
+    sep = ";" if format_pl else ","
+
+    def komorka(v):
+        if jest_liczba(v):
+            tekst = str(int(v)) if jest_calkowita(v) else na_stale(v, 4)
+            tekst = tekst.replace(".", ",") if format_pl else tekst
+        else:
+            tekst = str(v)
+
+        # W cudzysłów tylko komórki z separatorem, cudzysłowem lub końcem linii.
+        if re.search(f'[{sep}"\r\n]', tekst):
+            return '"' + tekst.replace('"', '""') + '"'
+
+        return tekst
+
+    linie = [sep.join(wiersze[0])] + [sep.join(komorka(v) for v in w.values()) for w in wiersze]
+    return "\r\n".join(linie) + "\r\n"
+
+
+def _wersja_modelu():
+    def git(*argumenty):
+        return subprocess.run(["git", *argumenty], cwd=KATALOG_PROJEKTU, check=True,
+                              capture_output=True, text=True, encoding="utf-8").stdout.strip()
+
+    try:
+        return {"commit": git("rev-parse", "--short", "HEAD"),
+                "niezapisaneZmianyModelu": bool(git("status", "--porcelain", "--", "uhi"))}
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "niezapisaneZmianyModelu": None}
+
+
+def _wzgledna(sciezka):
+    try:
+        return sciezka.resolve().relative_to(KATALOG_PROJEKTU)
+    except ValueError:
+        return sciezka.resolve()
+
+
+def uruchom_scenariusz(plik, katalog_wynikow=None):
+    """Liczy wszystkie ziarna scenariusza i zapisuje wyniki. Zwraca folder wyników."""
+    s = wczytaj_scenariusz(plik)
+    start = time.perf_counter()
+    symulacje = [symuluj(s, ziarno) for ziarno in s["ziarna"]]
+    sekundy = time.perf_counter() - start
+
+    przebieg = [w for wynik in symulacje for w in wynik["przebieg"]]
+    pola = [w for wynik in symulacje for w in wynik["pola"]]
+
+    katalog = KATALOG_PROJEKTU / (katalog_wynikow or s["wyniki"]["katalog"]) / s["nazwa"]
+    katalog.mkdir(parents=True, exist_ok=True)
+
+    def zapisz(nazwa, tekst):
+        (katalog / nazwa).write_bytes(tekst.encode("utf-8"))      # bez zmiany końców linii
+
+    zapisz("przebieg.csv", do_csv(przebieg, s["wyniki"]["formatPl"]))
+
+    if s["wyniki"]["polaKoncowe"]:
+        zapisz("pola_koncowe.csv", do_csv(pola, s["wyniki"]["formatPl"]))
+
+    wersja = _wersja_modelu()
+    model = Model()
+    metadane = {
+        "scenariusz": s["dane"],
+        "plikScenariusza": str(_wzgledna(s["plik"])),
+        "model": wersja,
+        "parametryZmienione": symulacje[-1]["parametry"],      # różne od domyślnych; {} = bez zmian
+        "siatka": {"pola": f"{model.n} x {model.n}", "rozmiarPolaM": model.config["ROZMIAR_POLA_M"]},
+        "python": platform.python_version(),
+        "uruchomiono": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "czasSekundy": round(sekundy, 3),
+        "iteracjeRozruchu": [wynik["iteracje_rozruchu"] for wynik in symulacje],
+    }
+    zapisz("metadane.json", json.dumps(metadane, ensure_ascii=False, indent=2) + "\n")
+
+    srednia = suma(w["srednia_C"] for w in przebieg) / len(przebieg)
+    print(f"✔ {s['nazwa']}: {len(s['ziarna'])} ziaren × {s['tury']} tur, średnia {srednia:.2f}°C, "
+          f"{sekundy:.1f} s -> {_wzgledna(katalog)}")
+
+    if wersja["niezapisaneZmianyModelu"]:
+        print("  ⚠ model ma niezapisane zmiany (git) — wynik nie będzie odtwarzalny z commita", file=sys.stderr)
+
+    return katalog
+
+
+def main(argumenty=None):
+    # Konsola Windows bywa ustawiona na stronę kodową bez polskich znaków i ✔.
+    for strumien in (sys.stdout, sys.stderr):
+        if hasattr(strumien, "reconfigure"):
+            strumien.reconfigure(encoding="utf-8")
+
+    parser = argparse.ArgumentParser(
+        prog="python -m uhi", description="Serie symulacji miejskiej wyspy ciepła ze scenariuszy JSON.")
+    parser.add_argument("scenariusze", nargs="+", metavar="scenariusz.json")
+    parser.add_argument("--wyniki", metavar="FOLDER",
+                        help='folder wyników zamiast podanego w scenariuszu (domyślnie "wyniki")')
+    opcje = parser.parse_args(argumenty)
+    bledy = 0
+
+    for plik in opcje.scenariusze:
+        try:
+            uruchom_scenariusz(plik, opcje.wyniki)
+        except BladScenariusza as e:
+            bledy += 1
+            print(f"✘ {e}", file=sys.stderr)
+
+    return 1 if bledy else 0

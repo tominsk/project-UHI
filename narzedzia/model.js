@@ -32,7 +32,7 @@ const EKSPORT = [
     "WZORCE_ANOMALII", "dodajAnomalie", "zmienAnomalie", "usunAnomalie", "ustawAnomalie", "zakonczAnomalieDzis",
     "aktywneAnomalie", "anomaliaDnia", "LOSOWE_ANOMALIE", "losowaFala", "losoweFaleRoku", "losoweAnomalieDnia", "poZmianieAnomalii", "koniecAnomalii", "wspolczynnikUHI", "modyfikatorZachmurzenia", "modyfikatoryKlimatu",
     "GOTOWE_MIASTA", "LEGENDA_PLANU", "START_GOTOWYCH_MIAST", "polaPlanu", "wczytajGotoweMiasto",
-    "nowaSymulacja", "nastepnaTura", "zmienTeren", "zastosujPokrycie", "zmienMaterialy", "zmienPoreRoku",
+    "nowaSymulacja", "nastepnaTura", "utworzDzielnice", "usunDzielnice", "przypiszDzielnice", "zmienTeren", "zastosujPokrycie", "zmienMaterialy", "zmienPoreRoku",
     "MATERIALY", "POWIERZCHNIE_TERENU", "WPLYW_ALBEDO", "modyfikatorMaterialow", "standardoweMaterialy",
     "importujZQgis", "parsujCsv", "cofnij", "ponow", "odswiez", "resetujDoTuryZero", "krokCzasu", "rozruch", "ustawKlimat", "odblokujKlimat",
     "PARAMETRY", "DOMYSLNE_PARAMETRY", "wartosciParametrow", "sprawdzParametry", "zastosujParametry", "KIERUNKI_SASIADOW",
