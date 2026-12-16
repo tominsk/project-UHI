@@ -311,6 +311,18 @@ label[for="terrainSelect"] {
     transition: transform 0.15s;
 }
 
+/* Duża mapa, oddalenie: liczby nie mieszczą się w polach (temperatura
+   jest w podpowiedzi i w widoku „Temperatura”), a cienkie ramki w zoomie
+   zajmowałyby zbyt dużą część pola. */
+#board.small-cells .cell {
+    font-size: 0;
+    border-width: 0;
+}
+
+#board.small-cells .cell.selected {
+    border-width: 2px;
+}
+
 .cell:hover {
     transform: scale(1.05);
     z-index: 10;
@@ -750,14 +762,14 @@ label[for="districtTypeSelect"] {
 /* gotowe miasta: miniatura planu + opis */
 .city-preset {
     display: grid;
-    grid-template-columns: 100px minmax(0, 1fr);
+    grid-template-columns: 120px minmax(0, 1fr);
     gap: 10px;
     margin: 10px 0;
 }
 
 .city-preset canvas {
-    width: 100px;
-    height: 100px;
+    width: 120px;
+    height: 120px;
     border-radius: 4px;
 }
 

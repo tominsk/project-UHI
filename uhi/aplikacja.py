@@ -51,7 +51,7 @@ def dane_stale():
 
     return {
         "config": {klucz: m.config[klucz] for klucz in (
-            "ROZMIAR_MIASTA", "ROZMIAR_POLA_M", "MAKS_DLUGOSC_NAZWY_DZIELNICY")},
+            "ROZMIAR_MIASTA", "ROZMIARY_MIASTA", "ROZMIAR_POLA_M", "MAKS_DLUGOSC_NAZWY_DZIELNICY")},
         "maksZiarno": MAKS_ZIARNO,
         "typyTerenu": teren.TYPY_TERENU,
         "typyDzielnic": teren.TYPY_DZIELNIC,
@@ -63,8 +63,10 @@ def dane_stale():
         "losoweAnomalie": list(config.LOSOWE_ANOMALIE),
         "limityAnomalii": config.LIMITY_ANOMALII,
         "udzialyPoRowno": udzialy_po_rowno(list(m.tereny)),
+        "legendaPlanu": miasta.LEGENDA_PLANU,
         "gotoweMiasta": [
-            {**{k: g[k] for k in ("id", "ikona", "nazwa", "opis")}, "pola": miasta.pola_planu(g)}
+            {**{k: g[k] for k in ("id", "ikona", "nazwa", "opis")},
+             "plany": {n: "".join(miasta.plan_miasta(g, n)) for n in m.config["ROZMIARY_MIASTA"]}}
             for g in miasta.GOTOWE_MIASTA
         ],
         "parametry": [
@@ -99,6 +101,7 @@ def stan_dla_strony(m):
     dzielnice = m.statystyki_dzielnic
 
     return {
+        "rozmiar": m.n,
         "tura": m.tura,
         "kalendarz": {"data": dzis.data, "rok": dzis.rok, "pora": dzis.pora, "faza": dzis.faza},
         "ziarno": m.ziarno,
@@ -153,8 +156,8 @@ def wiersz_raportu(m):
 # Operacje: funkcja(model, argumenty ze strony) -> dodatkowe dane odpowiedzi albo None
 # ---------------------------------------------------------------------
 
-def _nowa(m, udzialy=None, ziarno=None):
-    m.nowa_symulacja(udzialy, ziarno)
+def _nowa(m, udzialy=None, ziarno=None, rozmiar=None):
+    m.nowa_symulacja(udzialy, ziarno, rozmiar)
 
 
 def _cofnij(m):
@@ -212,15 +215,15 @@ def _tury_do_raportu(m, ile, od_obecnej=False):
     return {"wiersze": wiersze}
 
 
-def _podglad_udzialow(m, udzialy):
+def _podglad_udzialow(m, udzialy, rozmiar=None):
     m.sprawdz_udzialy(udzialy)
-    return {"liczby": m.rozdziel_pola(udzialy)}
+    return {"liczby": m.rozdziel_pola(udzialy, m._sprawdz_rozmiar(rozmiar) ** 2)}
 
 
 # Operacje zmieniające model — odpowiedź zawiera nowy stan.
 OPERACJE = {
     "nowaSymulacja": _nowa,
-    "gotoweMiasto": lambda m, id, jezyk="pl": m.wczytaj_gotowe_miasto(id, jezyk=jezyk),
+    "gotoweMiasto": lambda m, id, jezyk="pl", rozmiar=None: m.wczytaj_gotowe_miasto(id, jezyk=jezyk, rozmiar=rozmiar),
     "wczytaj": _wczytaj,
     "importuj": _importuj,
     "nastepnaTura": Model.nastepna_tura,

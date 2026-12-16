@@ -173,16 +173,16 @@ class ImportMixin:
         ziarno — pogoda i brakujące wysokości; bez niego losowane. Zwraca raport
         (słownik) albo zgłasza BladModelu — wtedy stan zostaje nietknięty.
         """
-        n = self.n
-        liczba_pol = n * n
-
         if ziarno is not None and not poprawne_ziarno(ziarno):
             raise BladModelu("ziarno", ziarno=ziarno)
 
         rekordy, przecinek, uklad_pliku = _odczytaj_plik(tekst, nazwa_pliku)
 
-        if len(rekordy) != liczba_pol:
-            raise BladModelu("importBadCount", n=liczba_pol, bok=n, jest=len(rekordy))
+        liczba_pol = len(rekordy)
+        n = self._rozmiar_z_liczby_pol(liczba_pol)
+
+        if n is None:
+            raise BladModelu("importBadCount", n=self._dozwolone_rozmiary(potega=2), jest=liczba_pol)
 
         # Kolumny pokrycia {id terenu: kolumna}; nazwa typu przed nazwą z _pc.
         kolumny = {typ: _znajdz_kolumne(rekordy[0][0], [typ, f"{typ}_pc"]) for typ in self.tereny}
@@ -191,7 +191,7 @@ class ImportMixin:
         if not kolumny:
             raise BladModelu("importNoCoverage", typy=", ".join(self.tereny))
 
-        pozycje, georeferencja = self._ustal_polozenie(rekordy, przecinek)
+        pozycje, georeferencja = self._ustal_polozenie(rekordy, przecinek, n)
 
         # Udziały jako ułamki 0–1 (każde oczko sumuje się do ok. 1) -> procenty.
         sumy = []
@@ -263,9 +263,8 @@ class ImportMixin:
             "georeferencja": georeferencja,
         }
 
-    def _ustal_polozenie(self, rekordy, przecinek):
+    def _ustal_polozenie(self, rekordy, przecinek, n):
         """Zwraca ([(wiersz, kolumna)], georeferencja albo None)."""
-        n = self.n
         bok = self.config["ROZMIAR_POLA_M"]
         pierwsze, pierwszy_prostokat = rekordy[0]
         kol_w = _znajdz_kolumne(pierwsze, KOLUMNY_WIERSZA)

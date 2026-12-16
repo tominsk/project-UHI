@@ -7,6 +7,7 @@ jest taki jak przed wywołaniem.
 
 KOMUNIKATY = {
     "ziarno": "ziarno musi być liczbą całkowitą od 0 do 4294967295 (jest {ziarno})",
+    "rozmiar": "rozmiar siatki {rozmiar} jest niedozwolony; możliwe: {dozwolone}",
     "miasto": "nieznane gotowe miasto „{id}”",
     "wartosc": "niepoprawny udział terenu „{id}”: {wartosc}",
     "suma": "udziały muszą sumować się do 100% (jest {suma})",
@@ -38,14 +39,14 @@ KOMUNIKATY = {
                      "największe dozwolone k to {maks}",
 
     "loadBadFormat": "nieznany format pliku",
-    "loadBadSize": "oczekiwano siatki {n} pól",
+    "loadBadSize": "oczekiwano siatki {n} pól, w pliku jest {jest}",
     "loadBadTerrain": "nieznany typ terenu w polu #{pole}",
     "loadBadTurn": "za duży numer tury ({tura})",
     "loadBadParams": "niepoprawne parametry modelu w pliku ({powod})",
     "loadBadAnomalies": "niepoprawne anomalie w pliku",
 
     "importBadFile": "to nie jest plik CSV ani GeoJSON (FeatureCollection)",
-    "importBadCount": "oczekiwano {n} oczek (siatka {bok} × {bok}), w pliku jest {jest}",
+    "importBadCount": "oczekiwano {n} oczek (siatka kwadratowa), w pliku jest {jest}",
     "importNoCoverage": "brak kolumn pokrycia; nazwij je jak typy terenu ({typy}), także z końcówką _pc",
     "importNoPosition": "nie da się ustalić położenia oczka #{nr}: potrzebne kolumny left/top/right/bottom, "
                         "geometria GeoJSON albo wiersz/kolumna",

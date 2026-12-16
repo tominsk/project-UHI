@@ -5,7 +5,9 @@ parametru w jednym modelu nie wpływa na inne.
 """
 
 CONFIG = {
-    "ROZMIAR_MIASTA": 20,              # siatka ROZMIAR x ROZMIAR pól
+    "ROZMIAR_MIASTA": 20,              # domyślna siatka: ROZMIAR x ROZMIAR pól
+    "ROZMIARY_MIASTA": [20, 40, 60],   # dozwolone boki siatki (2, 4 i 6 km); rozmiar bieżącego
+                                       # miasta to Model.n, a w pliku mapy wynika z liczby pól
     "ROZMIAR_POLA_M": 100,             # m — bok pola; siatka 20 x 20 = obszar 2 x 2 km (400 ha).
                                        # Skala dzielnicy (mikroskala/lokalna); taką samą wielkość
                                        # oczek dostanie siatka z QGIS (v0.2).

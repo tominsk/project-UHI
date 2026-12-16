@@ -9,6 +9,7 @@
 const stan = {
     // --- model (z serwera) ---
 
+    rozmiar: CONFIG.ROZMIAR_MIASTA,      // liczba pól w boku siatki
     tura: 0,
     kalendarz: null,         // { data ("RRRR-MM-DD"), rok, pora, faza }
     ziarno: 0,
@@ -49,5 +50,5 @@ const stan = {
     panel: "analysis",       // aktywna zakładka prawego panelu
     panelLewy: "tools",      // aktywna karta lewego panelu: "tools" | "generator" | "anomalies" | "params"
     ostatniRzut: "-",
-    rozmiarKomorki: CONFIG.DOMYSLNY_ROZMIAR_KOMORKI
+    rozmiarKomorki: CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[CONFIG.ROZMIAR_MIASTA]
 };

@@ -85,6 +85,11 @@ class Import(TestModelu):
         self.assertEqual(m.georeferencja["x0"], 636000)
         self.assertEqual(pola(m), pola(importuj(CSV)[0]))
 
+    def test_siatka_40_na_40(self):
+        linie = ["wiersz,kolumna,park,road", *(f"{w},{k},{100 * (w < 10)},{100 * (w >= 10)}" for w in range(40) for k in range(40))]
+        m, _ = importuj(z_linii(linie))
+        self.assertEqual((m.n, sum(p.teren["id"] == "park" for p in m.miasto)), (40, 400))
+
     def test_ulamki_sa_zamieniane_na_procenty(self):
         m, raport = importuj(z_linii(["wiersz,kolumna,block,road", *(f"{i // 20},{i % 20},0.7,0.3" for i in range(400))]))
         self.assertTrue(raport["ulamki"])

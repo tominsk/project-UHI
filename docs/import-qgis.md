@@ -17,7 +17,7 @@ który wtyczka zapisuje.
 
 | | |
 |---|---|
-| liczba oczek | dokładnie 20 × 20 = 400 (`CONFIG.ROZMIAR_MIASTA`) |
+| liczba oczek | siatka kwadratowa: 20 × 20 = 400, 40 × 40 = 1600 albo 60 × 60 = 3600 (`ROZMIARY_MIASTA`) |
 | bok oczka | 100 m (`CONFIG.ROZMIAR_POLA_M`), tolerancja 1% |
 | układ | metryczny, zalecany **EPSG:2180** (PUWG 1992); siatka w stopniach (EPSG:4326) jest odrzucana |
 | format | CSV (`,` albo `;` z przecinkiem dziesiętnym) albo GeoJSON (FeatureCollection) |
@@ -127,7 +127,8 @@ Warstwa z pliku tekstowego*, X = `x_uklad`, Y = `y_uklad`, układ EPSG:2180. Pot
 
 ## Ograniczenia
 
-- Siatka musi mieć dokładnie 20 × 20 oczek po 100 m (stałe w `uhi/config.py`).
+- Siatka musi mieć 20 × 20, 40 × 40 albo 60 × 60 oczek po 100 m (stałe
+  w `uhi/config.py`). Wtyczka QGIS tworzy na razie tylko siatkę 20 × 20.
 - Typy terenu przypisuje się w QGIS (nazwy warstw). Automatycznej klasyfikacji
   LCZ z parametrów λB, λI, H nie ma (`KLASY_LCZ` w `uhi/teren.py` ma zakresy).
 - Przykład w `dane/przyklad-qgis/` jest **syntetyczny** (rzeka, park, centrum,

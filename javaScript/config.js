@@ -7,12 +7,13 @@
 // =====================================================================
 
 const CONFIG = {
-    ...DANE.config,                      // ROZMIAR_MIASTA, ROZMIAR_POLA_M, MAKS_DLUGOSC_NAZWY_DZIELNICY
+    ...DANE.config,                      // ROZMIAR_MIASTA, ROZMIARY_MIASTA, ROZMIAR_POLA_M, MAKS_DLUGOSC_NAZWY_DZIELNICY
 
     KOSTKA: 24,                          // liczba ścianek kostki "Rzuć kostką"
 
-    ROZMIARY_KOMORKI: [24, 32, 40, 48, 56, 64, 72],   // px — kroki zoomu
-    DOMYSLNY_ROZMIAR_KOMORKI: 40
+    ROZMIARY_KOMORKI: [12, 16, 24, 32, 40, 48, 56, 64, 72],   // px — kroki zoomu
+    DOMYSLNE_ROZMIARY_KOMORKI: { 20: 40, 40: 24, 60: 12 },    // bok siatki -> px
+    NAJMNIEJSZA_KOMORKA_Z_LICZBA: 24     // px — w mniejszych polach nie widać temperatury
 };
 
 // --- Skala kolorów widoku temperatury ----------------------------------------

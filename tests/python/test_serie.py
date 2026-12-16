@@ -150,5 +150,16 @@ class Pliki(TestModelu):
             self.assertGreater(wczytaj_scenariusz(plik)["tury"], 0)
 
 
+class RozmiarMapy(unittest.TestCase):
+    def test_rozmiar_gotowego_miasta_i_generatora(self):
+        for miasto in ({"gotowe": "betonowe", "rozmiar": 40}, {"udzialy": {"park": 100}, "rozmiar": 40}):
+            wynik = symuluj(scenariusz("przyklad-E-betonowe.json", tury=1, miasto=miasto), 1)
+            self.assertEqual((wynik["rozmiar"], len(wynik["pola"])), (40, 1600))
+            self.assertEqual((wynik["pola"][0]["x_m"], wynik["pola"][0]["y_m"]), (50, 3950))
+
+        with self.assertRaisesRegex(BladScenariusza, "30"):
+            symuluj(scenariusz("przyklad-E-betonowe.json", miasto={"gotowe": "betonowe", "rozmiar": 30}), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

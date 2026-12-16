@@ -12,8 +12,8 @@
 const el = {};
 
 const WYMAGANE_ELEMENTY = [
-    "cityPreset", "cityPresetPreview", "cityPresetDescription", "loadCityPreset", "cityPresetMessage",
-    "generatorRows", "generatorSum", "generatorEqual", "generateCity", "generatorMessage",
+    "cityPreset", "cityPresetSize", "cityPresetPreview", "cityPresetDescription", "loadCityPreset", "cityPresetMessage",
+    "generatorSize", "generatorRows", "generatorSum", "generatorEqual", "generateCity", "generatorMessage",
     "seedInput", "useCurrentSeed",
     "paramsGroups", "paramsInfo", "paramsApply", "paramsReset", "paramsSave", "paramsLoad", "paramsInput", "paramsStatus",
     "appTitle", "yearInfo", "turnInfo", "seasonInfo", "weatherInfo", "windInfo", "seedInfo",
@@ -55,7 +55,6 @@ function zbudujDom() {
     el.zakladkiLewe = Array.from(document.querySelectorAll(".left-tabs button"));
     el.paneleLewe = Array.from(document.querySelectorAll(".left-panel > div[data-left-panel]"));
 
-    el.board.style.setProperty("--n", CONFIG.ROZMIAR_MIASTA);
     el.districtName.maxLength = CONFIG.MAKS_DLUGOSC_NAZWY_DZIELNICY;
 
     zbudujFormularzPokrycia();
@@ -187,11 +186,11 @@ function zbudujFormularzGeneratora() {
     }
 }
 
-// Siatka komórek tworzona raz; render tylko aktualizuje ich wygląd
+// Siatka komórek tworzona raz dla danego rozmiaru mapy; render tylko aktualizuje ich wygląd
 // (wcześniej każde odświeżenie kasowało i budowało od nowa 400 elementów
 // z 800 osobnymi nasłuchiwaczami zdarzeń).
 function zbudujSiatke() {
-    const liczba = CONFIG.ROZMIAR_MIASTA ** 2;
+    const liczba = stan.rozmiar ** 2;
     const komorki = [];
 
     for (let i = 0; i < liczba; i++) {
@@ -201,5 +200,6 @@ function zbudujSiatke() {
         komorki.push(komorka);
     }
 
+    el.board.style.setProperty("--n", stan.rozmiar);
     el.board.replaceChildren(...komorki);
 }

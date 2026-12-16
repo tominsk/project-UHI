@@ -112,7 +112,7 @@ async function symulujZRaportem(przycisk, pole) {
             return;
         }
 
-        const bok = CONFIG.ROZMIAR_MIASTA;
+        const bok = stan.rozmiar;
         pobierzCsv(
             `raport_${bok}x${bok}_tury_${tury[0].ziarno}-${stan.tura}.csv`,
             zbudujCsv(tury.map(wierszRaportu))

@@ -29,7 +29,7 @@ from .bledy import BladModelu
 from .edycje import EdycjeMixin, Pole
 from .importer import ImportMixin
 from .klimat import Klimat, KlimatMixin
-from .liczby import jest_liczba, zaokraglij
+from .liczby import jest_calkowita, jest_liczba, zaokraglij
 from .losowanie import Strumien, nowe_ziarno, poprawne_ziarno
 from .miasta import MiastaMixin
 from .parametry import ParametryMixin
@@ -54,6 +54,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         self.materialy = deepcopy(materialy.MATERIALY)
 
         # Stan symulacji
+        self.n = self.config["ROZMIAR_MIASTA"]                 # liczba pól w boku siatki
         self.tura = 0
         self.data_startowa = self.config["DATA_STARTOWA"]      # data tury 0
         self.ziarno = 0
@@ -77,21 +78,33 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
 
         self._przygotuj_parametry()
 
-    @property
-    def n(self):
-        """Liczba pól w boku siatki."""
-        return self.config["ROZMIAR_MIASTA"]
+    def _sprawdz_rozmiar(self, rozmiar):
+        """Bok siatki; None = domyślny."""
+        rozmiar = self.config["ROZMIAR_MIASTA"] if rozmiar is None else rozmiar
+
+        if not jest_calkowita(rozmiar) or rozmiar not in self.config["ROZMIARY_MIASTA"]:
+            raise BladModelu("rozmiar", rozmiar=rozmiar, dozwolone=self._dozwolone_rozmiary())
+
+        return int(rozmiar)
+
+    def _dozwolone_rozmiary(self, potega=1):
+        return ", ".join(str(n ** potega) for n in self.config["ROZMIARY_MIASTA"])
+
+    def _rozmiar_z_liczby_pol(self, liczba_pol):
+        """Bok siatki o tylu polach albo None, gdy takiej siatki nie ma."""
+        return next((n for n in self.config["ROZMIARY_MIASTA"] if n * n == liczba_pol), None)
 
     # ---------------------------------------------------------------------
     # Nowa symulacja i upływ czasu
     # ---------------------------------------------------------------------
 
-    def nowa_symulacja(self, udzialy=None, ziarno=None):
+    def nowa_symulacja(self, udzialy=None, ziarno=None, rozmiar=None):
         """Losowe miasto, tura 0 = DATA_STARTOWA, temperatury po rozruchu.
 
         udzialy — {id terenu: % pól}, suma 100; bez nich typy są losowe.
         ziarno — 0..2^32−1; bez niego losowane. To samo ziarno i udziały dają
-        identyczne miasto i pogodę. Zwraca użyte ziarno. Zmienione parametry
+        identyczne miasto i pogodę (przy tym samym rozmiarze). rozmiar — bok
+        siatki w polach (ROZMIARY_MIASTA), domyślnie ROZMIAR_MIASTA. Zwraca użyte ziarno. Zmienione parametry
         modelu zostają.
         """
         if ziarno is None:
@@ -102,6 +115,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         if udzialy is not None:
             self.sprawdz_udzialy(udzialy)
 
+        self.n = self._sprawdz_rozmiar(rozmiar)
         self.ziarno = int(ziarno)
         self.licznik_edycji = 0
         self.klimat.reczny = False

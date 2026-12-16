@@ -1,7 +1,9 @@
 """Gotowe scenariusze miast.
 
-Każdy scenariusz to schematyczny plan 20 x 20 pól (2 x 2 km) typowego
-układu miejskiego. To NIE są mapy konkretnych miast: rzeczywisty fragment
+Każdy scenariusz to schematyczny plan typowego układu miejskiego: środek
+20 x 20 pól (2 x 2 km, "plan" niżej) i otoczenie do 60 x 60 pól (otoczenia.py).
+Mapa 40 x 40 to środkowy wycinek mapy 60 x 60, więc wszystkie trzy rozmiary
+mają w środku to samo miasto. To NIE są mapy konkretnych miast: rzeczywisty fragment
 miasta wczytuje się z QGIS (importer.py, docs/import-qgis.md).
 
 Nowy scenariusz = jeden wpis w GOTOWE_MIASTA (poprawność pilnuje
@@ -26,6 +28,7 @@ porównywać wprost.
 from .bledy import BladModelu
 from .config import WZORCE_ANOMALII
 from .losowanie import MIASTO, Strumien
+from .otoczenia import BOK_OTOCZENIA, OTOCZENIA, narysuj
 
 LEGENDA_PLANU = {
     "P": "park",
@@ -319,11 +322,13 @@ GOTOWE_MIASTA = [
         ],
         "pokrycia": {
             "block": { "block": 75, "road": 25 },
+            "highrise": { "highrise": 75, "road": 25 },
             "house": { "house": 80, "road": 20 }
         },
         "materialy": {
             "house":      { "dach": "darkRoof", "nawierzchnia": "asphalt" },
             "block":      { "dach": "darkRoof", "nawierzchnia": "asphalt" },
+            "highrise":   { "dach": "darkRoof", "nawierzchnia": "asphalt" },
             "industrial": { "dach": "darkRoof", "nawierzchnia": "asphalt" }
         },
         "dzielnice": [
@@ -367,12 +372,14 @@ GOTOWE_MIASTA = [
         # Zabudowa zajmuje tyle samo co w wariancie A; zieleń zabiera część ulic.
         "pokrycia": {
             "block": { "block": 75, "road": 10, "park": 15 },
+            "highrise": { "highrise": 75, "road": 10, "park": 15 },
             "house": { "house": 80, "road": 5, "park": 15 },
             "road":  { "road": 80, "park": 20 }
         },
         "materialy": {
             "house":      { "dach": "tileRoof" },
             "block":      { "dach": "coolRoof" },
+            "highrise":   { "dach": "coolRoof" },
             "industrial": { "dach": "greenRoof", "nawierzchnia": "grassPaver" },
             "plaza":      { "nawierzchnia": "coolPavement" }
         },
@@ -387,19 +394,65 @@ GOTOWE_MIASTA = [
 ]
 
 
-def pola_planu(gotowe):
+def plan_miasta(gotowe, rozmiar=20):
+    """Plan w danym rozmiarze: napisy jak w "plan", środek + wycinek otoczenia."""
+    plan = gotowe["plan"]
+
+    if rozmiar == len(plan):
+        return plan
+
+    siatka = narysuj(OTOCZENIA[gotowe["id"]]["rysunek"])
+    od = (BOK_OTOCZENIA - len(plan)) // 2
+
+    for w, wiersz in enumerate(plan):
+        siatka[od + w][od:od + len(wiersz)] = wiersz
+
+    od = (BOK_OTOCZENIA - rozmiar) // 2
+    return ["".join(wiersz[od:od + rozmiar]) for wiersz in siatka[od:od + rozmiar]]
+
+
+def pola_planu(gotowe, rozmiar=20):
     """Id typów terenu kolejnych pól planu (wiersz po wierszu)."""
-    return [LEGENDA_PLANU[znak] for znak in "".join(gotowe["plan"])]
+    return [LEGENDA_PLANU[znak] for znak in "".join(plan_miasta(gotowe, rozmiar))]
+
+
+def dzielnice_planu(gotowe, rozmiar=20):
+    """Dzielnice i ich pola: [(opis, {indeksy})]. Najpierw otoczenie, potem
+    środek; pole należy do ostatniej dzielnicy, która je obejmuje. Dzielnice
+    otoczenia, których na mniejszej mapie nie widać, są pomijane."""
+    bok_srodka = len(gotowe["plan"])
+    srodek = (rozmiar - bok_srodka) // 2
+    wycinek = (BOK_OTOCZENIA - rozmiar) // 2
+    otoczenie = OTOCZENIA[gotowe["id"]]["dzielnice"] if rozmiar > bok_srodka else []
+    wlasciciel = {}
+
+    def przypisz(nr, obszary, przesuniecie, poza_srodkiem):
+        for w0, w1, k0, k1 in obszary:
+            for w in range(w0 + przesuniecie, w1 + przesuniecie + 1):
+                for k in range(k0 + przesuniecie, k1 + przesuniecie + 1):
+                    w_srodku = all(srodek <= x < srodek + bok_srodka for x in (w, k))
+
+                    if 0 <= w < rozmiar and 0 <= k < rozmiar and not (poza_srodkiem and w_srodku):
+                        wlasciciel[w * rozmiar + k] = nr
+
+    opisy = [*otoczenie, *gotowe["dzielnice"]]
+
+    for nr, opis in enumerate(opisy):
+        z_otoczenia = nr < len(otoczenie)
+        przypisz(nr, opis["obszary"], -wycinek if z_otoczenia else srodek, z_otoczenia)
+
+    pola = [(opis, {i for i, wl in wlasciciel.items() if wl == nr}) for nr, opis in enumerate(opisy)]
+    return [(opis, indeksy) for opis, indeksy in pola if indeksy]
 
 
 class MiastaMixin:
-    def wczytaj_gotowe_miasto(self, id_miasta, ziarno=START_GOTOWYCH_MIAST["ziarno"], jezyk="pl"):
+    def wczytaj_gotowe_miasto(self, id_miasta, ziarno=START_GOTOWYCH_MIAST["ziarno"], jezyk="pl", rozmiar=None):
         """Zastępuje całą symulację gotowym miastem.
 
         Plan, pokrycie, wysokości, materiały, dzielnice, data startowa i fala
         upałów; tura 0 po rozruchu. Ziarno zmienia pogodę i losowane wysokości,
         nie plan miasta, a jezyk ("pl" | "en") — nazwy dzielnic. Zmienione
-        parametry modelu zostają. Przy błędzie
+        parametry modelu zostają. rozmiar — bok siatki (20, 40 albo 60). Przy błędzie
         (BladModelu) stan zostaje nietknięty.
         """
         gotowe = next((g for g in GOTOWE_MIASTA if g["id"] == id_miasta), None)
@@ -407,9 +460,12 @@ class MiastaMixin:
         if gotowe is None:
             raise BladModelu("miasto", id=id_miasta)
 
-        self.nowa_symulacja(None, ziarno)      # czyści cały stan
+        self.nowa_symulacja(None, ziarno, rozmiar)      # czyści cały stan
 
-        dzielnice = [self.utworz_dzielnice(opis["typ"], opis["nazwa"].get(jezyk, opis["nazwa"]["pl"])) for opis in gotowe["dzielnice"]]
+        dzielnice = [
+            (self.utworz_dzielnice(opis["typ"], opis["nazwa"].get(jezyk, opis["nazwa"]["pl"])), indeksy)
+            for opis, indeksy in dzielnice_planu(gotowe, self.n)
+        ]
 
         # Każde pole powstaje przez _nowe_pole, więc zużywa tyle samo liczb
         # losowych bez względu na "pokrycia": te same budynki w dwóch
@@ -417,7 +473,7 @@ class MiastaMixin:
         strumien = Strumien(ziarno, MIASTO)
         self.miasto = []
 
-        for typ in pola_planu(gotowe):
+        for typ in pola_planu(gotowe, self.n):
             teren = self.tereny[typ]
             zakres = gotowe.get("wysokosci", {}).get(typ)
             szablon = {**teren, "minWysokosc": zakres[0], "maxWysokosc": zakres[1]} if zakres else teren
@@ -431,11 +487,9 @@ class MiastaMixin:
 
             self.miasto.append(pole)
 
-        for opis, dzielnica in zip(gotowe["dzielnice"], dzielnice):
-            for w0, w1, k0, k1 in opis["obszary"]:
-                for w in range(w0, w1 + 1):
-                    for k in range(k0, k1 + 1):
-                        self.miasto[w * self.n + k].dzielnica = dzielnica.id
+        for dzielnica, indeksy in dzielnice:
+            for i in indeksy:
+                self.miasto[i].dzielnica = dzielnica.id
 
         self.data_startowa = START_GOTOWYCH_MIAST["dataStartowa"]
         self.ustaw_anomalie(START_GOTOWYCH_MIAST["anomalie"])

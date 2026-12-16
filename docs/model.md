@@ -39,9 +39,9 @@ kolejność klas (Geletič i in. 2016)._
 
 | | |
 |---|---|
-| siatka | 20 × 20 pól (`CONFIG.ROZMIAR_MIASTA`) |
+| siatka | domyślnie 20 × 20 pól (`CONFIG.ROZMIAR_MIASTA`), możliwe też 40 × 40 i 60 × 60 (`ROZMIARY_MIASTA`) |
 | bok pola | 100 m (`CONFIG.ROZMIAR_POLA_M`) |
-| obszar | 2 × 2 km = 400 ha |
+| obszar | 2 × 2 km = 400 ha (40 × 40: 1600 ha, 60 × 60: 3600 ha) |
 | krok czasu | 1 dzień (tura) |
 | kalendarz | prawdziwe daty od `dataStartowa` (domyślnie 2026-06-01), z latami przestępnymi |
 

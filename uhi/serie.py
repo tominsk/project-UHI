@@ -89,6 +89,9 @@ def wczytaj_scenariusz(plik):
     if sum(klucz in s["miasto"] for klucz in ("udzialy", "plik", "qgis", "gotowe")) > 1:
         blad('"miasto" może mieć tylko jedno z: "udzialy", "plik", "qgis", "gotowe"')
 
+    if "rozmiar" in s["miasto"] and ("plik" in s["miasto"] or "qgis" in s["miasto"]):
+        blad('"miasto.rozmiar" nie łączy się z "plik" ani "qgis": rozmiar wynika z liczby pól w pliku')
+
     if not isinstance(s["parametry"], dict):
         blad('"parametry" musi być obiektem { "id parametru": liczba }')
 
@@ -133,7 +136,7 @@ def _pola_edycji(edycja, n):
 
 def symuluj(s, ziarno):
     """Zwraca słownik: przebieg i pola (listy wierszy CSV), iteracje_rozruchu,
-    parametry (zmienione)."""
+    parametry (zmienione), rozmiar (bok siatki)."""
     try:
         return _symuluj(s, ziarno)
     except (BladModelu, BladScenariusza) as e:
@@ -193,6 +196,7 @@ def _symuluj(s, ziarno):
         "pola": _wiersze_pol(m),
         "iteracje_rozruchu": m.iteracje_rozruchu,
         "parametry": dict(m.zmienione_parametry),
+        "rozmiar": m.n,
     }
 
 
@@ -234,10 +238,10 @@ def _zbuduj_miasto(m, s, ziarno):
             raise BladScenariusza(f"nieznane gotowe miasto {miasto['gotowe']!r}; dozwolone: "
                                   + ", ".join(g["id"] for g in GOTOWE_MIASTA))
 
-        m.wczytaj_gotowe_miasto(miasto["gotowe"], ziarno)
+        m.wczytaj_gotowe_miasto(miasto["gotowe"], ziarno, rozmiar=miasto.get("rozmiar"))
 
     else:
-        m.nowa_symulacja(miasto.get("udzialy"), ziarno)
+        m.nowa_symulacja(miasto.get("udzialy"), ziarno, miasto.get("rozmiar"))
 
 
 def _zastosuj_edycje(m, edycja):
@@ -398,12 +402,13 @@ def uruchom_scenariusz(plik, katalog_wynikow=None):
 
     wersja = _wersja_modelu()
     model = Model()
+    rozmiar = symulacje[-1]["rozmiar"]
     metadane = {
         "scenariusz": s["dane"],
         "plikScenariusza": str(_wzgledna(s["plik"])),
         "model": wersja,
         "parametryZmienione": symulacje[-1]["parametry"],      # różne od domyślnych; {} = bez zmian
-        "siatka": {"pola": f"{model.n} x {model.n}", "rozmiarPolaM": model.config["ROZMIAR_POLA_M"]},
+        "siatka": {"pola": f"{rozmiar} x {rozmiar}", "rozmiarPolaM": model.config["ROZMIAR_POLA_M"]},
         "python": platform.python_version(),
         "uruchomiono": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "czasSekundy": round(sekundy, 3),

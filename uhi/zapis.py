@@ -188,7 +188,6 @@ class ZapisMixin:
     def odtworz_stan(self, dane):
         """Wczytuje stan ze słownika (dowolna wersja formatu). Zwraca liczbę pól
         z naprawionym pokryciem."""
-        liczba_pol = self.n ** 2
         oczekiwany_format = self.config["FORMAT_ZAPISU"]
 
         if not isinstance(dane, dict) or dane.get("format", oczekiwany_format) != oczekiwany_format:
@@ -200,8 +199,12 @@ class ZapisMixin:
         if wersja > self.config["WERSJA_ZAPISU"]:
             raise BladModelu("loadBadFormat")
 
-        if not isinstance(dane.get("miasto"), list) or len(dane["miasto"]) != liczba_pol:
-            raise BladModelu("loadBadSize", n=liczba_pol)
+        # Rozmiar siatki wynika z liczby pól (zawsze kwadrat z ROZMIARY_MIASTA).
+        liczba_pol = len(dane["miasto"]) if isinstance(dane.get("miasto"), list) else 0
+        rozmiar = self._rozmiar_z_liczby_pol(liczba_pol)
+
+        if rozmiar is None:
+            raise BladModelu("loadBadSize", n=self._dozwolone_rozmiary(potega=2), jest=liczba_pol)
 
         # Parametry i anomalie sprawdzamy przed zmianą czegokolwiek (atomowość).
         if "parametry" in dane:
@@ -292,6 +295,7 @@ class ZapisMixin:
         if "parametry" in dane:
             self.zastosuj_parametry(dane["parametry"])
 
+        self.n = rozmiar
         self.miasto = miasto
         self.dzielnice = dzielnice
         self._nastepny_id_dzielnicy = max((d.id for d in dzielnice), default=0) + 1

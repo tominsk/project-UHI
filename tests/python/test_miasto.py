@@ -6,7 +6,8 @@ import unittest
 
 from uhi import Model
 from uhi.materialy import MATERIALY, POWIERZCHNIE_TERENU, standardowe_materialy
-from uhi.miasta import GOTOWE_MIASTA, LEGENDA_PLANU, pola_planu
+from uhi.miasta import GOTOWE_MIASTA, LEGENDA_PLANU, dzielnice_planu, plan_miasta, pola_planu
+from uhi.otoczenia import OTOCZENIA
 from uhi.teren import KLASY_LCZ
 
 from wspolne import TestModelu, dokladny_rozruch, model, odtworzony, przez_plik, srednia, temperatury, tury
@@ -372,9 +373,9 @@ class Dzielnice(TestModelu):
 
 class GotoweMiasta(TestModelu):
     @staticmethod
-    def wczytaj(id_miasta):
+    def wczytaj(id_miasta, rozmiar=None):
         m = Model()
-        m.wczytaj_gotowe_miasto(id_miasta)
+        m.wczytaj_gotowe_miasto(id_miasta, rozmiar=rozmiar)
         return m
 
     def test_plany_pokrycia_materialy_i_dzielnice(self):
@@ -399,7 +400,7 @@ class GotoweMiasta(TestModelu):
 
                 # Ustawienia podane dla typu, którego nie ma na planie, to literówka.
                 for klucz in ("pokrycia", "wysokosci", "materialy"):
-                    self.assertLessEqual(set(gotowe.get(klucz, {})), set(typy))
+                    self.assertLessEqual(set(gotowe.get(klucz, {})), set(pola_planu(gotowe, 60)))
 
                 # Żadna dzielnica nie jest pusta ani nie ma uciętej nazwy.
                 self.assertTrue(all(m.statystyki_dzielnic["dzielnice"].values()))
@@ -408,6 +409,43 @@ class GotoweMiasta(TestModelu):
                 kopia = Model()
                 self.assertEqual(kopia.odtworz_stan(przez_plik(m)), 0)
                 self.assertEqual(json.dumps(kopia.serializuj_stan()), json.dumps(m.serializuj_stan()))
+
+    def test_duze_mapy_maja_ten_sam_srodek_i_kompletne_otoczenie(self):
+        for gotowe in GOTOWE_MIASTA:
+            plan60 = plan_miasta(gotowe, 60)
+
+            for n in (40, 60):
+                with self.subTest(gotowe["id"], n=n):
+                    plan = plan_miasta(gotowe, n)
+                    od, wycinek = (n - N) // 2, (60 - n) // 2
+                    self.assertEqual([len(wiersz) for wiersz in plan], [n] * n)
+                    self.assertEqual([wiersz[od:od + N] for wiersz in plan[od:od + N]], gotowe["plan"])
+                    self.assertEqual(plan, [w[wycinek:60 - wycinek] for w in plan60[wycinek:60 - wycinek]])
+
+                    m = self.wczytaj(gotowe["id"], n)
+                    self.assertEqual((m.n, len(m.miasto)), (n, n * n))
+                    self.assertEqual([p.teren["id"] for p in m.miasto], pola_planu(gotowe, n))
+
+                    for pole in m.miasto:
+                        self.assertEqual(sum(pole.pokrycie.values()), 100)
+                        self.assertEqual(max(pole.pokrycie, key=pole.pokrycie.get), pole.teren["id"])
+                        self.assertTrue(pole.dzielnica is not None or pole.teren["id"] == "water")
+
+                    # Dzielnice środka są te same co na małej mapie, nazwy się nie powtarzają.
+                    self.assertTrue(all(m.statystyki_dzielnic["dzielnice"].values()))
+                    nazwy = [d.nazwa for d in m.dzielnice]
+                    self.assertEqual(len(set(nazwy)), len(nazwy))
+                    self.assertEqual(nazwy, [opis["nazwa"]["pl"] for opis, _ in dzielnice_planu(gotowe, n)])
+                    mala, duza = self.wczytaj(gotowe["id"]), {d.id: d.nazwa for d in m.dzielnice}
+                    nazwy_malej = {d.id: d.nazwa for d in mala.dzielnice}
+
+                    for i, pole in enumerate(mala.miasto):
+                        j = (i // N + od) * n + i % N + od
+                        self.assertEqual(duza.get(m.miasto[j].dzielnica), nazwy_malej.get(pole.dzielnica))
+
+            # Na największej mapie widać wszystkie dzielnice otoczenia.
+            self.assertEqual(len(dzielnice_planu(gotowe, 60)),
+                             len(OTOCZENIA[gotowe["id"]]["dzielnice"]) + len(gotowe["dzielnice"]))
 
     def test_ta_sama_pogoda_i_fala_upalow_od_8_lipca(self):
         przebiegi = []
@@ -439,7 +477,12 @@ class GotoweMiasta(TestModelu):
         self.assertEqual(m.serializuj_stan(), przed)
 
     def test_betonowe_i_zielone_te_same_budynki_zielone_chlodniejsze(self):
-        a, b = self.wczytaj("betonowe"), self.wczytaj("zielone")
+        for n in (20, 40, 60):
+            with self.subTest(n=n):
+                self.porownaj_betonowe_i_zielone(n)
+
+    def porownaj_betonowe_i_zielone(self, n):
+        a, b = self.wczytaj("betonowe", n), self.wczytaj("zielone", n)
 
         for przed, po in zip(a.miasto, b.miasto):
             if przed.teren["zabudowa"] or po.teren["zabudowa"]:
@@ -450,6 +493,59 @@ class GotoweMiasta(TestModelu):
             a.nastepna_tura()
             b.nastepna_tura()
             self.assertLess(b.statystyki["srednia"], a.statystyki["srednia"])
+
+
+class RozmiarSiatki(TestModelu):
+    def test_generator_w_kazdym_rozmiarze(self):
+        m = Model()
+
+        for n in (60, 20, 40):
+            m.nowa_symulacja({"park": 25, "block": 75}, 3, n)
+            self.assertEqual((m.n, m.statystyki["powierzchnia_ha"]), (n, n * n))
+            self.assertEqual(sum(p.teren["id"] == "park" for p in m.miasto), n * n // 4)
+
+        m.nowa_symulacja(None, 3)
+        self.assertEqual(m.n, N)                # bez rozmiaru: domyślny
+
+    def test_niedozwolony_rozmiar_nie_zmienia_stanu(self):
+        m = model(4)
+        przed = m.serializuj_stan()
+
+        for zly in (0, 30, 20.5, "40", -20, True, [40]):
+            self.assertBlad("rozmiar", m.nowa_symulacja, None, 1, zly)
+            self.assertBlad("rozmiar", m.wczytaj_gotowe_miasto, "zielone", rozmiar=zly)
+
+        self.assertEqual((m.n, m.serializuj_stan()), (N, przed))
+
+    def test_zapis_duzej_mapy_i_zla_liczba_pol(self):
+        m = Model()
+        m.wczytaj_gotowe_miasto("stareMiasto", rozmiar=40)
+        m.nastepna_tura()
+        plik = przez_plik(m)
+        kopia = model(1)                        # wcześniej inna siatka
+        kopia.odtworz_stan(plik)
+        self.assertEqual((kopia.n, kopia.serializuj_stan()), (40, m.serializuj_stan()))
+
+        m.nastepna_tura()
+        kopia.nastepna_tura()
+        self.assertEqual(temperatury(kopia), temperatury(m))
+
+        self.assertBlad("loadBadSize", kopia.odtworz_stan, {**plik, "miasto": plik["miasto"][:900]})
+        self.assertEqual(kopia.n, 40)
+
+    def test_jednolite_duze_miasto_jest_symetryczne(self):
+        m = Model()
+        m.config["PROG_WYSOKOSCI_CIENIA"] = float("inf")
+        m.nowa_symulacja({"block": 100}, 1, 40)
+        dokladny_rozruch(m)
+        t = temperatury(m)
+
+        for w in range(40):
+            for k in range(40):
+                self.assertAlmostEqual(t[w * 40 + k], t[(39 - w) * 40 + k], delta=1e-8)
+                self.assertAlmostEqual(t[w * 40 + k], t[k * 40 + w], delta=1e-8)
+
+        self.assertLess(t[0], t[20 * 40 + 20])
 
 
 if __name__ == "__main__":

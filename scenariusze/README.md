@@ -42,6 +42,11 @@ zakładka „Generator” → „Gotowe miasta”.
 | `betonowe` | śródmieście bez zieleni (wariant A) |
 | `zielone` | to samo śródmieście po przebudowie (wariant B) |
 
+Pole `rozmiar` wybiera bok mapy: 20 (domyślnie), 40 albo 60 pól, np.
+`{ "gotowe": "stareMiasto", "rozmiar": 60 }`. Środek jest zawsze ten sam, a na
+większych mapach dochodzi otoczenie: przedmieścia, osiedla, lasy, przemysł
+(`uhi/otoczenia.py`). `rozmiar` działa też z `udzialy` i z miastem losowym.
+
 Każde zaczyna się 1 lipca 2026 i ma falę upałów od 8 lipca (7 dni, +6°C);
 `dataStartowa` i `anomalie` scenariusza zastępują te wartości. Przy tym samym
 ziarnie pogoda we wszystkich jest identyczna, a `betonowe` i `zielone` mają
@@ -68,7 +73,7 @@ pomijane. Dachy: `standard`, `darkRoof`, `tileRoof`, `coolRoof`, `greenRoof`.
 Nawierzchnie: `standard`, `asphalt`, `concrete`, `coolPavement`, `grassPaver`.
 Przykład: `przyklad-D-chlodne-dachy.json` (do porównania z A).
 
-Pole o numerze `i` leży w wierszu `i / 20` i kolumnie `i % 20` (siatka 20 × 20,
+Pole o numerze `i` leży w wierszu `i / n` i kolumnie `i % n` (`n` — bok siatki, domyślnie 20;
 numeracja od 0, od lewego górnego rogu). Prostokąt obejmuje podane wiersze
 i kolumny włącznie.
 

@@ -265,6 +265,14 @@ function renderujListy() {
         el.cityPreset,
         DANE.gotoweMiasta.map(miasto => ({ wartosc: miasto.id, etykieta: `${miasto.ikona} ${miasto.nazwa[stan.lang]}` }))
     );
+
+    for (const lista of [el.cityPresetSize, el.generatorSize]) {
+        wypelnijSelect(lista, CONFIG.ROZMIARY_MIASTA.map(n => ({
+            wartosc: String(n),
+            etykieta: t("mapSizeOption", { n, km: fmt(n * CONFIG.ROZMIAR_POLA_M / 1000, 0) })
+        })));
+    }
+
     renderujPodgladGotowegoMiasta();
 
     // lista typów do tworzenia nowej dzielnicy
@@ -465,12 +473,12 @@ function aktualizujSumePokrycia() {
 // Opis i miniatura planu gotowego miasta wybranego na liście (uhi/miasta.py).
 function renderujPodgladGotowegoMiasta() {
     const miasto = gotoweMiastoPoId(el.cityPreset.value);
-    const n = CONFIG.ROZMIAR_MIASTA;
+    const n = Number(el.cityPresetSize.value);
     const bok = el.cityPresetPreview.width / n;
     const ctx = el.cityPresetPreview.getContext("2d");
 
-    miasto.pola.forEach((typ, i) => {
-        ctx.fillStyle = znajdzTeren(typ).kolor;
+    [...miasto.plany[n]].forEach((znak, i) => {
+        ctx.fillStyle = znajdzTeren(DANE.legendaPlanu[znak]).kolor;
         ctx.fillRect((i % n) * bok, Math.floor(i / n) * bok, bok, bok);
     });
 
@@ -506,7 +514,10 @@ let numerPodgladu = 0;
 async function renderujPodgladGeneratora() {
     const numer = ++numerPodgladu;
     const udzialy = odczytajUdzialyZFormularza();
-    const wynik = await zapytaj("podgladUdzialow", { udzialy });
+    const wynik = await zapytaj("podgladUdzialow", {
+        udzialy,
+        rozmiar: Number(el.generatorSize.value)
+    });
 
     if (numer !== numerPodgladu) {
         return;             // w międzyczasie wpisano coś nowego
@@ -554,6 +565,7 @@ function wypelnijFormularzPokrycia() {
 
 function ustawRozmiarKomorki() {
     el.board.style.setProperty("--cell-size", stan.rozmiarKomorki + "px");
+    el.board.classList.toggle("small-cells", stan.rozmiarKomorki < CONFIG.NAJMNIEJSZA_KOMORKA_Z_LICZBA);
 }
 
 function tekstTooltipu(index) {
@@ -603,7 +615,7 @@ function tekstTooltipu(index) {
 
 // Osiem pól dookoła, z którymi pole wymienia ciepło (mniej przy krawędzi mapy).
 function podswietlSasiadow(index) {
-    const n = CONFIG.ROZMIAR_MIASTA;
+    const n = stan.rozmiar;
     const wiersz = Math.floor(index / n);
     const kolumna = index % n;
 
@@ -634,6 +646,14 @@ function kolorKomorki(pole, koloryDzielnic) {
 }
 
 function renderujMape() {
+    // Inny rozmiar mapy (nowe miasto, wczytany plik): nowe komórki i zoom,
+    // przy którym mniej więcej mieści się całe miasto.
+    if (el.board.children.length !== stan.miasto.length) {
+        zbudujSiatke();
+        najechanePole = -1;
+        stan.rozmiarKomorki = CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[stan.rozmiar];
+    }
+
     ustawRozmiarKomorki();
 
     const zaznaczone = new Set(stan.zaznaczone);
@@ -690,7 +710,7 @@ function renderujAnalize() {
         ? `${t("buildingHeight")}: -`
         : `${t("buildingHeight")}: ${fmt(s.sredniaWysokoscZabudowy)} m`;
 
-    const bokKm = CONFIG.ROZMIAR_MIASTA * CONFIG.ROZMIAR_POLA_M / 1000;
+    const bokKm = stan.rozmiar * CONFIG.ROZMIAR_POLA_M / 1000;
     el.areaInfo.textContent = t("areaInfo", {
         bok: fmt(bokKm, 1),
         ha: fmt(s.powierzchniaHa, 0),

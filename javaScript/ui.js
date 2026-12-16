@@ -108,14 +108,17 @@ function podlaczZdarzenia() {
     // --- gotowe miasta ---
 
     el.cityPreset.addEventListener("change", renderujPodgladGotowegoMiasta);
+    el.cityPresetSize.addEventListener("change", renderujPodgladGotowegoMiasta);
     el.loadCityPreset.addEventListener("click", wczytajWybraneMiasto);
 
     // --- generator ---
 
-    el.generatorRows.addEventListener("input", () => {
-        renderujPodgladGeneratora();
-        pokazKomunikatGeneratora("");
-    });
+    for (const formularz of [el.generatorRows, el.generatorSize]) {
+        formularz.addEventListener("input", () => {
+            renderujPodgladGeneratora();
+            pokazKomunikatGeneratora("");
+        });
+    }
 
     el.generatorRows.addEventListener("keydown", (zdarzenie) => {
         if (zdarzenie.key === "Enter") {
@@ -314,7 +317,7 @@ function podlaczZdarzenia() {
     el.zoomOut.addEventListener("click", () => zmienZoom(-1));
 
     el.resetView.addEventListener("click", () => {
-        stan.rozmiarKomorki = CONFIG.DOMYSLNY_ROZMIAR_KOMORKI;
+        stan.rozmiarKomorki = CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[stan.rozmiar];
         ustawRozmiarKomorki();
     });
 
@@ -418,7 +421,9 @@ async function wczytajWybraneMiasto() {
 
     const id = el.cityPreset.value;
 
-    if (!(await zapytaj("gotoweMiasto", { id, jezyk: stan.lang })).ok) {
+    const rozmiar = Number(el.cityPresetSize.value);
+
+    if (!(await zapytaj("gotoweMiasto", { id, jezyk: stan.lang, rozmiar })).ok) {
         return;
     }
 
@@ -464,7 +469,7 @@ async function generujNoweMiasto() {
         return;
     }
 
-    if (!(await zapytaj("nowaSymulacja", { udzialy, ziarno })).ok) {
+    if (!(await zapytaj("nowaSymulacja", { udzialy, ziarno, rozmiar: Number(el.generatorSize.value) })).ok) {
         return;
     }
 
@@ -535,7 +540,7 @@ function zmienZoom(krok) {
     let pozycja = rozmiary.indexOf(stan.rozmiarKomorki);
 
     if (pozycja < 0) {
-        pozycja = rozmiary.indexOf(CONFIG.DOMYSLNY_ROZMIAR_KOMORKI);
+        pozycja = rozmiary.indexOf(CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[stan.rozmiar]);
     }
 
     pozycja = Math.min(rozmiary.length - 1, Math.max(0, pozycja + krok));
