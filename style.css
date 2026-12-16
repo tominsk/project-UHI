@@ -275,7 +275,6 @@ label[for="terrainSelect"] {
     flex: 1;
     min-height: 0;
     display: flex;
-    justify-content: center;
 }
 
 #mapViewport {
@@ -362,9 +361,9 @@ label[for="terrainSelect"] {
     flex-direction: column;
     align-self: flex-start;
     gap: 6px;
-    width: 200px;
+    width: 185px;
     max-height: calc(100% - 40px);
-    margin: 20px 20px 20px 0;
+    margin: 20px 10px 20px 0;
     padding: 8px 12px;
     overflow-y: auto;
     overflow-wrap: anywhere;
@@ -373,11 +372,9 @@ label[for="terrainSelect"] {
     border-radius: 10px;
 }
 
-/* mapa zajmuje wtedy tylko tyle miejsca, ile potrzebuje, więc legenda
-   stoi tuż przy niej, a nie przy krawędzi okna */
+/* legenda stoi przy prawej krawędzi, mapa dostaje całą resztę szerokości */
 .map-row:has(> .temperature-legend:not([hidden])) #mapViewport {
-    flex: 0 1 auto;
-    scrollbar-gutter: stable;
+    padding-right: 10px;
 }
 
 /* display: flex nadpisałby atrybut hidden */
