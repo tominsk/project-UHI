@@ -1,8 +1,7 @@
 """Błędy modelu.
 
-W wersji JS funkcje zwracają { ok: false, klucz/powod, parametry }, a tekst
-bierze się z translations.js. Tutaj zgłaszają wyjątek BladModelu z tym samym
-kluczem i parametrami. Każda operacja jest atomowa: po wyjątku stan modelu
+Odrzucona operacja zgłasza wyjątek BladModelu z kluczem i parametrami. Skrypty
+pokazują .komunikat, a strona tłumaczy klucz (javaScript/translations.js). Każda operacja jest atomowa: po wyjątku stan modelu
 jest taki jak przed wywołaniem.
 """
 
@@ -41,6 +40,7 @@ KOMUNIKATY = {
     "loadBadFormat": "nieznany format pliku",
     "loadBadSize": "oczekiwano siatki {n} pól",
     "loadBadTerrain": "nieznany typ terenu w polu #{pole}",
+    "loadBadTurn": "za duży numer tury ({tura})",
     "loadBadParams": "niepoprawne parametry modelu w pliku ({powod})",
     "loadBadAnomalies": "niepoprawne anomalie w pliku",
 
@@ -59,7 +59,7 @@ KOMUNIKATY = {
 
 
 class BladModelu(ValueError):
-    """Odrzucona operacja: klucz (jak w wersji JS) + parametry komunikatu."""
+    """Odrzucona operacja: klucz + parametry komunikatu."""
 
     def __init__(self, klucz, **parametry):
         self.klucz = klucz

@@ -1,4 +1,4 @@
-"""Symulator miejskiej wyspy ciepła — model w Pythonie. Instrukcja: uhi/README.md."""
+"""Symulator miejskiej wyspy ciepła: model, serie symulacji i serwer mapy. Instrukcja: uhi/README.md."""
 
 from .bledy import BladModelu
 from .model import Model

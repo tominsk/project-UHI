@@ -1,4 +1,4 @@
-"""Kalendarz, pogoda, anomalie i teren podmiejski (część javaScript/simulation.js).
+"""Kalendarz, pogoda, anomalie i teren podmiejski.
 
 Wzory i źródła liczb: komentarze w config.py oraz docs/model.md.
 """

@@ -1,5 +1,4 @@
-"""Dyfuzja, klasy LCZ, materiały, parametry, dzielnice i gotowe miasta (odpowiednik
-tests/dyfuzja, lcz, materialy, parametry i miasta .test.js)."""
+"""Dyfuzja, klasy LCZ, materiały, parametry, dzielnice i gotowe miasta."""
 
 import json
 import math

@@ -16,7 +16,7 @@
     Napisy z atrybutem data-i18n (wartość = klucz tłumaczenia) są podstawiane
     z translations.js; data-i18n-title ustawia podpowiedź (title).
     Listy (typy terenu, pokrycie, dzielnice, legenda) generuje JavaScript
-    z danych w terrain.js / config.js — nie ma ich tutaj na sztywno.
+    z danych modelu (uhi/aplikacja.py) — nie ma ich tutaj na sztywno.
 -->
 
 <div class="app-layout">
@@ -158,7 +158,7 @@
 
         <div id="generatorPanel" data-left-panel="generator" hidden>
 
-            <!-- GOTOWE MIASTA (miasta.js) -->
+            <!-- GOTOWE MIASTA (uhi/miasta.py) -->
 
             <h3 data-i18n="cityPresetsTitle"></h3>
 
@@ -418,17 +418,25 @@
 <input type="file" id="paramsInput" accept=".json,application/json" hidden>
 <input type="file" id="importInput" accept=".csv,.geojson,.json,text/csv,application/geo+json" hidden>
 
+<!-- Dane modelu z serwera w Pythonie (const DANE). Bez serwera strona nie działa. -->
+<script src="dane.js"></script>
+<script>
+    if (typeof DANE === "undefined") {
+        document.body.innerHTML =
+            '<div class="brak-serwera"><h1>Symulator działa razem z programem w Pythonie</h1>' +
+            "<p>Nie otwieraj pliku <b>index.html</b> bezpośrednio. Uruchom plik <b>uruchom.bat</b> " +
+            "albo wpisz w folderze projektu: <code>python -m uhi</code></p>" +
+            "<p>The simulator needs its Python program: run <b>uruchom.bat</b> or <code>python -m uhi</code>.</p></div>";
+        window.stop();
+    }
+</script>
 <script src="javaScript/config.js"></script>
 <script src="javaScript/utils.js"></script>
 <script src="javaScript/terrain.js"></script>
-<script src="javaScript/materialy.js"></script>
 <script src="javaScript/parametry.js"></script>
 <script src="javaScript/translations.js"></script>
 <script src="javaScript/state.js"></script>
-<script src="javaScript/simulation.js"></script>
-<script src="javaScript/miasta.js"></script>
-<script src="javaScript/storage.js"></script>
-<script src="javaScript/import.js"></script>
+<script src="javaScript/api.js"></script>
 <script src="javaScript/dom.js"></script>
 <script src="javaScript/charts.js"></script>
 <script src="javaScript/render.js"></script>

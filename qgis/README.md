@@ -28,7 +28,7 @@ Działają też w Model Designerze i w trybie wsadowym.
 |---|---|---|
 | **Siatka z warstw pokrycia** | po jednej warstwie na typ terenu (poligony; linie dostają szerokość) | siatka dla symulatora |
 | **Siatka z jednej warstwy z klasą** | jedna warstwa + pole klasy + przypisanie `kod=typ`; domyślnie kody **Urban Atlas 2018** | siatka dla symulatora |
-| **Wyniki symulacji na mapę** | `pola_koncowe.csv` z `narzedzia/uruchom.js` | oczka z ΔT (średnia, min, max po ziarnach), kolory jak w symulatorze |
+| **Wyniki symulacji na mapę** | `pola_koncowe.csv` z serii symulacji (`python -m uhi`) | oczka z ΔT (średnia, min, max po ziarnach), kolory jak w symulatorze |
 
 Wspólne parametry obu algorytmów siatki:
 
@@ -55,21 +55,21 @@ bez_klasy_pc, wysokosc_mean, dominujacy` (szczegóły: `docs/import-qgis.md`).
 ## Testy
 
 Testy wtyczki uruchamia się Pythonem z QGIS: sztuczne warstwy i rastry, trzy
-algorytmy, a z podaną ścieżką do Node cała pętla siatka → import → seria
+algorytmy i cała pętla siatka → import → seria
 symulacji → wyniki na mapie:
 
 ```powershell
-& "C:\Program Files\QGIS 4.2.3\bin\python-qgis.bat" qgis\testy\test_wtyczki.py "C:\ścieżka\do\node.exe"
+& "C:\Program Files\QGIS 4.2.3\bin\python-qgis.bat" qgis\testy\test_wtyczki.py
 ```
 
 Zgodność typów terenu, wymiarów siatki i skali ΔT z symulatorem sprawdza też
-`tests/wtyczka-qgis.test.js` (zwykłe `node --test`, bez QGIS).
+`tests/python` (bez QGIS).
 
 ## Struktura
 
 | Plik | Zawartość |
 |---|---|
-| `typy.py` | typy terenu (jak `terrain.js`), kolejność nakładania, kody Urban Atlas, skala ΔT |
+| `typy.py` | typy terenu (jak `uhi/teren.py`), kolejność nakładania, kody Urban Atlas, skala ΔT |
 | `siatka.py` | oczka, pokrycie, wysokość z rastra (bez Processing) |
 | `alg_siatka.py` | algorytmy siatki (wspólna baza + dwa źródła pokrycia) |
 | `alg_wyniki.py` | algorytm wyników z kolorami ΔT |

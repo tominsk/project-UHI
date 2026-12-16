@@ -1,7 +1,7 @@
 # Import siatki z QGIS
 
-_Krok v0.2: rzeczywisty fragment miasta zamiast losowego. Kod: `javaScript/import.js`,
-testy: `tests/import.test.js`, przykład: `dane/przyklad-qgis/`._
+_Krok v0.2: rzeczywisty fragment miasta zamiast losowego. Kod: `uhi/importer.py`,
+testy: `tests/python/test_import.py`, przykład: `dane/przyklad-qgis/`._
 
 Jedno oczko siatki QGIS = jedno pole symulatora. Z każdego oczka importer bierze
 **położenie**, **pokrycie terenu** (udział każdego typu w %) i opcjonalnie
@@ -119,7 +119,7 @@ pokrycie albo niepoprawna wartość.
 
 ## Wyniki z powrotem w QGIS
 
-`pola_koncowe.csv` ze scenariusza (`narzedzia/uruchom.js`) ma kolumny `x_uklad`,
+`pola_koncowe.csv` ze scenariusza (`python -m uhi`) ma kolumny `x_uklad`,
 `y_uklad`: środek pola w układzie siatki. W QGIS: *Warstwa → Dodaj warstwę →
 Warstwa z pliku tekstowego*, X = `x_uklad`, Y = `y_uklad`, układ EPSG:2180. Potem
 *Złącz atrybuty według położenia* z siatką, żeby pokolorować oczka według
@@ -127,8 +127,8 @@ Warstwa z pliku tekstowego*, X = `x_uklad`, Y = `y_uklad`, układ EPSG:2180. Pot
 
 ## Ograniczenia
 
-- Siatka musi mieć dokładnie 20 × 20 oczek po 100 m (stałe w `config.js`).
+- Siatka musi mieć dokładnie 20 × 20 oczek po 100 m (stałe w `uhi/config.py`).
 - Typy terenu przypisuje się w QGIS (nazwy warstw). Automatycznej klasyfikacji
-  LCZ z parametrów λB, λI, H nie ma (`KLASY_LCZ` w `terrain.js` ma zakresy).
+  LCZ z parametrów λB, λI, H nie ma (`KLASY_LCZ` w `uhi/teren.py` ma zakresy).
 - Przykład w `dane/przyklad-qgis/` jest **syntetyczny** (rzeka, park, centrum,
   przemysł, las), w formacie eksportu QGIS. Nie są to dane z rzeczywistego obszaru.

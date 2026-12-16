@@ -1,4 +1,4 @@
-"""Typy terenu i dzielnic oraz operacje na pokryciu (odpowiednik javaScript/terrain.js).
+"""Typy terenu i dzielnic oraz operacje na pokryciu.
 
 Każdy typ terenu opisuje się wyłącznie danymi:
 

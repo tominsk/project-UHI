@@ -1,4 +1,4 @@
-"""Gotowe scenariusze miast (odpowiednik javaScript/miasta.js).
+"""Gotowe scenariusze miast.
 
 Każdy scenariusz to schematyczny plan 20 x 20 pól (2 x 2 km) typowego
 układu miejskiego. To NIE są mapy konkretnych miast: rzeczywisty fragment
@@ -393,12 +393,13 @@ def pola_planu(gotowe):
 
 
 class MiastaMixin:
-    def wczytaj_gotowe_miasto(self, id_miasta, ziarno=START_GOTOWYCH_MIAST["ziarno"]):
+    def wczytaj_gotowe_miasto(self, id_miasta, ziarno=START_GOTOWYCH_MIAST["ziarno"], jezyk="pl"):
         """Zastępuje całą symulację gotowym miastem.
 
         Plan, pokrycie, wysokości, materiały, dzielnice, data startowa i fala
         upałów; tura 0 po rozruchu. Ziarno zmienia pogodę i losowane wysokości,
-        nie plan miasta. Zmienione parametry modelu zostają. Przy błędzie
+        nie plan miasta, a jezyk ("pl" | "en") — nazwy dzielnic. Zmienione
+        parametry modelu zostają. Przy błędzie
         (BladModelu) stan zostaje nietknięty.
         """
         gotowe = next((g for g in GOTOWE_MIASTA if g["id"] == id_miasta), None)
@@ -408,7 +409,7 @@ class MiastaMixin:
 
         self.nowa_symulacja(None, ziarno)      # czyści cały stan
 
-        dzielnice = [self.utworz_dzielnice(opis["typ"], opis["nazwa"]["pl"]) for opis in gotowe["dzielnice"]]
+        dzielnice = [self.utworz_dzielnice(opis["typ"], opis["nazwa"].get(jezyk, opis["nazwa"]["pl"])) for opis in gotowe["dzielnice"]]
 
         # Każde pole powstaje przez _nowe_pole, więc zużywa tyle samo liczb
         # losowych bez względu na "pokrycia": te same budynki w dwóch

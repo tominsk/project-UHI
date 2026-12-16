@@ -932,3 +932,13 @@ label[for="districtTypeSelect"] {
     padding: 5px 4px;
     font-size: 12.5px;
 }
+
+/* strona otwarta bez serwera (index.html prosto z dysku) */
+
+.brak-serwera {
+    max-width: 640px;
+    margin: 15vh auto;
+    padding: 24px;
+    font-size: 18px;
+    line-height: 1.5;
+}

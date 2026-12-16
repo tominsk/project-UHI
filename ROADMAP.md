@@ -15,7 +15,7 @@ The model does **not** predict the exact temperature at a given location. It aim
 - 20×20 grid, 10 terrain types, mixed land cover, districts with statistics
 - Calendar (1 turn = 1 day), random and manual weather, shading, thermal inertia
 - Charts, expert panel, JSON save/load, CSV report, Polish and English UI
-- DOM-free model (`simulation.js`) that runs in Node
+- Model in Python (`uhi/`), separate from the browser map; also runs without the interface
 
 ## Issues to fix before thesis use
 

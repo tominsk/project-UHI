@@ -2,7 +2,7 @@
 // render.js — rysowanie interfejsu na podstawie stanu
 //
 // Funkcje tutaj tylko czytają `stan` i aktualizują DOM — niczego nie liczą
-// (liczy simulation.js). Wcześniej obliczenia statystyk siedziały
+// (liczy model w Pythonie). Wcześniej obliczenia statystyk siedziały
 // w ui.js, a odświeżanie panelu przy okazji przełączało zakładki i nadpisywało
 // formularz pokrycia, co psuło pracę użytkownika po każdej turze.
 // =====================================================================
@@ -32,14 +32,10 @@ function fmtProg(liczba) {
     return stan.lang === "pl" ? tekst.replace(".", ",") : tekst;
 }
 
-// "☀️ Małe zachmurzenie (+2°C)" — liczba pochodzi z config.js, nie z tłumaczenia.
-// Zachmurzenie działa zależnie od pory roku, więc pokazujemy wartość dzisiejszą.
-function etykietaKlimatu(grupa, klucz, tabela) {
-    const wartosc = grupa === "clouds"
-        ? modyfikatorZachmurzenia(klucz, kalendarz().dzienRoku)
-        : tabela[klucz].modyfikator;
-
-    return `${t(grupa + "." + klucz)} (${fmtMod(zaokraglij(wartosc, 1))}°C)`;
+// "☀️ Małe zachmurzenie (+2°C)" — wpływ dzisiejszej pogody podaje model
+// (zachmurzenie działa zależnie od pory roku).
+function etykietaKlimatu(klucz, wartosc) {
+    return `${t(klucz)} (${fmtMod(zaokraglij(wartosc, 1))}°C)`;
 }
 
 // ["🌳 Park: 90%", "🛣️ Droga: 10%"] — od największego udziału
@@ -54,7 +50,8 @@ function opisPokrycia(pole) {
 
 // "Biały (chłodny) dach (albedo 0,65)"; materiał standardowy bez albedo.
 function nazwaMaterialu(rodzaj, id) {
-    const { ikona, albedo } = MATERIALY[rodzaj][id];
+    const { ikona, albedo: typowe } = MATERIALY[rodzaj][id];
+    const albedo = typowe === null ? null : wartoscParametru(`materialy.${id}.albedo`);
     const nazwa = `${ikona} ${t((rodzaj === "dach" ? "roofs." : "pavements.") + id)}`;
 
     return albedo === null ? nazwa : `${nazwa} (albedo ${fmtParametr(albedo)})`;
@@ -63,7 +60,7 @@ function nazwaMaterialu(rodzaj, id) {
 // ["Dach: ...", "Nawierzchnia: ..."] — tylko powierzchnie, które pole ma.
 function opisMaterialow(pole) {
     return Object.keys(MATERIALY)
-        .filter(rodzaj => udzialPowierzchni(pole.pokrycie, rodzaj) > 0)
+        .filter(rodzaj => maPowierzchnie(pole.pokrycie, rodzaj))
         .map(rodzaj => `${t(rodzaj === "dach" ? "roofMaterial" : "pavementMaterial")}: ` +
             nazwaMaterialu(rodzaj, pole.materialy[rodzaj]));
 }
@@ -181,30 +178,6 @@ function opisParametru(id) {
     return teren ? `${nazwaTerenu(teren)} — ${etykietaParametru(p)}` : etykietaParametru(p);
 }
 
-// Komunikat błędu sprawdzParametry w języku interfejsu: nazwy zamiast
-// identyfikatorów, liczby z przecinkiem po polsku.
-function tekstBleduParametrow(kontrola) {
-    const parametry = Object.fromEntries(
-        Object.entries(kontrola.parametry ?? {}).map(([klucz, wartosc]) => {
-            if (klucz === "id") {
-                return [klucz, opisParametru(wartosc)];
-            }
-
-            if (klucz === "teren") {
-                return [klucz, nazwaTerenu(znajdzTeren(wartosc))];
-            }
-
-            if (klucz === "grupa") {
-                return [klucz, t(wartosc === "clouds" ? "weather" : "wind").toLowerCase()];
-            }
-
-            return [klucz, typeof wartosc === "number" ? fmtParametr(wartosc) : wartosc];
-        })
-    );
-
-    return t(kontrola.klucz, parametry);
-}
-
 function renderujEtykietyParametrow() {
     el.paramsGroups.querySelectorAll("summary[data-param-group]").forEach((naglowek) => {
         naglowek.textContent = t("paramsGroups." + naglowek.dataset.paramGroup);
@@ -219,16 +192,14 @@ function renderujEtykietyParametrow() {
     for (const p of PARAMETRY) {
         const etykieta = el.parametryWiersze[p.id].querySelector("label");
         etykieta.textContent = etykietaParametru(p);
-        el.parametryWejscia[p.id].title = t("paramDefault", { v: fmtParametr(DOMYSLNE_PARAMETRY[p.id]) });
+        el.parametryWejscia[p.id].title = t("paramDefault", { v: fmtParametr(p.domyslna) });
     }
 }
 
 // Formularz pokazuje parametry, z którymi model liczy w tej chwili.
 function wypelnijFormularzParametrow() {
-    const wartosci = wartosciParametrow();
-
     for (const p of PARAMETRY) {
-        el.parametryWejscia[p.id].value = wartosci[p.id];
+        el.parametryWejscia[p.id].value = wartoscParametru(p.id);
     }
 
     renderujStanParametrow();
@@ -236,15 +207,15 @@ function wypelnijFormularzParametrow() {
 
 // Zmiany wpisane w formularzu: { id: wartość } tylko dla wartości różnych
 // od domyślnych. Puste pole = wartość domyślna; tekst, którego nie da się
-// odczytać jako liczby, zostaje jako NaN i odrzuci go sprawdzParametry.
+// odczytać jako liczby, zostaje jako NaN i odrzuci go model.
 function odczytajParametryZFormularza() {
     const nadpisania = {};
 
     for (const p of PARAMETRY) {
         const tekst = el.parametryWejscia[p.id].value.trim();
-        const wartosc = tekst === "" ? DOMYSLNE_PARAMETRY[p.id] : Number(tekst);
+        const wartosc = tekst === "" ? p.domyslna : Number(tekst);
 
-        if (wartosc !== DOMYSLNE_PARAMETRY[p.id]) {
+        if (wartosc !== p.domyslna) {
             nadpisania[p.id] = wartosc;
         }
     }
@@ -292,7 +263,7 @@ function renderujListy() {
 
     wypelnijSelect(
         el.cityPreset,
-        GOTOWE_MIASTA.map(miasto => ({ wartosc: miasto.id, etykieta: `${miasto.ikona} ${miasto.nazwa[stan.lang]}` }))
+        DANE.gotoweMiasta.map(miasto => ({ wartosc: miasto.id, etykieta: `${miasto.ikona} ${miasto.nazwa[stan.lang]}` }))
     );
     renderujPodgladGotowegoMiasta();
 
@@ -307,12 +278,12 @@ function renderujListy() {
 
     wypelnijSelect(
     el.weatherSelect,
-    Object.keys(ZACHMURZENIE).map(id => ({wartosc: id,etykieta: t("clouds." + id)}))
+    DANE.zachmurzenie.map(id => ({wartosc: id,etykieta: t("clouds." + id)}))
     );
 
     wypelnijSelect(
     el.windSelect,
-    Object.keys(WIATR).map(id => ({wartosc: id,etykieta: t("winds." + id)}))
+    DANE.wiatr.map(id => ({wartosc: id,etykieta: t("winds." + id)}))
     );
 }
 
@@ -330,21 +301,23 @@ function renderujLegende() {
     // Modyfikator terenu: lato / zima (°C względem terenu podmiejskiego, LCZ D)
     const linie = typyTerenu.map(teren =>
         `<p title="${esc(teren.zrodloModyfikatora)}">${teren.ikona} ${nazwaTerenu(teren)} ` +
-        `(LCZ ${teren.lcz}; ${t("summerShort")} ${fmtMod(teren.modyfikator.lato)}, ` +
-        `${t("winterShort")} ${fmtMod(teren.modyfikator.zima)}°C)</p>`
+        `(LCZ ${teren.lcz}; ${t("summerShort")} ${fmtMod(wartoscParametru(`teren.${teren.id}.lato`))}, ` +
+        `${t("winterShort")} ${fmtMod(wartoscParametru(`teren.${teren.id}.zima`))}°C)</p>`
     );
 
     linie.push("<hr>");
 
-    for (const klucz of Object.keys(ZACHMURZENIE)) {
-        linie.push(`<p>${t("clouds." + klucz)}: ${t("summerShort")} ${fmtMod(ZACHMURZENIE[klucz].modyfikator)}, ` +
-            `${t("winterShort")} ${fmtMod(-ZACHMURZENIE[klucz].modyfikator)}°C</p>`);
+    for (const klucz of DANE.zachmurzenie) {
+        const modyfikator = wartoscParametru(`pogoda.${klucz}.modyfikator`);
+
+        linie.push(`<p>${t("clouds." + klucz)}: ${t("summerShort")} ${fmtMod(modyfikator)}, ` +
+            `${t("winterShort")} ${fmtMod(-modyfikator)}°C</p>`);
     }
 
     linie.push("<hr>");
 
-    for (const klucz of Object.keys(WIATR)) {
-        linie.push(`<p>${t("winds." + klucz)}: ${fmtMod(WIATR[klucz].modyfikator)}°C</p>`);
+    for (const klucz of DANE.wiatr) {
+        linie.push(`<p>${t("winds." + klucz)}: ${fmtMod(wartoscParametru(`pogoda.${klucz}.modyfikator`))}°C</p>`);
     }
 
     el.legendPanel.innerHTML = linie.join("");
@@ -395,16 +368,12 @@ function renderujLegendeTemperatur() {
 // ("") oznacza brak dzielnicy — przypisanie jej odpina zaznaczone pola.
 // Przy odświeżeniu zachowuje wybraną dzielnicę, o ile jeszcze istnieje.
 function renderujListeDzielnic() {
-    const liczbaPol = new Map(
-        stan.statystykiDzielnic.dzielnice.map(w => [w.dzielnica.id, w.stat ? w.stat.liczbaPol : 0])
-    );
-
     const opcje = [{ wartosc: "", etykieta: t("noDistrictOption") }];
 
     for (const dzielnica of stan.dzielnice) {
         opcje.push({
             wartosc: String(dzielnica.id),
-            etykieta: `${etykietaDzielnicy(dzielnica)} (${liczbaPol.get(dzielnica.id)})`
+            etykieta: `${etykietaDzielnicy(dzielnica)} (${stan.statystykiDzielnic.dzielnice[dzielnica.id]?.liczbaPol ?? 0})`
         });
     }
 
@@ -438,20 +407,20 @@ function renderujLegendeDzielnic() {
 // ---------------------------------------------------------------------
 
 function renderujStatus() {
-    const data = kalendarz();
+    const data = stan.kalendarz;
+    const wplyw = stan.miasto[0].skladniki;     // tło i pogoda są takie same dla wszystkich pól
 
     el.yearInfo.textContent = `${t("date")}: ${fmtData(data.data, stan.lang)}`;
     el.turnInfo.textContent = `${t("turn")}: ${stan.tura}`;
     el.seasonInfo.textContent =
         `${t("season")}: ${t("seasons." + data.pora)} · ${t("phases." + data.faza)}`;
     el.weatherInfo.textContent =
-        `${t("weather")}: ${etykietaKlimatu("clouds", stan.klimat.zachmurzenie, ZACHMURZENIE)}`;
+        `${t("weather")}: ${etykietaKlimatu("clouds." + stan.klimat.zachmurzenie, wplyw.zachmurzenie)}`;
     el.windInfo.textContent =
-        `${t("wind")}: ${etykietaKlimatu("winds", stan.klimat.wiatr, WIATR)}`;
+        `${t("wind")}: ${etykietaKlimatu("winds." + stan.klimat.wiatr, wplyw.wiatr)}`;
 
-    const anomalia = stan.miasto[0]?.skladniki?.anomalia;
-    if (anomalia) {
-        el.weatherInfo.textContent += ` · ${t("anomaly")} ${fmtZnak(anomalia)}°C`;
+    if (wplyw.anomalia) {
+        el.weatherInfo.textContent += ` · ${t("anomaly")} ${fmtZnak(wplyw.anomalia)}°C`;
     }
 
     if (stan.klimat.reczny) {
@@ -459,7 +428,7 @@ function renderujStatus() {
     }
 
     el.randomClimate.disabled = !stan.klimat.reczny;
-    el.seedInfo.textContent = `${t("seed")}: ${stan.losowanie.ziarno}`;
+    el.seedInfo.textContent = `${t("seed")}: ${stan.ziarno}`;
 
     const zmienione = liczbaZmienionychParametrow();
     el.paramsStatus.hidden = zmienione === 0;
@@ -468,8 +437,8 @@ function renderujStatus() {
     el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
     el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;
 
-    el.undoButton.disabled = stan.cofnij.length === 0;
-    el.redoButton.disabled = stan.ponow.length === 0;
+    el.undoButton.disabled = !stan.moznaCofnac;
+    el.redoButton.disabled = !stan.moznaPonowic;
 
     el.terrainViewButton.classList.toggle("active", stan.widok === "terrain");
     el.temperatureViewButton.classList.toggle("active", stan.widok === "temperature");
@@ -493,14 +462,14 @@ function aktualizujSumePokrycia() {
     el.coverageSum.classList.toggle("invalid", Math.abs(suma - 100) > 1e-6);
 }
 
-// Opis i miniatura planu gotowego miasta wybranego na liście (miasta.js).
+// Opis i miniatura planu gotowego miasta wybranego na liście (uhi/miasta.py).
 function renderujPodgladGotowegoMiasta() {
     const miasto = gotoweMiastoPoId(el.cityPreset.value);
     const n = CONFIG.ROZMIAR_MIASTA;
     const bok = el.cityPresetPreview.width / n;
     const ctx = el.cityPresetPreview.getContext("2d");
 
-    polaPlanu(miasto).forEach((typ, i) => {
+    miasto.pola.forEach((typ, i) => {
         ctx.fillStyle = znajdzTeren(typ).kolor;
         ctx.fillRect((i % n) * bok, Math.floor(i / n) * bok, bok, bok);
     });
@@ -530,39 +499,38 @@ function wypelnijFormularzGeneratora(udzialy) {
 }
 
 // Suma udziałów (z informacją, ile brakuje albo ile jest za dużo) i liczba
-// pól każdego typu obok pola. Liczby pól pokazujemy tylko dla poprawnych
-// udziałów — przy sumie != 100% nie mają sensu.
-function renderujPodgladGeneratora() {
-    const udzialy = odczytajUdzialyZFormularza();
-    const kontrola = sprawdzUdzialy(udzialy);
-    const suma = zaokraglij(Object.values(udzialy).reduce((a, b) => a + b, 0), 2);
+// pól każdego typu obok pola. Udziały sprawdza i dzieli na pola model; liczby
+// pól widać tylko dla poprawnych udziałów.
+let numerPodgladu = 0;
 
+async function renderujPodgladGeneratora() {
+    const numer = ++numerPodgladu;
+    const udzialy = odczytajUdzialyZFormularza();
+    const wynik = await zapytaj("podgladUdzialow", { udzialy });
+
+    if (numer !== numerPodgladu) {
+        return;             // w międzyczasie wpisano coś nowego
+    }
+
+    for (const teren of typyTerenu) {
+        el.generatorLiczby[teren.id].textContent = wynik.ok ? "= " + wynik.liczby[teren.id] : "";
+    }
+
+    const suma = zaokraglij(Object.values(udzialy).reduce((a, b) => a + b, 0), 2);
     let tekst = `${t("coverageSum")}: ${suma}%`;
 
-    if (kontrola.ok) {
-        const liczby = rozdzielPola(udzialy);
+    if (wynik.klucz === "suma") {
+        const roznica = zaokraglij(100 - suma, 2);
 
-        for (const teren of typyTerenu) {
-            el.generatorLiczby[teren.id].textContent = "= " + liczby[teren.id];
-        }
-    } else {
-        for (const teren of typyTerenu) {
-            el.generatorLiczby[teren.id].textContent = "";
-        }
-
-        if (kontrola.powod === "suma") {
-            const roznica = zaokraglij(100 - suma, 2);
-
-            tekst += roznica > 0
-                ? ` — ${t("generatorMissing", { r: roznica })}`
-                : ` — ${t("generatorExcess", { r: -roznica })}`;
-        } else {
-            tekst += ` — ${t("generatorInvalidValue")}`;
-        }
+        tekst += roznica > 0
+            ? ` — ${t("generatorMissing", { r: roznica })}`
+            : ` — ${t("generatorExcess", { r: -roznica })}`;
+    } else if (wynik.klucz === "wartosc") {
+        tekst += ` — ${t("generatorInvalidValue")}`;
     }
 
     el.generatorSum.textContent = tekst;
-    el.generatorSum.classList.toggle("invalid", !kontrola.ok);
+    el.generatorSum.classList.toggle("invalid", !wynik.ok);
 }
 
 // Formularz pokazuje pokrycie aktywnego pola. Wywoływany tylko przy zmianie
@@ -633,9 +601,18 @@ function tekstTooltipu(index) {
     return linie.join("\n");
 }
 
+// Osiem pól dookoła, z którymi pole wymienia ciepło (mniej przy krawędzi mapy).
 function podswietlSasiadow(index) {
-    for (const sasiad of pobierzSasiadow(index)) {
-        el.board.children[sasiad.id].classList.add("influenced");
+    const n = CONFIG.ROZMIAR_MIASTA;
+    const wiersz = Math.floor(index / n);
+    const kolumna = index % n;
+
+    for (let w = Math.max(0, wiersz - 1); w <= Math.min(n - 1, wiersz + 1); w++) {
+        for (let k = Math.max(0, kolumna - 1); k <= Math.min(n - 1, kolumna + 1); k++) {
+            if (w !== wiersz || k !== kolumna) {
+                el.board.children[w * n + k].classList.add("influenced");
+            }
+        }
     }
 }
 
@@ -736,13 +713,12 @@ function renderujPole() {
     }
 
     const pole = stan.miasto[index];
-    const dominujacy = dominujacyTeren(pole.pokrycie);
 
     el.fieldDetails.innerHTML = `
         <strong>${t("fieldNumber", { n: index })}</strong><br><br>
 
         <strong>${t("dominantTerrain")}:</strong><br>
-        ${dominujacy.teren.ikona} ${nazwaTerenu(dominujacy.teren)} (${dominujacy.procent}%)<br><br>
+        ${pole.teren.ikona} ${nazwaTerenu(pole.teren)} (${pole.pokrycie[pole.teren.id]}%)<br><br>
 
         🌡️ ${t("temperature")}: ${fmt(pole.temperatura)}°C
         (ΔT ${fmtZnak(pole.temperatura - stan.statystyki.odniesienie)}°C)<br>
@@ -779,13 +755,13 @@ function renderujEksperta() {
 
     const wiersze = [
         [t("expertAverage"), `${fmt(s.srednia)}°C`],
-        [t("expertHottest"), opisPola(s.maxIndex)],
-        [t("expertColdest"), opisPola(s.minIndex)],
+        [t("expertHottest"), opisPola(s.maxIndeks)],
+        [t("expertColdest"), opisPola(s.minIndeks)],
         [t("expertOverheated"), `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`],
         [
             t("expertParams"),
             Object.entries(stan.parametry)
-                .map(([id, wartosc]) => `${opisParametru(id)} = ${fmtParametr(wartosc)} (${t("paramDefault", { v: fmtParametr(DOMYSLNE_PARAMETRY[id]) })})`)
+                .map(([id, wartosc]) => `${opisParametru(id)} = ${fmtParametr(wartosc)} (${t("paramDefault", { v: fmtParametr(PARAMETRY_PO_ID[id].domyslna) })})`)
                 .join("; ") || "—"
         ]
     ];
@@ -891,15 +867,18 @@ function renderujDzielnice() {
         return;
     }
 
+    const liczbaPol = stan.miasto.length;
+    const przypisane = liczbaPol - (dane.bezDzielnicy?.liczbaPol ?? 0);
+
     el.districtsSummary.textContent = t("districtsSummary", {
         d: stan.dzielnice.length,
-        p: dane.liczbaPrzypisanych,
-        n: stan.miasto.length,
-        proc: fmt(dane.procentPrzypisanych)
+        p: przypisane,
+        n: liczbaPol,
+        proc: fmt(przypisane / liczbaPol * 100)
     });
 
-    const karty = dane.dzielnice.map(
-        w => kartaDzielnicy(etykietaDzielnicy(w.dzielnica), w.dzielnica.kolor, w.stat)
+    const karty = stan.dzielnice.map(
+        dzielnica => kartaDzielnicy(etykietaDzielnicy(dzielnica), dzielnica.kolor, dane.dzielnice[dzielnica.id])
     );
 
     if (dane.bezDzielnicy) {

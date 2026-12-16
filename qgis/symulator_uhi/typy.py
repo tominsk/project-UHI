@@ -1,10 +1,10 @@
 """
 Typy terenu symulatora i ich kolejność, przypisanie kodów Urban Atlas,
-skala kolorów ΔT. Identyfikatory MUSZĄ być takie jak w javaScript/terrain.js
-(pilnuje tego test tests/wtyczka-qgis.test.js).
+skala kolorów ΔT. Identyfikatory MUSZĄ być takie jak w uhi/teren.py
+(pilnuje tego testy tests/python/test_import.py i test_aplikacja.py).
 """
 
-# (id, nazwa, klasa LCZ) — kolejność jak w terrain.js
+# (id, nazwa, klasa LCZ) — kolejność jak w uhi/teren.py
 TYPY_TERENU = [
     ("park", "Park, zieleń urządzona", "B"),
     ("forest", "Las", "A"),
@@ -30,7 +30,7 @@ KOLEJNOSC_NAKLADANIA = [
     "block", "industrial", "house", "forest", "park",
 ]
 
-# Siatka symulatora: CONFIG.ROZMIAR_MIASTA i CONFIG.ROZMIAR_POLA_M w config.js.
+# Siatka symulatora: ROZMIAR_MIASTA i ROZMIAR_POLA_M w uhi/config.py.
 LICZBA_OCZEK = 20
 BOK_OCZKA_M = 100.0
 
@@ -95,7 +95,7 @@ def parsuj_przypisanie(tekst):
     return wynik, bledy
 
 
-# Skala ΔT jak SKALA_DELTA_T w config.js: (górna granica °C, kolor).
+# Skala ΔT jak SKALA_DELTA_T w javaScript/config.js: (górna granica °C, kolor).
 SKALA_DELTA_T = [
     (-1.5, "#1e3a8a"),
     (-1.0, "#2563eb"),

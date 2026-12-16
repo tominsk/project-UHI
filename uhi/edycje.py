@@ -1,4 +1,4 @@
-"""Pola, edycja z historią Cofnij / Ponów oraz dzielnice (część javaScript/simulation.js).
+"""Pola, edycja z historią Cofnij / Ponów oraz dzielnice.
 
 Operacja na stosie przechowuje pełną migawkę każdego pola przed i po zmianie.
 Edycja nie zmienia temperatur, tylko temperatury docelowe; pola dochodzą do nich
@@ -94,6 +94,14 @@ class EdycjeMixin:
         del self._stos_cofnij[:-self.config["MAKS_UNDO"]]
         self._stos_ponow = []
         self.odswiez()
+
+    @property
+    def mozna_cofnac(self):
+        return bool(self._stos_cofnij)
+
+    @property
+    def mozna_ponowic(self):
+        return bool(self._stos_ponow)
 
     def cofnij(self):
         """Cofa ostatnią edycję. Zwraca False, gdy nie ma czego cofnąć."""

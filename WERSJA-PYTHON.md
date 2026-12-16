@@ -1,20 +1,27 @@
 # Wersja w Pythonie
 
-**To jest wersja symulatora miejskiej wyspy ciepła napisana w Pythonie.**
+**Cały model symulatora miejskiej wyspy ciepła działa w Pythonie** (folder [`uhi/`](uhi/)).
 
-Kod jest w folderze [`uhi/`](uhi/), a instrukcja w [`uhi/README.md`](uhi/README.md).
-
-Wersja w Pythonie obejmuje model i serie symulacji, bez okna programu.
-Symulator z mapą i przyciskami działa w przeglądarce i jest napisany
-w JavaScripcie (`index.html` i folder `javaScript/`). Obie wersje dają te same
-wyniki, a mapę zapisaną w jednej można wczytać w drugiej.
+Mapa z przyciskami nadal jest w przeglądarce (`index.html` i folder `javaScript/`),
+ale niczego nie liczy: wysyła kliknięcia do programu w Pythonie i rysuje to, co
+on odeśle. Program działa tylko na tym komputerze i nie potrzebuje internetu.
 
 ## Uruchomienie
 
-W głównym folderze projektu (Python 3.9 lub nowszy, bez dodatkowych bibliotek):
+- **Windows:** kliknij dwa razy `uruchom.bat`.
+- **Każdy system:** w głównym folderze projektu wpisz `python -m uhi`
+  (Python 3.9 lub nowszy, bez dodatkowych bibliotek).
+
+Otworzy się przeglądarka z mapą. Okno programu musi zostać otwarte; jego
+zamknięcie kończy pracę. Mapa jest w pamięci programu, więc przed zamknięciem
+okna albo odświeżeniem strony zapisz ją przyciskiem „Zapisz”.
+
+Sam plik `index.html`, otwarty z dysku, już nie działa.
+
+## Serie symulacji bez mapy
 
 ```
 python -m uhi scenariusze/przyklad-A-bez-parku.json
 ```
 
-Wyniki w plikach CSV trafiają do folderu `wyniki/`.
+Wyniki w plikach CSV trafiają do folderu `wyniki/`. Więcej: [`uhi/README.md`](uhi/README.md).

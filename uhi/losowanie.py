@@ -1,4 +1,4 @@
-"""Losowanie z ziarnem (odpowiednik początku javaScript/utils.js).
+"""Losowanie z ziarnem.
 
 Model nie używa modułu random. Każda losowa liczba pochodzi z jednego
 ze „strumieni” i jest wyliczana z trzech liczb: ziarna symulacji, numeru

@@ -1,8 +1,9 @@
-"""Model w Pythonie daje te same wyniki co model w JavaScripcie.
+"""Model daje te same wyniki co zapisane wzorce.
 
-Wzorce (wzorce/wyniki.json) policzyła wersja JS: node narzedzia/wzorce.js.
-Po zmianie modelu w javaScript/ trzeba je przeliczyć i wprowadzić tę samą zmianę
-w pakiecie uhi. Do samego testu Node nie jest potrzebny.
+Wzorce (wzorce/wyniki.json) policzyła dawna wersja modelu w JavaScripcie, więc
+test pilnuje, że wersja w Pythonie liczy tak samo, i wykrywa niezamierzone zmiany.
+Po celowej zmianie modelu: sprawdź różnice i przelicz wzorce
+(python tests/python/operacje.py).
 """
 
 import json
@@ -13,23 +14,23 @@ from operacje import roznice, wykonaj
 
 WZORCE = Path(__file__).resolve().parent / "wzorce"
 
-# Wzorce są zaokrąglone do 1e-9. Funkcje cos i log w JS i Pythonie mogą się
+# Wzorce są zaokrąglone do 1e-9. Funkcje cos i log mogą się między systemami
 # różnić na ostatnim bicie (rzędu 1e-15).
 TOLERANCJA = 2e-9
 
 
-class ZgodnoscZJs(unittest.TestCase):
-    def test_te_same_wyniki_co_w_js(self):
+class Wzorce(unittest.TestCase):
+    def test_te_same_wyniki_co_we_wzorcach(self):
         przypadki = json.loads((WZORCE / "przypadki.json").read_text(encoding="utf-8"))
         wyniki = json.loads((WZORCE / "wyniki.json").read_text(encoding="utf-8"))
         self.assertEqual([p["nazwa"] for p in przypadki], [w["nazwa"] for w in wyniki],
-                         "wzorce są nieaktualne — uruchom: node narzedzia/wzorce.js")
+                         "wzorce są nieaktualne — uruchom: python tests/python/operacje.py")
 
         for przypadek, wzorzec in zip(przypadki, wyniki):
             with self.subTest(przypadek["nazwa"]):
                 wynik = json.loads(json.dumps(wykonaj(przypadek)))
 
-                # JS przy niektórych błędach zwraca samo false, bez powodu.
+                # Wersja JS przy niektórych błędach podawała samo false, bez powodu.
                 for krok, krok_js in zip(wynik["kroki"], wzorzec["kroki"]):
                     if krok_js[0] is False and krok[0] is not True:
                         krok[0] = False

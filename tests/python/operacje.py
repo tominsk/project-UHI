@@ -1,8 +1,14 @@
-"""Wykonuje przypadki z wzorce/przypadki.json w Pythonie — odpowiednik
-narzedzia/wzorce.js (te same operacje, ten sam kształt wyniku)."""
+"""Wykonuje przypadki z wzorce/przypadki.json: { nazwa, operacje: [[operacja, argument, ...], ...] }.
+
+    python tests/python/operacje.py      # przelicza wzorce/wyniki.json po celowej zmianie modelu
+"""
 
 import json
+import sys
 from pathlib import Path
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from uhi import BladModelu, Model
 
@@ -138,3 +144,25 @@ def roznice(a, b, tolerancja, sciezka=""):
         return [r for i, (x, y) in enumerate(zip(a, b)) for r in roznice(x, y, tolerancja, f"{sciezka}[{i}]")]
 
     return [] if a == b and type(a) is type(b) else [f"{sciezka}: {a!r} != {b!r}"]
+
+
+def _zaokraglij(wartosc):
+    """9 miejsc po przecinku: mniejszy plik, a test i tak ma tolerancję."""
+    if isinstance(wartosc, dict):
+        return {klucz: _zaokraglij(v) for klucz, v in wartosc.items()}
+
+    if isinstance(wartosc, (list, tuple)):
+        return [_zaokraglij(v) for v in wartosc]
+
+    return round(wartosc, 9) if isinstance(wartosc, float) else wartosc
+
+
+def przelicz_wzorce(katalog=Path(__file__).resolve().parent / "wzorce"):
+    przypadki = json.loads((katalog / "przypadki.json").read_text(encoding="utf-8"))
+    wiersze = [json.dumps(_zaokraglij(wykonaj(p)), ensure_ascii=False, separators=(",", ":")) for p in przypadki]
+    (katalog / "wyniki.json").write_bytes(("[\n" + ",\n".join(wiersze) + "\n]\n").encode("utf-8"))
+    print(f"✔ {len(wiersze)} przypadków")
+
+
+if __name__ == "__main__":
+    przelicz_wzorce()

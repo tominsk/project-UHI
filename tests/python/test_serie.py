@@ -1,5 +1,4 @@
-"""Serie symulacji ze scenariuszy JSON (odpowiednik tests/uruchom.test.js i testów
-scenariuszy z pozostałych plików)."""
+"""Serie symulacji ze scenariuszy JSON."""
 
 import contextlib
 import io

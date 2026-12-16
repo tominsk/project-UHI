@@ -1,5 +1,4 @@
-"""Tło klimatyczne, kalendarz, pogoda i anomalie (odpowiednik tests/klimat.test.js,
-tests/pogoda.test.js i tests/anomalie.test.js)."""
+"""Tło klimatyczne, kalendarz, pogoda i anomalie."""
 
 import math
 import unittest

@@ -1,9 +1,29 @@
-"""Zapis i odczyt mapy (odpowiednik javaScript/storage.js).
+"""Zapis i odczyt mapy.
 
-Format pliku jest identyczny z wersją w przeglądarce: mapę zapisaną przyciskiem
-„Zapisz” można wczytać w Pythonie i odwrotnie. Opis wersji formatu (1–7) jest na
-początku javaScript/storage.js. Wczytywanie jest atomowe: błędny plik nie zmienia
-stanu modelu.
+Ten sam plik zapisuje przycisk „Zapisz” na stronie i Model.zapisz(). Zawiera tylko
+dane źródłowe: id terenu, pokrycie, wysokość, dzielnice, historię i klimat.
+Wczytywanie jest atomowe: błędny plik nie zmienia stanu modelu.
+
+Wersje zapisu:
+  brak / 1 — pole.district to nazwa typu dzielnicy ("residential") albo null;
+             z currentSeason/currentWeather/currentWind i pełnym obiektem terenu
+             w polu (najstarszy format). Przy wczytaniu każdy użyty typ staje się
+             jedną dzielnicą (np. "Mieszkaniowa 1").
+  2        — "dzielnice": [{ id, typ, numer, nazwa, kolor }],
+             pole.district to id dzielnicy albo null.
+  3        — jak 2 + "losowanie": { ziarno, licznikEdycji }, aktualna temperatura
+             każdego pola, klimat.reczny (zablokowana ręczna pogoda), "dataStartowa"
+             (data tury 0) i "temperaturaPodmiejska" (brzeg / odniesienie ΔT).
+             Starsze pliki dostają nowe ziarno, temperatury z rozruchu i domyślną
+             datę startową (1 czerwca).
+  4        — jak 3 + "georeferencja" (mapa z importu QGIS, importer.py) albo null.
+  5        — jak 4 + "parametry": { id: wartość } — parametry modelu zmienione
+             ręcznie (parametry.py); {} = wartości domyślne. Wczytanie pliku ustawia
+             te parametry. Starsze pliki nie zmieniają parametrów ustawionych teraz.
+  6        — jak 5 + "anomalie": [{ start, dni, wartosc, pogoda }] — fale upałów
+             i mrozów wywołane ręcznie (klimat.py). Starsze pliki: brak anomalii.
+  7        — jak 6 + pole.materialy: { dach, nawierzchnia } (materialy.py).
+             Brak albo nieznany materiał = "standard".
 """
 
 import json
@@ -13,7 +33,7 @@ from dataclasses import asdict
 from . import losowanie
 from .bledy import BladModelu
 from .edycje import Dzielnica, Pole, kolejny_numer, wybierz_kolor
-from .klimat import Klimat, poprawna_data
+from .klimat import Klimat, numer_dnia, poprawna_data
 from .liczby import bez_ulamka, jest_calkowita, jest_liczba
 from .losowanie import Strumien, nowe_ziarno, poprawne_ziarno
 from .materialy import standardowe_materialy, znany_material
@@ -257,6 +277,14 @@ class ZapisMixin:
             "zachmurzenie": dane.get("currentWeather"), "wiatr": dane.get("currentWind")}
         zachmurzenie, wiatr = klimat.get("zachmurzenie"), klimat.get("wiatr")
         tura = dane.get("turn") if dane.get("tura") is None else dane["tura"]
+        tura = int(tura) if jest_calkowita(tura) and tura >= 0 else 0
+        data_startowa = dane["dataStartowa"] if poprawna_data(dane.get("dataStartowa")) \
+            else self.config["DATA_STARTOWA"]
+
+        # Data bieżącej tury musi się mieścić w kalendarzu.
+        if numer_dnia(data_startowa) + tura >= numer_dnia(f'{self.config["MAKS_ROK"]}-01-01'):
+            raise BladModelu("loadBadTurn", tura=tura)
+
         podmiejska = dane.get("temperaturaPodmiejska")
 
         # --- od tego miejsca podmieniamy stan ---
@@ -267,9 +295,8 @@ class ZapisMixin:
         self.miasto = miasto
         self.dzielnice = dzielnice
         self._nastepny_id_dzielnicy = max((d.id for d in dzielnice), default=0) + 1
-        self.tura = int(tura) if jest_calkowita(tura) and tura >= 0 else 0
-        self.data_startowa = dane["dataStartowa"] if poprawna_data(dane.get("dataStartowa")) \
-            else self.config["DATA_STARTOWA"]
+        self.tura = tura
+        self.data_startowa = data_startowa
         self.ziarno = ziarno
         self.licznik_edycji = licznik_edycji
         self.georeferencja = _odczytaj_georeferencje(dane.get("georeferencja"))

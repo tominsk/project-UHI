@@ -1,4 +1,4 @@
-"""Ręczna zmiana parametrów modelu (odpowiednik javaScript/parametry.js).
+"""Ręczna zmiana parametrów modelu.
 
 Każdy parametr wpływający na obliczenia ma jeden wpis: tabelę i klucz, które
 zmienia, oraz dozwolony zakres. Format zmian {id: wartość} jest ten sam co w polu

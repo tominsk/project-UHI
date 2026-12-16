@@ -1,4 +1,4 @@
-"""Import siatki z QGIS, CSV albo GeoJSON (odpowiednik javaScript/import.js).
+"""Import siatki z QGIS, CSV albo GeoJSON.
 
 Jedno oczko siatki QGIS = jedno pole symulatora. Z każdego oczka importer bierze:
   położenie — z atrybutów left/top/right/bottom (QGIS: „Utwórz siatkę”),

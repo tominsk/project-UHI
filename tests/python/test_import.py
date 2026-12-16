@@ -1,5 +1,4 @@
-"""Import siatki z QGIS i zgodność z wtyczką (odpowiednik tests/import.test.js
-i tests/wtyczka-qgis.test.js)."""
+"""Import siatki z QGIS i zgodność z wtyczką."""
 
 import importlib.util
 import json

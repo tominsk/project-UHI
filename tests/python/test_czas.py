@@ -1,5 +1,4 @@
-"""Losowanie z ziarnem, odświeżanie a krok czasu, rozruch, ręczna pogoda, reset
-(odpowiednik tests/ziarno.test.js i tests/czas.test.js)."""
+"""Losowanie z ziarnem, odświeżanie a krok czasu, rozruch, ręczna pogoda, reset."""
 
 import math
 import unittest
@@ -197,6 +196,20 @@ class Czas(TestModelu):
 
         b = odtworzony(plik)
         self.assertLess(maks_roznica(temperatury(b), docelowe(b)), 0.02)
+
+    def test_tura_spoza_kalendarza_jest_odrzucana_i_nie_zmienia_stanu(self):
+        m = model(5)
+        przed = przez_plik(m)
+
+        for zmiana in [{"tura": 1e12}, {"tura": 1e300}, {"tura": 10, "dataStartowa": "9999-12-31"}]:
+            self.assertBlad("loadBadTurn", m.odtworz_stan, {**przed, **zmiana})
+            self.assertEqual(przez_plik(m), przed)
+
+    def test_nieznana_pogoda_z_pliku_daje_domyslna(self):
+        plik = przez_plik(model(5))
+        plik["klimat"] = {"zachmurzenie": "toString", "wiatr": "constructor", "reczny": True}
+        m = odtworzony(plik)
+        self.assertEqual((m.klimat.zachmurzenie, m.klimat.wiatr), ("mediumClouds", "mediumWind"))
 
     def test_reset_rowna_sie_swiezemu_miastu(self):
         a, b = model(2468), model(2468)

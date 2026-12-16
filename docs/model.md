@@ -139,7 +139,7 @@ powietrza przesuwa temperaturę całego obszaru o kilka stopni na wiele dni:
     a(t) = σ(d) · z(t),   z(t) = φ · z(t − 1) + √(1 − φ²) · ε(t),   ε ~ N(0, 1)
     σ(d) = (σ_L + σ_Z)/2 + (σ_L − σ_Z)/2 · cos(2π · (d − 197,8) / 365,25)
 
-σ_L = 2,2°C, σ_Z = 3,8°C, φ = 0,8 (`ANOMALIA` w config.js). Anomalia działa
+σ_L = 2,2°C, σ_Z = 3,8°C, φ = 0,8 (`ANOMALIA` w uhi/config.py). Anomalia działa
 jednakowo na miasto i teren podmiejski (nie zmienia ΔT) i tylko przy pogodzie
 losowej — pogoda ustawiona ręcznie opisuje typowy dzień (a = 0). Szum dnia
 zależy tylko od ziarna i numeru dnia. **Szacunek** — wartości dobrane tak,
@@ -154,14 +154,14 @@ wymuszona przez anomalię (np. wyż: małe zachmurzenie i brak wiatru)
 zastępuje losową, a więc wzmacnia też wyspę ciepła przez `f_UHI`.
 Temperatury pól i terenu podmiejskiego dochodzą do nowej równowagi
 z bezwładnością (ok. 4–5 dni do 90%). Gotowe wzorce (`WZORCE_ANOMALII`
-w config.js): fala upałów +6°C / 7 dni / wyż, fala mrozów −9°C / 7 dni / wyż,
+w uhi/config.py): fala upałów +6°C / 7 dni / wyż, fala mrozów −9°C / 7 dni / wyż,
 ciepły i chłodny okres ±3°C / 14 dni — rzędy wielkości, nie dane.
 
 **Losowe fale upałów i mrozów (szansa na sezon).** Proces AR(1) prawie nie
 daje kilkudniowych ekstremów (rzeczywisty rozkład ma cięższe ogony), więc
 fale losuje się osobno: w każdym sezonie (lato VI–VIII, zima XII–II)
 z prawdopodobieństwem `szansa` zdarza się jedna fala o równomiernie
-losowanym początku, czasie trwania i sile (`LOSOWE_ANOMALIE` w config.js,
+losowanym początku, czasie trwania i sile (`LOSOWE_ANOMALIE` w uhi/config.py,
 parametry `anomalie.<typ>.*`, pole w zakładce „Anomalie”):
 
 | | szansa na sezon | siła | czas | pogoda |
@@ -180,7 +180,7 @@ Skutek (10 ziaren × 10 lat): serii ≥ 3 dni z anomalią ≥ +4°C jest
 
 ### 4.7. Materiały dachów i nawierzchni
 
-Każde pole ma materiał dachu i nawierzchni (`javaScript/materialy.js`).
+Każde pole ma materiał dachu i nawierzchni (`uhi/materialy.py`).
 Materiał **standardowy** jest typowy dla danego terenu i ma już swój udział
 w zmierzonym modyfikatorze LCZ, więc jego dodatek wynosi dokładnie 0. Inne
 materiały dodają różnicę względem standardowego:
@@ -254,7 +254,7 @@ zmierzone 1,1°C dla LCZ 2. Do korekty przy kalibracji.
 
 ### 5.2. Parametry klas LCZ (Stewart i Oke 2012)
 
-Do opisu i do klasyfikacji pól z danych GIS w v0.2 (`KLASY_LCZ` w `terrain.js`).
+Do opisu i do klasyfikacji pól z danych GIS w v0.2 (`KLASY_LCZ` w `uhi/teren.py`).
 
 | LCZ | nazwa | λB [%] | λI [%] | λV [%] | H [m] | SVF |
 |---|---|---|---|---|---|---|
@@ -293,14 +293,14 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 
 Wartości z tabeli są domyślne. Każdą z nich (i wysokości typów terenu) można
 zmienić bez edycji kodu: zakładką „Parametry” w symulatorze albo polem
-`parametry` w scenariuszu (`javaScript/parametry.js`, `scenariusze/README.md`).
+`parametry` w scenariuszu (`uhi/parametry.py`, `scenariusze/README.md`).
 Model z takimi zmianami jest wariantem do analizy wrażliwości, nie modelem
 opisanym w tym dokumencie; lista zmian zapisuje się w pliku mapy (wersja 5),
 w panelu eksperckim i w `metadane.json`.
 
 ## 7. Weryfikacja
 
-Automatyczne testy (`node --test "tests/*.test.js"`, 129 testów), m.in.:
+Automatyczne testy (`python -m unittest discover tests/python`), m.in.:
 powtarzalność, niezależność od liczby kliknięć, zgodność tła z normami,
 kalendarz, stabilność, brak artefaktu krawędzi, zasada maksimum, zapis,
 **średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
@@ -330,7 +330,7 @@ Po D1 (pogoda), 3 lata symulacji, to samo ziarno:
 
 Rzeczywiste anomalie średniej dobowej temperatury w Polsce mają autokorelację
 ok. 0,8 i odchylenie standardowe ok. 3–5°C (większe zimą). Trzy lata to mała
-próba; test na 10 latach potwierdza zadane σ i φ (tests/pogoda.test.js).
+próba; test na 10 latach potwierdza zadane σ i φ (tests/python/test_klimat.py).
 
 ## 8. Znane ograniczenia
 

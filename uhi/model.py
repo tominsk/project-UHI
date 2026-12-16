@@ -1,4 +1,4 @@
-"""Model symulacji miejskiej wyspy ciepła (odpowiednik javaScript/simulation.js).
+"""Model symulacji miejskiej wyspy ciepła.
 
     from uhi import Model
 
@@ -18,8 +18,8 @@ Trzy punkty wejścia do obliczeń:
   rozruch()    — nowa symulacja / wczytanie bez temperatur: kroki bez upływu
                  czasu, aż temperatury przestaną się zmieniać (stan ustalony).
 
-Kolejność działań na liczbach jest celowo taka sama jak w JS, żeby obie wersje
-dawały te same wyniki (tests/python/test_zgodnosc_js.py).
+Kolejność działań na liczbach ma znaczenie dla ostatnich cyfr wyniku. Że wyniki
+się nie zmieniły, pilnuje tests/python/test_wzorce.py.
 """
 
 from copy import deepcopy

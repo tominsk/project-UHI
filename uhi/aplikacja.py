@@ -1,0 +1,284 @@
+"""Model widziany przez stronę w przeglądarce: operacje, stan do wyświetlenia, dane stałe.
+
+Strona (folder javaScript/) niczego nie liczy. Każde kliknięcie to operacja
+z OPERACJE, a odpowiedzią jest stan do narysowania (stan_dla_strony). Przesyłaniem
+zajmuje się serwer.py; ten plik nic nie wie o HTTP, więc da się go testować wprost.
+"""
+
+from dataclasses import asdict
+
+from . import config, materialy, miasta, teren
+from .bledy import BladModelu
+from .liczby import jest_calkowita
+from .losowanie import MAKS_ZIARNO
+from .model import Model
+
+# Najwięcej tur w jednej operacji turyDoRaportu. Dłuższe raporty strona liczy
+# porcjami, dzięki czemu może pokazywać postęp.
+MAKS_TUR_NARAZ = 500
+
+
+class ZleZapytanie(ValueError):
+    """Zapytanie, którego strona nie powinna wysłać (nieznana operacja, brak danych)."""
+
+
+# ---------------------------------------------------------------------
+# Nazwy: w Pythonie srednia_wysokosc, na stronie sredniaWysokosc
+# ---------------------------------------------------------------------
+
+def _nazwa_js(nazwa):
+    pierwsza, *reszta = nazwa.split("_")
+    return pierwsza + "".join(czesc.capitalize() for czesc in reszta)
+
+
+def _klucze_js(slownik):
+    return {_nazwa_js(klucz): wartosc for klucz, wartosc in slownik.items()}
+
+
+# ---------------------------------------------------------------------
+# Dane stałe: typy terenu, materiały, gotowe miasta, opis parametrów
+# ---------------------------------------------------------------------
+
+def udzialy_po_rowno(id_typow):
+    """Jednakowy udział każdego typu (%), w setnych, z sumą dokładnie 100."""
+    podstawa, nadmiar = divmod(10000, len(id_typow))
+    return {typ: (podstawa + (i < nadmiar)) / 100 for i, typ in enumerate(id_typow)}
+
+
+def dane_stale():
+    """Wszystko, co strona musi wiedzieć o modelu przed pierwszą operacją."""
+    m = Model()
+
+    return {
+        "config": {klucz: m.config[klucz] for klucz in (
+            "ROZMIAR_MIASTA", "ROZMIAR_POLA_M", "MAKS_DLUGOSC_NAZWY_DZIELNICY")},
+        "maksZiarno": MAKS_ZIARNO,
+        "typyTerenu": teren.TYPY_TERENU,
+        "typyDzielnic": teren.TYPY_DZIELNIC,
+        "zachmurzenie": list(config.ZACHMURZENIE),
+        "wiatr": list(config.WIATR),
+        "materialy": materialy.MATERIALY,
+        "powierzchnieTerenu": materialy.POWIERZCHNIE_TERENU,
+        "wzorceAnomalii": config.WZORCE_ANOMALII,
+        "losoweAnomalie": list(config.LOSOWE_ANOMALIE),
+        "limityAnomalii": config.LIMITY_ANOMALII,
+        "udzialyPoRowno": udzialy_po_rowno(list(m.tereny)),
+        "gotoweMiasta": [
+            {**{k: g[k] for k in ("id", "ikona", "nazwa", "opis")}, "pola": miasta.pola_planu(g)}
+            for g in miasta.GOTOWE_MIASTA
+        ],
+        "parametry": [
+            {"id": p.id, "min": p.min, "max": p.max, "jednostka": p.jednostka,
+             "calkowita": p.calkowita, "domyslna": m.domyslne_parametry[p.id]}
+            for p in m.parametry.values()
+        ],
+    }
+
+
+# ---------------------------------------------------------------------
+# Stan do narysowania
+# ---------------------------------------------------------------------
+
+def _anomalia(a):
+    return {"id": a.id, "typ": a.typ, "koniec": a.koniec, **a.do_zapisu()}
+
+
+def _zrodlo_anomalii(m):
+    """Skąd bierze się dzisiejsza anomalia (kolejność jak w Model.anomalia_dnia)."""
+    if m.aktywne_anomalie():
+        return "wywolana"
+
+    if m.klimat.reczny:
+        return "brak"
+
+    return "fala" if m.losowe_anomalie_dnia() else "losowa"
+
+
+def stan_dla_strony(m):
+    dzis = m.kalendarz()
+    dzielnice = m.statystyki_dzielnic
+
+    return {
+        "tura": m.tura,
+        "kalendarz": {"data": dzis.data, "rok": dzis.rok, "pora": dzis.pora, "faza": dzis.faza},
+        "ziarno": m.ziarno,
+        "klimat": asdict(m.klimat),
+        "parametry": m.zmienione_parametry,
+        "georeferencja": m.georeferencja,
+        "moznaCofnac": m.mozna_cofnac,
+        "moznaPonowic": m.mozna_ponowic,
+        "dzielnice": [asdict(d) for d in m.dzielnice],
+        "anomalie": [_anomalia(a) for a in m.anomalie],
+        "losoweFale": [_anomalia(a) for a in m.losowe_fale_roku(dzis.rok)],
+        "anomaliaDnia": {"wartosc": m.anomalia_dnia(), "zrodlo": _zrodlo_anomalii(m)},
+        "historiaMiasta": m.historia_miasta,
+        "statystyki": _klucze_js(m.statystyki),
+        "statystykiDzielnic": {
+            "dzielnice": {id_dzielnicy: stat and _klucze_js(stat)
+                          for id_dzielnicy, stat in dzielnice["dzielnice"].items()},
+            "bezDzielnicy": dzielnice["bez_dzielnicy"] and _klucze_js(dzielnice["bez_dzielnicy"]),
+        },
+        "miasto": [
+            {
+                "teren": pole.teren["id"],
+                "pokrycie": pole.pokrycie,
+                "materialy": pole.materialy,
+                "wysokosc": pole.wysokosc,
+                "district": pole.dzielnica,
+                "wCieniu": pole.w_cieniu,
+                "temperatura": pole.temperatura,
+                "skladniki": pole.skladniki,
+                "historiaTemperatur": pole.historia,
+            }
+            for pole in m.miasto
+        ],
+    }
+
+
+def wiersz_raportu(m):
+    """Jedna tura w raporcie CSV (nazwy i format liczb zależą od języka — robi to strona)."""
+    dzis = m.kalendarz()
+    s = m.statystyki
+
+    return {
+        "ziarno": m.ziarno, "tura": m.tura, "data": dzis.data, "pora": dzis.pora, "faza": dzis.faza,
+        "zachmurzenie": m.klimat.zachmurzenie, "wiatr": m.klimat.wiatr,
+        "tlo": m.tlo_klimatyczne(), "odniesienie": s["odniesienie"],
+        "srednia": s["srednia"], "deltaSrednia": s["delta_srednia"], "min": s["min"], "max": s["max"],
+        "przegrzane": s["przegrzane"], "procentPrzegrzanych": s["procent_przegrzanych"],
+    }
+
+
+# ---------------------------------------------------------------------
+# Operacje: funkcja(model, argumenty ze strony) -> dodatkowe dane odpowiedzi albo None
+# ---------------------------------------------------------------------
+
+def _nowa(m, udzialy=None, ziarno=None):
+    m.nowa_symulacja(udzialy, ziarno)
+
+
+def _cofnij(m):
+    m.cofnij()
+
+
+def _ponow(m):
+    m.ponow()
+
+
+def _utworz_dzielnice(m, typ, nazwa=""):
+    return {"id": m.utworz_dzielnice(typ, nazwa).id}
+
+
+def _usun_dzielnice(m, id):
+    return {"uwolnione": m.usun_dzielnice(id)}
+
+
+def _dodaj_anomalie(m, dni=None, wartosc=None, start=None, pogoda=None):
+    return {"id": m.dodaj_anomalie(dni, wartosc, start, pogoda)}
+
+
+def _zmien_anomalie(m, id, zmiany):
+    if not isinstance(zmiany, dict) or not set(zmiany) <= {"start", "dni", "wartosc", "pogoda"}:
+        raise BladModelu("anomalyBad")
+
+    m.zmien_anomalie(id, **zmiany)
+
+
+def _parametry(m, zmiany):
+    # Nowe parametry działają od stanu ustalonego, jak po wygenerowaniu miasta.
+    m.zastosuj_parametry(zmiany)
+    m.resetuj_do_tury_zero()
+
+
+def _wczytaj(m, dane):
+    return {"naprawione": m.odtworz_stan(dane)}
+
+
+def _importuj(m, tekst, nazwa=""):
+    raport = m.importuj_z_qgis(tekst, nazwa)
+    return {"raport": _klucze_js(raport)}
+
+
+def _tury_do_raportu(m, ile, od_obecnej=False):
+    if not jest_calkowita(ile) or not 1 <= ile <= MAKS_TUR_NARAZ:
+        raise ZleZapytanie(f"ile: liczba całkowita od 1 do {MAKS_TUR_NARAZ}")
+
+    wiersze = [wiersz_raportu(m)] if od_obecnej else []
+
+    while len(wiersze) < ile:
+        m.nastepna_tura()
+        wiersze.append(wiersz_raportu(m))
+
+    return {"wiersze": wiersze}
+
+
+def _podglad_udzialow(m, udzialy):
+    m.sprawdz_udzialy(udzialy)
+    return {"liczby": m.rozdziel_pola(udzialy)}
+
+
+# Operacje zmieniające model — odpowiedź zawiera nowy stan.
+OPERACJE = {
+    "nowaSymulacja": _nowa,
+    "gotoweMiasto": lambda m, id, jezyk="pl": m.wczytaj_gotowe_miasto(id, jezyk=jezyk),
+    "wczytaj": _wczytaj,
+    "importuj": _importuj,
+    "nastepnaTura": Model.nastepna_tura,
+    "nastepnaPora": Model.zmien_pore_roku,
+    "resetuj": Model.resetuj_do_tury_zero,
+    "teren": lambda m, pola, typ: m.zmien_teren(pola, typ),
+    "pokrycie": lambda m, pola, pokrycie: m.zastosuj_pokrycie(pola, pokrycie),
+    "materialy": lambda m, pola, zmiana: m.zmien_materialy(pola, zmiana),
+    "cofnij": _cofnij,
+    "ponow": _ponow,
+    "utworzDzielnice": _utworz_dzielnice,
+    "usunDzielnice": _usun_dzielnice,
+    "przypiszDzielnice": lambda m, pola, id: m.przypisz_dzielnice(pola, id),
+    "pogoda": lambda m, zachmurzenie, wiatr: m.ustaw_klimat(zachmurzenie, wiatr),
+    "pogodaLosowa": Model.odblokuj_klimat,
+    "dodajAnomalie": _dodaj_anomalie,
+    "zmienAnomalie": _zmien_anomalie,
+    "zakonczAnomalie": lambda m, id: m.zakoncz_anomalie_dzis(id),
+    "usunAnomalie": lambda m, id: m.usun_anomalie(id),
+    "parametry": _parametry,
+    "stan": lambda m: None,
+}
+
+# Operacje, których odpowiedź nie zawiera stanu.
+OPERACJE_BEZ_STANU = {
+    "zapisz": lambda m: {"dane": m.serializuj_stan()},
+    "podgladUdzialow": _podglad_udzialow,
+    "sprawdzParametry": lambda m, zmiany: m.sprawdz_parametry(zmiany) and None,
+    "turyDoRaportu": lambda m, ile, odObecnej=False: _tury_do_raportu(m, ile, odObecnej),
+}
+
+
+def _opis_bledu(e):
+    """Klucz tłumaczenia + parametry; przyczyna, gdy jeden błąd wynika z drugiego."""
+    opis = {"klucz": e.klucz, "parametry": e.parametry, "komunikat": e.komunikat}
+
+    if isinstance(e.__cause__, BladModelu):
+        opis["przyczyna"] = _opis_bledu(e.__cause__)
+
+    return opis
+
+
+def wykonaj(m, nazwa, argumenty):
+    """Wykonuje operację. Zwraca { ok: True, ..., stan } albo { ok: False, klucz, parametry }."""
+    funkcja = OPERACJE.get(nazwa) or OPERACJE_BEZ_STANU.get(nazwa)
+
+    if funkcja is None:
+        raise ZleZapytanie(f"nieznana operacja „{nazwa}”")
+
+    if not isinstance(argumenty, dict):
+        raise ZleZapytanie("argumenty muszą być obiektem")
+
+    try:
+        wynik = {"ok": True, **(funkcja(m, **argumenty) or {})}
+    except BladModelu as e:
+        return {"ok": False, **_opis_bledu(e)}
+
+    if nazwa in OPERACJE:
+        wynik["stan"] = stan_dla_strony(m)
+
+    return wynik

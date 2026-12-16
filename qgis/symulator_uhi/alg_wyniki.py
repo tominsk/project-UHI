@@ -1,5 +1,5 @@
 """
-Algorytm „Wyniki symulacji na mapę”: pola_koncowe.csv (narzedzia/uruchom.js)
+Algorytm „Wyniki symulacji na mapę”: pola_koncowe.csv (python -m uhi)
 -> oczka z ΔT, uśrednione po ziarnach, pokolorowane skalą symulatora.
 """
 
@@ -93,7 +93,7 @@ class WynikiNaMape(QgsProcessingAlgorithm):
 
     def shortHelpString(self):
         return (
-            "Wczytuje pola_koncowe.csv z serii symulacji (narzedzia/uruchom.js) dla mapy "
+            "Wczytuje pola_koncowe.csv z serii symulacji (python -m uhi) dla mapy "
             "zaimportowanej z QGIS i tworzy oczka 100 m z wynikami: ΔT względem terenu "
             "podmiejskiego, temperatura, typ terenu. Przy kilku ziarnach — średnia, "
             "minimum i maksimum ΔT.\n\n"

@@ -2,23 +2,23 @@
 Test wtyczki „Symulator UHI” w prawdziwym QGIS, bez okna programu.
 
 Uruchom Pythonem z QGIS (Windows, QGIS 4):
-    "C:\\Program Files\\QGIS 4.2.3\\bin\\python-qgis.bat" qgis/testy/test_wtyczki.py [ścieżka do node]
+    "C:\\Program Files\\QGIS 4.2.3\\bin\\python-qgis.bat" qgis/testy/test_wtyczki.py
 
 Tworzy sztuczne warstwy i rastry w EPSG:2180, uruchamia trzy algorytmy
-wtyczki i sprawdza wyniki. Jeśli podasz ścieżkę do node, siatka trafia też
-do importera symulatora (javaScript/import.js) i do serii symulacji
-(narzedzia/uruchom.js), a ich wynik wraca algorytmem „Wyniki na mapę”.
+wtyczki i sprawdza wyniki. Siatka trafia też do importera symulatora
+(uhi/importer.py) i do serii symulacji (uhi/serie.py), a ich wynik wraca
+algorytmem „Wyniki na mapę”.
 """
 
 import json
 import os
-import subprocess
 import sys
 import tempfile
 
 KATALOG_TESTU = os.path.dirname(os.path.abspath(__file__))
 KATALOG_PROJEKTU = os.path.dirname(os.path.dirname(KATALOG_TESTU))
 sys.path.insert(0, os.path.dirname(KATALOG_TESTU))           # qgis/ -> pakiet symulator_uhi
+sys.path.insert(1, KATALOG_PROJEKTU)                         # pakiet uhi
 
 from qgis.core import (  # noqa: E402
     QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry,
@@ -38,13 +38,13 @@ Processing.initialize()
 from symulator_uhi.alg_wyniki import StylDeltaT  # noqa: E402
 from symulator_uhi.provider import DostawcaSymulatoraUhi  # noqa: E402
 from symulator_uhi.typy import ID_TYPOW  # noqa: E402
+from uhi import BladModelu, Model, serie  # noqa: E402
 
 # Referencja musi żyć do końca (jak self.dostawca we wtyczce), inaczej Python
 # zwolni obiekty algorytmów i createInstance() zawiedzie.
 DOSTAWCA = DostawcaSymulatoraUhi()
 QgsApplication.processingRegistry().addProvider(DOSTAWCA)
 
-NODE = sys.argv[1] if len(sys.argv) > 1 else None
 CRS = "EPSG:2180"
 X0, Y0 = 636000.0, 488000.0           # lewy górny róg oczekiwanej siatki
 TMP = tempfile.mkdtemp(prefix="uhi-qgis-")
@@ -265,20 +265,6 @@ def _():
         raise AssertionError("brak błędu")
 
 
-def node(kod, *argumenty):
-    return subprocess.run([NODE, "-e", kod, *argumenty], cwd=KATALOG_PROJEKTU,
-                          capture_output=True, text=True, encoding="utf-8")
-
-
-IMPORT_JS = """
-const fs = require("fs");
-const m = require("./narzedzia/model").wczytajModel();
-const w = m.importujZQgis(fs.readFileSync(process.argv[1], "utf8"), process.argv[1], { ziarno: 1 });
-console.log(JSON.stringify({ ok: w.ok, klucz: w.klucz, parametry: w.parametry, raport: w.raport,
-  typ00: w.ok ? m.stan.miasto[0].teren.id : null, wys00: w.ok ? m.stan.miasto[0].wysokosc : null }));
-"""
-
-
 def siatka_pelna():
     """Siatka z wszystkich warstw testowych, część bez klasy = zabudowa jednorodzinna."""
     sciezka = os.path.join(TMP, "siatka_pelna.csv")
@@ -294,37 +280,35 @@ def siatka_pelna():
 
 @test("importer symulatora wczytuje siatkę CSV i GeoJSON z wtyczki")
 def _():
-    if not NODE:
-        print("        (pominięty: brak ścieżki do node)")
-        return
+    def importuj(sciezka):
+        m = Model()
+        with open(sciezka, encoding="utf-8") as plik:
+            m.importuj_z_qgis(plik.read(), sciezka, ziarno=1)
+        return m
 
     # Siatka z pustymi oczkami jest odrzucana z numerem oczka (wtyczka o tym ostrzega).
-    odrzucona = json.loads(node(IMPORT_JS, siatka_csv).stdout)
-    assert not odrzucona["ok"] and odrzucona["klucz"] == "importEmptyCell", odrzucona
+    try:
+        importuj(siatka_csv)
+    except BladModelu as blad:
+        assert blad.klucz == "importEmptyCell", blad.klucz
+    else:
+        raise AssertionError("brak błędu")
 
     for sciezka, typ00 in [(siatka_pelna(), "park"), (siatka_ua, "block")]:
-        wynik = node(IMPORT_JS, sciezka)
-        assert wynik.returncode == 0, wynik.stderr
-        dane = json.loads(wynik.stdout)
-        assert dane["ok"], dane
-        assert dane["typ00"] == typ00, dane
-    assert dane["raport"]["georeferencja"]["x0"] == X0
+        m = importuj(sciezka)
+        assert m.miasto[0].teren["id"] == typ00, m.miasto[0].teren
+        assert m.georeferencja["x0"] == X0, m.georeferencja
 
 
 @test("pętla: siatka -> seria symulacji -> wyniki na mapę z kolorami ΔT")
 def _():
-    if not NODE:
-        print("        (pominięty: brak ścieżki do node)")
-        return
     scenariusz = os.path.join(TMP, "scenariusz.json")
     with open(scenariusz, "w", encoding="utf-8") as plik:
         json.dump({"nazwa": "test-wtyczki", "ziarna": [1, 2], "miasto": {"qgis": siatka_pelna()}, "tury": 3,
                "wyniki": {"katalog": TMP}}, plik)
-    wynik = subprocess.run([NODE, "narzedzia/uruchom.js", scenariusz], cwd=KATALOG_PROJEKTU,
-                           capture_output=True, text=True, encoding="utf-8")
-    assert wynik.returncode == 0, wynik.stdout + wynik.stderr
+    assert serie.main([scenariusz]) == 0
     pola_csv = os.path.join(TMP, "test-wtyczki", "pola_koncowe.csv")
-    assert os.path.exists(pola_csv), wynik.stdout
+    assert os.path.exists(pola_csv), pola_csv
 
     mapa = os.path.join(TMP, "wyniki.gpkg")
     uruchom("symulatoruhi:wyniki_na_mape", {"PLIK": pola_csv, "UKLAD": CRS, "WYNIK": mapa})

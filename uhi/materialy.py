@@ -1,4 +1,4 @@
-"""Materiały dachów i nawierzchni oraz ich wpływ na temperaturę (odpowiednik javaScript/materialy.js).
+"""Materiały dachów i nawierzchni oraz ich wpływ na temperaturę.
 
 Pole ma dwa materiały: pole.materialy = {"dach", "nawierzchnia"} (id z list
 niżej). "standard" = materiał typowy dla danego typu terenu. Jego wpływ

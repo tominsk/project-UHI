@@ -1,8 +1,7 @@
 # Wersja w Pythonie
 
-Pakiet `uhi` to model symulatora (ten sam co w `javaScript/`) bez interfejsu:
-do serii symulacji, analizy wyników i własnych skryptów. Strona w przeglądarce
-działa dalej na wersji JS i nie zależy od tego folderu.
+Pakiet `uhi` to cały model symulatora. Używa go mapa w przeglądarce, serie
+symulacji i własne skrypty.
 
 Opis modelu i źródła parametrów: `docs/model.md`.
 
@@ -21,14 +20,23 @@ Python 3.9 lub nowszy, bez dodatkowych bibliotek. Sprawdzone na Pythonie 3.12.
 
 Polecenia uruchamia się w głównym folderze projektu.
 
+## Mapa w przeglądarce
+
+```
+python -m uhi
+```
+
+albo plik `uruchom.bat` w Windows. Opcje: `--port NUMER` (domyślnie pierwszy wolny
+od 8765), `--bez-przegladarki`. Każda karta przeglądarki ma osobne miasto; program
+pamięta 50 ostatnio używanych kart.
+
 ## Serie symulacji
 
 ```
 python -m uhi scenariusze/przyklad-A-bez-parku.json scenariusze/przyklad-B-park.json
 ```
 
-Scenariusze i pliki wyników są takie same jak w `node narzedzia/uruchom.js`
-(opis: `scenariusze/README.md`). Wyniki trafiają do `wyniki/<nazwa>/`; inny
+Opis scenariuszy i plików wyników: `scenariusze/README.md`. Wyniki trafiają do `wyniki/<nazwa>/`; inny
 folder podaje się opcją `--wyniki FOLDER`.
 
 ## Własny skrypt
@@ -67,28 +75,30 @@ except BladModelu as e:
 
 ## Pliki
 
-| Plik | Odpowiednik w `javaScript/` |
+| Plik | Zawartość |
 |---|---|
-| `config.py`, `teren.py`, `materialy.py`, `miasta.py` | `config.js`, `terrain.js`, `materialy.js`, `miasta.js` |
-| `klimat.py` | `anomalie.js` oraz kalendarz i pogoda z `simulation.js` |
-| `model.py`, `edycje.py` | `simulation.js` |
-| `parametry.py`, `zapis.py`, `importer.py` | `parametry.js`, `storage.js`, `import.js` |
-| `serie.py` | `narzedzia/uruchom.js` |
+| `config.py`, `teren.py`, `materialy.py`, `miasta.py` | liczby modelu, typy terenu, materiały, gotowe miasta |
+| `model.py` | klasa `Model`: temperatury, upływ czasu, statystyki |
+| `klimat.py`, `losowanie.py`, `liczby.py` | kalendarz, pogoda i anomalie; losowanie z ziarnem; zaokrąglanie |
+| `edycje.py`, `parametry.py` | edycja pól i dzielnic, cofanie; zmiana parametrów |
+| `zapis.py`, `importer.py` | plik mapy (z opisem wersji formatu), siatka z QGIS |
+| `serie.py` | serie symulacji ze scenariuszy |
+| `aplikacja.py` | operacje wywoływane ze strony i stan wysyłany do narysowania |
+| `serwer.py` | lokalny serwer HTTP, dostępny tylko z tego komputera |
 
-## Testy i zgodność z wersją JS
+Nowy przycisk na stronie: operacja w `aplikacja.py` (`OPERACJE`) i wywołanie
+`await zapytaj("nazwaOperacji", { ... })` w `javaScript/`.
+
+## Testy
 
 ```
 python -m unittest discover tests/python
 ```
 
-`tests/python/test_zgodnosc_js.py` porównuje model z wynikami policzonymi przez
-wersję JS (`tests/python/wzorce/wyniki.json`). Model istnieje teraz w dwóch
-wersjach, więc każdą zmianę trzeba wprowadzić w obu:
+`test_wzorce.py` porównuje model z zapisanymi wynikami 20 przypadków
+(`tests/python/wzorce/wyniki.json`). Policzyła je dawna wersja modelu
+w JavaScripcie. Po celowej zmianie modelu przelicz je:
 
-1. zmień `javaScript/` i `uhi/`,
-2. przelicz wzorce: `node narzedzia/wzorce.js`,
-3. uruchom testy w Pythonie — pokażą, czy obie wersje nadal liczą to samo.
-
-Jedyna celowa różnica: scenariusz z mapą w starym formacie (bez zapisanego
-ziarna) używa w Pythonie ziarna scenariusza. Wersja JS losuje wtedy ziarno przy
-wczytywaniu, więc kolejne uruchomienia minimalnie się różnią.
+```
+python tests/python/operacje.py
+```

@@ -1,4 +1,4 @@
-"""Serie symulacji bez interfejsu (odpowiednik narzedzia/uruchom.js).
+"""Serie symulacji bez interfejsu.
 
     python -m uhi scenariusze/przyklad-A-bez-parku.json [kolejny.json ...]
 
@@ -9,7 +9,7 @@ liczbę tur i zapisuje w wyniki/<nazwa>/:
   pola_koncowe.csv  — stan każdego pola po ostatniej turze
   metadane.json     — scenariusz, wersja modelu (commit Git), czas
 
-Pliki CSV mają te same kolumny i format co w wersji JS.
+Kolumny plików CSV opisuje scenariusze/README.md.
 """
 
 import argparse
@@ -428,11 +428,20 @@ def main(argumenty=None):
             strumien.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(
-        prog="python -m uhi", description="Serie symulacji miejskiej wyspy ciepła ze scenariuszy JSON.")
-    parser.add_argument("scenariusze", nargs="+", metavar="scenariusz.json")
+        prog="python -m uhi",
+        description="Symulator miejskiej wyspy ciepła. Bez scenariuszy: mapa w przeglądarce. "
+                    "Ze scenariuszami JSON: serie symulacji z wynikami w plikach CSV.")
+    parser.add_argument("scenariusze", nargs="*", metavar="scenariusz.json")
+    parser.add_argument("--port", type=int, help="port serwera mapy (domyślnie pierwszy wolny od 8765)")
+    parser.add_argument("--bez-przegladarki", action="store_true", help="nie otwieraj przeglądarki")
     parser.add_argument("--wyniki", metavar="FOLDER",
                         help='folder wyników zamiast podanego w scenariuszu (domyślnie "wyniki")')
     opcje = parser.parse_args(argumenty)
+
+    if not opcje.scenariusze:
+        from .serwer import uruchom
+        return uruchom(opcje.port, otworz=not opcje.bez_przegladarki)
+
     bledy = 0
 
     for plik in opcje.scenariusze:

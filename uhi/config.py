@@ -1,4 +1,4 @@
-"""Wszystkie liczby modelu w jednym miejscu (odpowiednik javaScript/config.js).
+"""Wszystkie liczby modelu w jednym miejscu.
 
 To wartości domyślne. Każdy Model dostaje własną kopię tych tabel, więc zmiana
 parametru w jednym modelu nie wpływa na inne.
@@ -44,7 +44,11 @@ CONFIG = {
     # Kalendarz: jedna tura = jeden dzień prawdziwego kalendarza (z latami
     # przestępnymi). Nowa symulacja zaczyna się w tym dniu (tura 0);
     # 1 czerwca = początek lata meteorologicznego.
-    "DATA_STARTOWA": "2026-06-01"
+    "DATA_STARTOWA": "2026-06-01",
+
+    # Plik z datą bieżącej tury od tego roku wzwyż jest odrzucany: kalendarz
+    # działa do roku 9999 (zapas na dalsze tury).
+    "MAKS_ROK": 9000
 }
 
 # --- Tło klimatyczne ------------------------------------------------------------
