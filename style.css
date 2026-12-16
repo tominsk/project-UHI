@@ -94,23 +94,51 @@ body {
     font-weight: 600;
 }
 
+/* Pola stanu zajmują cały drugi wiersz paska i mają stałe szerokości bazowe
+   (na najdłuższy możliwy tekst, po polsku i angielsku), więc układ zależy
+   tylko od szerokości okna, a nie od bieżącej pogody czy liczby cyfr. */
 .simulation-status {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto;
+    order: 1;
+    flex: 0 0 100%;
+    font-size: 14px;
 }
 
-.simulation-status div {
+.simulation-status div,
+#paramsStatus {
     background: var(--bg-panel);
     border: 1px solid var(--border-soft);
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 0.5em 0.7em;
     color: var(--text-strong);
     font-weight: 500;
     white-space: nowrap;
+}
+
+.simulation-status div {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#yearInfo    { flex-basis: 9.3em; }
+#turnInfo    { flex-basis: 6.4em; }
+#seasonInfo  { flex-basis: 16.2em; }
+#weatherInfo { flex-basis: 38.2em; }
+#windInfo    { flex-basis: 18.8em; }
+#seedInfo    { flex-basis: 11.6em; }
+
+#paramsStatus {
+    margin-right: auto;
+    font-size: 14px;
+}
+
+@media (max-width: 1520px) {
+    .top-bar { padding: 8px 12px; }
+    .simulation-status { gap: 6px; font-size: 13px; }
 }
 
 .top-actions {
