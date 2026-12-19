@@ -203,7 +203,7 @@ ANOMALIA = {
     "OKNO_DNI": 80           # ile dni wstecz sumować (φ^80 ≈ 2·10⁻⁸)
 }
 
-# --- Anomalie wywołane ręcznie (zakładka „Anomalie”) ---------------------------
+# --- Anomalie wywołane ręcznie (zakładka „Pogoda”) -----------------------------
 # Fala upałów / mrozów o zadanej sile, dacie początku i czasie trwania.
 # W dniach jej trwania ZASTĘPUJE losową anomalię synoptyczną (kilka anomalii
 # w tym samym dniu się sumuje) i opcjonalnie wymusza pogodę (np. wyż:

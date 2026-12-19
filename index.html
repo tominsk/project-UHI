@@ -28,7 +28,6 @@
     <header class="top-bar">
 
         <div class="app-title" id="appTitle"></div>
-        <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
 
         <div class="simulation-status">
             <div id="yearInfo"></div>
@@ -39,12 +38,28 @@
             <div id="seedInfo" data-i18n-title="seedTitle"></div>
         </div>
 
+        <!-- czas symulacji; raport.js dokłada tu liczbę tur i „Symuluj + raport” -->
+        <div class="time-controls">
+            <button id="nextTurnButton" data-i18n="nextTurn"></button>
+
+            <details id="timeMenu" class="menu">
+                <summary data-i18n="timeMenu"></summary>
+                <div class="menu-content">
+                    <button id="seasonButton" data-i18n="changeSeason"></button>
+                    <button id="resetTimeButton" data-i18n="resetTime" data-i18n-title="resetTimeTitle"></button>
+                    <button id="rollButton" data-i18n="rollDice"></button>
+                    <p id="result" role="status"></p>
+                </div>
+            </details>
+        </div>
+
         <div class="top-actions">
             <button id="undoButton" data-i18n="undo"></button>
             <button id="redoButton" data-i18n="redo"></button>
             <button id="saveButton" data-i18n="save"></button>
             <button id="loadButton" data-i18n="load"></button>
             <button id="importButton" data-i18n="importQgis" data-i18n-title="importQgisTitle"></button>
+            <button id="langButton"></button>
         </div>
 
     </header>
@@ -56,23 +71,18 @@
     <aside class="left-panel">
 
         <div class="left-tabs">
-            <button id="toolsTab" data-left-panel="tools" data-i18n="tools"></button>
+            <button id="editTab" data-left-panel="edit" data-i18n="editTab"></button>
+            <button id="districtsEditTab" data-left-panel="districts" data-i18n="districtsTitle"></button>
+            <button id="weatherTab" data-left-panel="weather" data-i18n="weather"></button>
             <button id="generatorTab" data-left-panel="generator" data-i18n="generator"></button>
-            <button id="anomaliesTab" data-left-panel="anomalies" data-i18n="anomaliesTab"></button>
             <button id="paramsTab" data-left-panel="params" data-i18n="paramsTab"></button>
         </div>
 
-        <!-- NARZĘDZIA -->
+        <!-- EDYCJA zaznaczonych pól: teren, pokrycie, materiały -->
 
-        <div id="toolsPanel" data-left-panel="tools">
+        <div id="editPanel" data-left-panel="edit">
 
-        <button id="rollButton" data-i18n="rollDice"></button>
-        <button id="nextTurnButton" data-i18n="nextTurn"></button>
-        <button id="langButton"></button>
-        <button id="seasonButton" data-i18n="changeSeason"></button>
-        <button id="resetTimeButton" data-i18n="resetTime" data-i18n-title="resetTimeTitle"></button>
-
-        <hr>
+        <p id="selectedInfo" class="selected-info"></p>
 
         <label for="terrainSelect" data-i18n="terrainType"></label>
         <select id="terrainSelect"></select>
@@ -107,51 +117,30 @@
             <p id="materialsMessage" class="message" role="status"></p>
         </details>
 
-        <hr>
-
-        <p id="selectedInfo"></p>
-        <p id="result"></p>
-
-        <hr>
-
-        <div class="view-controls">
-            <button id="terrainViewButton" data-i18n="viewTerrain"></button>
-            <button id="temperatureViewButton" data-i18n="viewTemperature"></button>
-            <button id="districtsViewButton" data-i18n="viewDistricts"></button>
         </div>
 
-        <details>
-            <summary data-i18n="legend"></summary>
-            <div id="legendPanel"></div>
-        </details>
+        <!-- DZIELNICE: tworzenie, przypisywanie, usuwanie -->
 
-        <hr>
+        <div id="districtsEditPanel" data-left-panel="districts" hidden>
 
-        <h3 data-i18n="districtsTitle"></h3>
+            <h3 data-i18n="districtsTitle"></h3>
 
-        <label for="districtTypeSelect" data-i18n="districtType"></label>
-        <select id="districtTypeSelect"></select>
+            <label for="districtTypeSelect" data-i18n="districtType"></label>
+            <select id="districtTypeSelect"></select>
 
-        <input type="text" id="districtName" autocomplete="off">
+            <input type="text" id="districtName" autocomplete="off">
 
-        <button id="createDistrict" data-i18n="createDistrict"></button>
+            <button id="createDistrict" data-i18n="createDistrict"></button>
 
-        <hr class="soft">
+            <hr class="soft">
 
-        <label for="districtSelect" data-i18n="districtAssignLabel"></label>
-        <select id="districtSelect"></select>
+            <p id="districtSelectedInfo" class="selected-info"></p>
 
-        <button id="assignDistrict" data-i18n="assignDistrict"></button>
-        <button id="deleteDistrict" class="danger" data-i18n="deleteDistrict"></button>
+            <label for="districtSelect" data-i18n="districtAssignLabel"></label>
+            <select id="districtSelect"></select>
 
-        <hr>
-
-        <label for="weatherSelect" data-i18n="weatherSelectLabel"></label>
-        <select id="weatherSelect"></select>
-        <select id="windSelect" data-i18n-title="wind"></select>
-
-        <button id="applyClimate" data-i18n="applyClimate" data-i18n-title="applyClimateTitle"></button>
-        <button id="randomClimate" data-i18n="randomClimate" data-i18n-title="randomClimateTitle"></button>
+            <button id="assignDistrict" data-i18n="assignDistrict"></button>
+            <button id="deleteDistrict" class="danger" data-i18n="deleteDistrict"></button>
 
         </div>
 
@@ -206,9 +195,23 @@
 
         </div>
 
-        <!-- ANOMALIE: ręczne fale upałów i mrozów (anomalie.js) -->
+        <!-- POGODA: stała albo losowa, niżej fale upałów i mrozów (anomalie.js) -->
 
-        <div id="anomaliesPanel" data-left-panel="anomalies" hidden>
+        <div id="weatherPanel" data-left-panel="weather" hidden>
+
+            <label for="weatherSelect" data-i18n="weatherSelectLabel"></label>
+            <select id="weatherSelect"></select>
+            <select id="windSelect" data-i18n-title="wind"></select>
+
+            <button id="applyClimate" data-i18n="applyClimate" data-i18n-title="applyClimateTitle"></button>
+            <button id="randomClimate" data-i18n="randomClimate" data-i18n-title="randomClimateTitle"></button>
+
+            <details>
+                <summary data-i18n="weatherEffects"></summary>
+                <div id="weatherEffects"></div>
+            </details>
+
+            <hr>
 
             <h3 data-i18n="anomaliesTitle"></h3>
 
@@ -284,19 +287,27 @@
 
     <main class="map-panel">
 
+        <div class="view-controls">
+            <button id="terrainViewButton" data-i18n="viewTerrain"></button>
+            <button id="temperatureViewButton" data-i18n="viewTemperature"></button>
+            <button id="districtsViewButton" data-i18n="viewDistricts"></button>
+            <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
+        </div>
+
         <div class="map-toolbar">
             <button id="zoomIn" data-i18n-title="zoomIn" aria-label="+">+</button>
             <button id="zoomOut" data-i18n-title="zoomOut" aria-label="-">-</button>
             <button id="resetView" data-i18n="resetView" data-i18n-title="resetViewTitle"></button>
         </div>
 
-        <!-- mapa, a obok niej legenda widoku (ΔT albo dzielnice) -->
+        <!-- mapa, a obok niej legenda widoku (tereny, ΔT albo dzielnice) -->
         <div class="map-row">
             <div id="mapViewport">
                 <div id="board"></div>
             </div>
-            <div id="temperatureLegend" class="temperature-legend" hidden></div>
-            <div id="districtsLegend" class="temperature-legend" hidden></div>
+            <div id="terrainLegend" class="map-legend"></div>
+            <div id="temperatureLegend" class="map-legend" hidden></div>
+            <div id="districtsLegend" class="map-legend" hidden></div>
         </div>
 
         <div id="toast" class="toast" role="status" hidden></div>

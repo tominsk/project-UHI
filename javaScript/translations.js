@@ -30,7 +30,8 @@ const texts = {
         load: "📂 Wczytaj",
 
         // lewy panel
-        tools: "Narzędzia",
+        editTab: "Edycja",
+        timeMenu: "⏱️ Czas",
         rollDice: "Rzuć kostką",
         nextTurn: "Następna tura",
         changeSeason: "Następna pora roku",
@@ -99,7 +100,6 @@ const texts = {
         seedInvalid: "Ziarno musi być liczbą całkowitą od 0 do {maks}.",
         confirmGenerate: "Wygenerować nowe miasto?\nObecna mapa, dzielnice, historia i Cofnij zostaną zastąpione. Tej operacji nie można cofnąć.",
         // parametry modelu (lewy panel, parametry.js)
-        anomaliesTab: "Anomalie",
         anomaliesTitle: "Anomalie pogodowe",
         anomaliesIntro: "Wywołaj falę upałów albo mrozów: masa powietrza przesuwa temperaturę całego obszaru (miasta i terenu podmiejskiego) na zadaną liczbę dni. W tym czasie zastępuje losową anomalię. Wyż (bezchmurnie, cisza) dodatkowo wzmacnia wyspę ciepła. Temperatury dochodzą do nowej wartości przez kilka dni (bezwładność).",
         anomalyPreset: "Wzorzec",
@@ -187,7 +187,7 @@ const texts = {
         diceResult: "Wynik",
         viewTerrain: "🌍 Tereny",
         viewTemperature: "🌡️ Temperatura",
-        legend: "Legenda",
+        weatherEffects: "Wpływ pogody na temperaturę",
         districtsTitle: "Dzielnice",
         viewDistricts: "🏘️ Dzielnice",
         districtType: "Typ dzielnicy",
@@ -388,7 +388,8 @@ const texts = {
         save: "💾 Save",
         load: "📂 Load",
 
-        tools: "Tools",
+        editTab: "Edit",
+        timeMenu: "⏱️ Time",
         rollDice: "Roll dice",
         nextTurn: "Next turn",
         changeSeason: "Next season",
@@ -457,7 +458,6 @@ const texts = {
         seedInvalid: "The seed must be a whole number from 0 to {maks}.",
         confirmGenerate: "Generate a new city?\nThe current map, districts, history and undo stack will be replaced. This cannot be undone.",
         // model parameters (left panel, parametry.js)
-        anomaliesTab: "Anomalies",
         anomaliesTitle: "Weather anomalies",
         anomaliesIntro: "Trigger a heat or cold wave: an air mass shifts the temperature of the whole area (city and suburbs) for the chosen number of days, replacing the random anomaly. A high (clear sky, calm) also strengthens the heat island. Temperatures approach the new value over several days (inertia).",
         anomalyPreset: "Preset",
@@ -545,7 +545,7 @@ const texts = {
         diceResult: "Result",
         viewTerrain: "🌍 Terrain",
         viewTemperature: "🌡️ Temperature",
-        legend: "Legend",
+        weatherEffects: "Weather effect on temperature",
         districtsTitle: "Districts",
         viewDistricts: "🏘️ Districts",
         districtType: "District type",

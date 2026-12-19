@@ -305,30 +305,42 @@ function renderujListeMaterialow() {
     }
 }
 
-function renderujLegende() {
-    // Modyfikator terenu: lato / zima (°C względem terenu podmiejskiego, LCZ D)
-    const linie = typyTerenu.map(teren =>
-        `<p title="${esc(teren.zrodloModyfikatora)}">${teren.ikona} ${nazwaTerenu(teren)} ` +
-        `(LCZ ${teren.lcz}; ${t("summerShort")} ${fmtMod(wartoscParametru(`teren.${teren.id}.lato`))}, ` +
-        `${t("winterShort")} ${fmtMod(wartoscParametru(`teren.${teren.id}.zima`))}°C)</p>`
-    );
+// Legenda widoku "Tereny" obok mapy: kolor pola i modyfikator terenu
+// lato / zima (°C względem terenu podmiejskiego, LCZ D).
+function renderujLegendeTerenow() {
+    const wiersze = typyPol.map((teren) => {
+        const wiersz = wierszLegendy(teren.kolor, `${teren.ikona} ${nazwaTerenu(teren)}`);
 
-    linie.push("<hr>");
+        wiersz.title = `LCZ ${teren.lcz}. ${teren.zrodloModyfikatora}`;
+        wiersz.lastChild.append(nowyWezel("small", "",
+            `${t("summerShort")} ${fmtMod(wartoscParametru(`teren.${teren.id}.lato`))}, ` +
+            `${t("winterShort")} ${fmtMod(wartoscParametru(`teren.${teren.id}.zima`))}°C`));
 
-    for (const klucz of DANE.zachmurzenie) {
+        return wiersz;
+    });
+
+    el.terrainLegend.replaceChildren(...wiersze);
+}
+
+// Zakładka "Pogoda": o ile zachmurzenie i wiatr zmieniają temperaturę.
+function renderujWplywPogody() {
+    const linie = DANE.zachmurzenie.map((klucz) => {
         const modyfikator = wartoscParametru(`pogoda.${klucz}.modyfikator`);
 
-        linie.push(`<p>${t("clouds." + klucz)}: ${t("summerShort")} ${fmtMod(modyfikator)}, ` +
-            `${t("winterShort")} ${fmtMod(-modyfikator)}°C</p>`);
-    }
-
-    linie.push("<hr>");
+        return `${t("clouds." + klucz)}: ${t("summerShort")} ${fmtMod(modyfikator)}, ` +
+            `${t("winterShort")} ${fmtMod(-modyfikator)}°C`;
+    });
 
     for (const klucz of DANE.wiatr) {
-        linie.push(`<p>${t("winds." + klucz)}: ${fmtMod(wartoscParametru(`pogoda.${klucz}.modyfikator`))}°C</p>`);
+        linie.push(`${t("winds." + klucz)}: ${fmtMod(wartoscParametru(`pogoda.${klucz}.modyfikator`))}°C`);
     }
 
-    el.legendPanel.innerHTML = linie.join("");
+    el.weatherEffects.replaceChildren(...linie.map(linia => nowyWezel("p", "", linia)));
+}
+
+function renderujLegende() {
+    renderujLegendeTerenow();
+    renderujWplywPogody();
 }
 
 // Legenda skali ΔT na mapie — z tej samej tabeli, której używa kolorowanie.
@@ -443,6 +455,7 @@ function renderujStatus() {
     el.paramsStatus.textContent = t("paramsStatus", { n: zmienione });
 
     el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
+    el.districtSelectedInfo.textContent = el.selectedInfo.textContent;
     el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;
 
     el.undoButton.disabled = !stan.moznaCofnac;
@@ -675,6 +688,7 @@ function renderujMape() {
         komorki[najechanePole].title = tekstTooltipu(najechanePole);
     }
 
+    el.terrainLegend.hidden = stan.widok !== "terrain";
     el.temperatureLegend.hidden = stan.widok !== "temperature";
 
     // Odniesienie zmienia się z każdym dniem i pogodą — legenda też.
@@ -935,7 +949,7 @@ function renderujPanele() {
 // Całość
 // ---------------------------------------------------------------------
 
-// Zakładki lewego panelu ("Narzędzia" / "Generator" / "Parametry").
+// Zakładki lewego panelu: Edycja, Dzielnice, Pogoda, Generator, Parametry.
 function renderujPaneleLewe() {
     el.paneleLewe.forEach((panel) => {
         panel.hidden = panel.dataset.leftPanel !== stan.panelLewy;

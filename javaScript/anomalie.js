@@ -1,5 +1,5 @@
 // =====================================================================
-// anomalie.js — zakładka „Anomalie” (lewy panel): ręczne wywoływanie fal
+// anomalie.js — część zakładki „Pogoda” (lewy panel): ręczne wywoływanie fal
 // upałów i mrozów, zmiana ich siły, daty i czasu trwania.
 //
 // Logika modelu jest w Pythonie (uhi/klimat.py); tu tylko formularz i lista.

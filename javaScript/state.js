@@ -48,7 +48,7 @@ const stan = {
     aktywnePole: null,       // ostatnio kliknięte pole (pokazywane w panelu "Pole")
     widok: "terrain",        // "terrain" | "temperature" | "districts"
     panel: "analysis",       // aktywna zakładka prawego panelu
-    panelLewy: "tools",      // aktywna karta lewego panelu: "tools" | "generator" | "anomalies" | "params"
+    panelLewy: "edit",       // aktywna karta lewego panelu: "edit" | "districts" | "weather" | "generator" | "params"
     ostatniRzut: "-",
     rozmiarKomorki: CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[CONFIG.ROZMIAR_MIASTA]
 };

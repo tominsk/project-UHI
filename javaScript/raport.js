@@ -137,7 +137,6 @@ async function symulujZRaportem(przycisk, pole) {
     pole.max = String(MAKS_LICZBA_TUR);
     pole.step = "1";
     pole.value = String(DOMYSLNA_LICZBA_TUR);
-    pole.style.width = "80px";
 
     const przycisk = document.createElement("button");
     przycisk.type = "button";

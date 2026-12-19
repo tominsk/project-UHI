@@ -132,8 +132,8 @@ body {
 #seedInfo    { flex-basis: 11.6em; }
 
 #paramsStatus {
-    margin-right: auto;
-    font-size: 14px;
+    margin-left: auto;
+    font-size: 13px;
 }
 
 @media (max-width: 1520px) {
@@ -141,9 +141,60 @@ body {
     .simulation-status { gap: 6px; font-size: 13px; }
 }
 
+.time-controls,
 .top-actions {
     display: flex;
+    align-items: center;
     gap: 8px;
+}
+
+.time-controls { margin-left: auto; }
+
+.time-controls input {
+    width: 70px;
+    padding: 7px 6px;
+    border: 1px solid #999;
+    border-radius: 8px;
+    text-align: right;
+}
+
+/* menu rozwijane (rzadziej używane działania na czasie) */
+.menu { position: relative; }
+
+.menu summary {
+    padding: 8px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: 13.333px Arial, sans-serif;      /* jak przyciski */
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.menu summary:hover,
+.menu[open] summary {
+    background: var(--border);
+}
+
+.menu-content {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 200;
+    display: grid;
+    gap: 6px;
+    width: 200px;
+    padding: 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.menu-content p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 
@@ -212,22 +263,6 @@ label[for="terrainSelect"] {
     margin-bottom: 10px;
 }
 
-.view-controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-.view-controls button {
-    margin-bottom: 0;
-    padding: 8px 4px;
-    font-size: 13px;
-}
-
-.view-controls + details {
-    margin-top: 10px;
-}
-
 .coverage-row {
     display: grid;
     grid-template-columns: 1fr 70px;
@@ -261,9 +296,17 @@ label[for="terrainSelect"] {
 
 /* ---------- mapa ---------- */
 
+/* przełącznik widoku nad mapą, wyrównany do jej lewej krawędzi */
+.view-controls {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    padding: 12px 10px 0 70px;
+}
+
 .map-toolbar {
     position: absolute;
-    top: 20px;
+    top: 60px;
     left: 20px;
     z-index: 100;
     display: flex;
@@ -282,7 +325,7 @@ label[for="terrainSelect"] {
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    padding: 20px 20px 20px 70px;      /* lewy odstęp na pasek zoomu */
+    padding: 12px 20px 20px 70px;      /* lewy odstęp na pasek zoomu */
 }
 
 #board {
@@ -351,19 +394,19 @@ label[for="terrainSelect"] {
     pointer-events: none;
 }
 
-/* Legenda widoku (ΔT albo dzielnice): kolumna OBOK mapy, wyrównana do jej
+/* Legenda widoku (tereny, ΔT albo dzielnice): kolumna OBOK mapy, wyrównana do jej
    górnej krawędzi — nie nakłada się na planszę. Stała szerokość: mapa nie
    przesuwa się przy zmianie widoku ani temperatury odniesienia w nagłówku.
    Długa lista przewija się, a nie wychodzi poza panel. */
-.temperature-legend {
+.map-legend {
     flex: none;
     display: flex;
     flex-direction: column;
     align-self: flex-start;
     gap: 6px;
     width: 185px;
-    max-height: calc(100% - 40px);
-    margin: 20px 10px 20px 0;
+    max-height: calc(100% - 32px);
+    margin: 12px 10px 20px 0;
     padding: 8px 12px;
     overflow-y: auto;
     overflow-wrap: anywhere;
@@ -373,12 +416,12 @@ label[for="terrainSelect"] {
 }
 
 /* legenda stoi przy prawej krawędzi, mapa dostaje całą resztę szerokości */
-.map-row:has(> .temperature-legend:not([hidden])) #mapViewport {
+.map-row:has(> .map-legend:not([hidden])) #mapViewport {
     padding-right: 10px;
 }
 
 /* display: flex nadpisałby atrybut hidden */
-.temperature-legend[hidden] {
+.map-legend[hidden] {
     display: none;
 }
 
@@ -387,6 +430,11 @@ label[for="terrainSelect"] {
     align-items: center;
     gap: 8px;
     font-size: 13px;
+}
+
+.legend-item small {
+    display: block;
+    color: var(--text-muted);
 }
 
 .legend-swatch {
@@ -519,6 +567,11 @@ canvas {
     margin: 0 0 10px;
 }
 
+.selected-info {
+    margin: 0 0 12px;
+    font-weight: 600;
+}
+
 label[for="districtTypeSelect"],
 label[for="districtSelect"],
 label[for="weatherSelect"] {
@@ -530,11 +583,6 @@ label[for="weatherSelect"] {
     border: 0;
     border-top: 1px dashed var(--border-soft);
     margin: 4px 0 14px;
-}
-
-/* trzeci przycisk widoku (Dzielnice) zajmuje całą szerokość drugiego rzędu */
-.view-controls button:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
 }
 
 .legend-swatch {
@@ -634,16 +682,20 @@ label[for="weatherSelect"] {
 .surface-woda         { background: var(--surface-water); }
 .surface-uszczelniona { background: var(--surface-sealed); }
 
-/* zakładki lewego panelu: Narzędzia / Generator */
+/* zakładki lewego panelu: 3 w pierwszym rzędzie, 2 w drugim */
 .left-panel .left-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;     /* 4 zakładki: 2 x 2, bez ucinania nazw */
+    grid-template-columns: repeat(6, 1fr);
     gap: 6px;
     margin-bottom: 14px;
 }
 
+.left-panel .left-tabs button:nth-child(n + 4) {
+    grid-column: span 3;
+}
+
 .left-panel .left-tabs button {
-    flex: 1;
+    grid-column: span 2;
     width: auto;
     min-width: 0;
     margin-bottom: 0;
@@ -843,7 +895,7 @@ label[for="weatherSelect"] {
     color: var(--text-muted);
 }
 
-/* zakładka „Anomalie” (anomalie.js) */
+/* anomalie w zakładce „Pogoda” (anomalie.js) */
 .anomaly-now {
     margin: 0 0 10px;
     padding: 6px 8px;

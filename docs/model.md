@@ -146,7 +146,7 @@ zależy tylko od ziarna i numeru dnia. **Szacunek** — wartości dobrane tak,
 żeby razem z modyfikatorami pogody dać rząd wielkości obserwowanej
 zmienności; do zastąpienia danymi IMGW/ERA5 (v0.2).
 
-**Anomalie wywołane ręcznie** (zakładka „Anomalie”, pole `anomalie`
+**Anomalie wywołane ręcznie** (zakładka „Pogoda”, pole `anomalie`
 w scenariuszu i w zapisie mapy od wersji 6). Anomalia = { początek (data),
 czas trwania (dni), siła (°C), pogoda (opcjonalnie) }. W dniach jej trwania
 `a(t)` = suma sił aktywnych anomalii ZAMIAST losowej anomalii; pogoda
@@ -162,7 +162,7 @@ daje kilkudniowych ekstremów (rzeczywisty rozkład ma cięższe ogony), więc
 fale losuje się osobno: w każdym sezonie (lato VI–VIII, zima XII–II)
 z prawdopodobieństwem `szansa` zdarza się jedna fala o równomiernie
 losowanym początku, czasie trwania i sile (`LOSOWE_ANOMALIE` w uhi/config.py,
-parametry `anomalie.<typ>.*`, pole w zakładce „Anomalie”):
+parametry `anomalie.<typ>.*`, pole w zakładce „Pogoda”):
 
 | | szansa na sezon | siła | czas | pogoda |
 |---|---|---|---|---|

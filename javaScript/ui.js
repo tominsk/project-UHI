@@ -153,7 +153,7 @@ function podlaczZdarzenia() {
     el.paramsLoad.addEventListener("click", () => el.paramsInput.click());
     el.paramsInput.addEventListener("change", wczytajPlikParametrow);
 
-    // --- narzędzia ---
+    // --- czas symulacji i język (górny pasek) ---
 
     el.rollButton.addEventListener("click", () => {
         stan.ostatniRzut = rzutKostka();
@@ -171,6 +171,23 @@ function podlaczZdarzenia() {
         }
 
         wykonajIOdswiez("resetuj");
+    });
+
+    // Menu "Czas" zamyka wybór (poza kostką — wynik jest w menu), kliknięcie obok i Esc.
+    document.addEventListener("click", (zdarzenie) => {
+        const wMenu = el.timeMenu.contains(zdarzenie.target);
+        const wybrano = el.seasonButton.contains(zdarzenie.target) || el.resetTimeButton.contains(zdarzenie.target);
+
+        if (!wMenu || wybrano) {
+            el.timeMenu.open = false;
+        }
+    });
+
+    el.timeMenu.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Escape") {
+            el.timeMenu.open = false;
+            el.timeMenu.querySelector("summary").focus();
+        }
     });
 
     el.langButton.addEventListener("click", () => {
