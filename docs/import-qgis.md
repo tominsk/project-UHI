@@ -81,7 +81,8 @@ który wtyczka zapisuje.
    - **CSV**: geometria niepotrzebna (położenie jest w `left/top/right/bottom`), albo
    - **GeoJSON**: układ **EPSG:2180**, nie domyślny WGS 84.
 
-7. **W symulatorze:** przycisk **🗺️ Import QGIS** na górnym pasku. Bez interfejsu
+7. **W symulatorze:** przycisk **🗺️ Import QGIS** na górnym pasku
+   (**📂 Wczytaj** też rozpozna taki plik). Bez interfejsu
    użyj scenariusza z polem `"miasto": { "qgis": "ścieżka/siatka.csv" }`, np.
    `scenariusze/przyklad-C-qgis.json`.
 

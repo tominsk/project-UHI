@@ -36,7 +36,9 @@ Działają też w Model Designerze i w trybie wsadowym.
 Najkrótsza droga od mapy do symulatora:
 
 1. *Wtyczki → Symulator UHI → Siatka z OpenStreetMap…*
-2. Przy *Obszarze badań* wybierz rysowanie na mapie i zaznacz prostokąt.
+2. Przy *Obszarze badań* kliknij małą strzałkę obok przycisku, wybierz *Rysuj
+   w widoku mapy* i zaznacz prostokąt (okno formularza można odsunąć na bok).
+   Sam przycisk wpisuje cały bieżący widok mapy.
    Siatka stanie na jego środku. Wybierz jej rozmiar: 2, 4 albo 6 km.
 3. W polu wyniku podaj plik `.geojson` i uruchom. Pobieranie trwa zwykle do minuty.
 4. Obejrzyj siatkę w kolorach typów terenu, a potem wczytaj plik w symulatorze
