@@ -39,6 +39,12 @@ python -m uhi scenariusze/przyklad-A-bez-parku.json scenariusze/przyklad-B-park.
 Opis scenariuszy i plików wyników: `scenariusze/README.md`. Wyniki trafiają do `wyniki/<nazwa>/`; inny
 folder podaje się opcją `--wyniki FOLDER`.
 
+Porównanie scenariuszy dzielnica po dzielnicy (pierwszy folder to odniesienie):
+
+```
+python -m uhi.porownaj wyniki/dzielnice-0-odniesienie wyniki/dzielnice-1-zielone-srodmiescie
+```
+
 ## Własny skrypt
 
 ```python
@@ -83,6 +89,7 @@ except BladModelu as e:
 | `edycje.py`, `parametry.py` | edycja pól i dzielnic, cofanie; zmiana parametrów |
 | `zapis.py`, `importer.py` | plik mapy (z opisem wersji formatu), siatka z QGIS |
 | `serie.py` | serie symulacji ze scenariuszy |
+| `porownaj.py` | porównanie wyników serii dzielnica po dzielnicy |
 | `aplikacja.py` | operacje wywoływane ze strony i stan wysyłany do narysowania |
 | `serwer.py` | lokalny serwer HTTP, dostępny tylko z tego komputera |
 

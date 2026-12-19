@@ -39,6 +39,7 @@ zakładka „Generator” → „Gotowe miasta”.
 | `miastoPrzemyslowe` | strefa hal oddzielona kanałem i lasem |
 | `miastoOgrod` | domy z ogrodami, małe centrum |
 | `miastoNadmorskie` | morze, promenada, centrum |
+| `maleMiasto` | prawie same domy, rynek i kilka wyższych budynków |
 | `betonowe` | śródmieście bez zieleni (wariant A) |
 | `zielone` | to samo śródmieście po przebudowie (wariant B) |
 
@@ -82,6 +83,16 @@ Pole o numerze `i` leży w wierszu `i / n` i kolumnie `i % n` (`n` — bok siatk
 numeracja od 0, od lewego górnego rogu). Prostokąt obejmuje podane wiersze
 i kolumny włącznie.
 
+W mieście z dzielnicami (gotowe albo z pliku mapy) pola można wskazać nazwą lub id
+dzielnicy. `zTerenu` (typ albo lista typów; działa też z `pola` i `prostokat`)
+zostawia tylko pola o takim terenie dominującym:
+
+```json
+{ "dzielnica": "Śródmieście", "zTerenu": "plaza", "pokrycie": { "park": 80, "plaza": 20 } }
+```
+
+Przykład porównania dzielnic: [`dzielnice/`](dzielnice/README.md).
+
 ### Parametry
 
 Każdą liczbę modelu można zmienić bez edycji kodu. Identyfikatory i zakresy
@@ -124,5 +135,6 @@ i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
 ## Pliki wyników
 
 - `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, tło (`tlo_C`), temperatura terenu podmiejskiego (`odniesienie_C`), średnia, **ΔT miasto − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane
+- `dzielnice.csv` — tylko gdy miasto ma dzielnice: wiersz na ziarno, turę i dzielnicę — średnia, **ΔT dzielnica − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane, % zieleni, wody i powierzchni uszczelnionej. Porównanie scenariuszy: `python -m uhi.porownaj wyniki/<odniesienie> wyniki/<wariant>`
 - `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa, materiał dachu i nawierzchni oraz ich wpływ (`wplyw_materialow_C`)
 - `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Pythona, czas obliczeń

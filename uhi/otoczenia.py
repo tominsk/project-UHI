@@ -106,6 +106,11 @@ def _srodmiescie(plac):
     }
 
 
+# Zatoka „Miasta nadmorskiego”: prostokąty (w0, w1, k0, k1). Brzeg jest
+# schodkowy, żeby dzielnice na lądzie (też prostokąty) kończyły się równo z wodą.
+ZATOKA = [(0, 1, 1, 57), (2, 3, 3, 54), (4, 5, 6, 50), (6, 7, 9, 47), (8, 9, 13, 43),
+          (10, 12, 17, 41), (13, 15, 19, 39), (16, 19, 20, 39)]
+
 OTOCZENIA = {
     "stareMiasto": {
         "rysunek": [
@@ -267,19 +272,22 @@ OTOCZENIA = {
             prostokat(28, 42, 12, 46, "BDDBDD/DDBDDP/DBDDBD"),
             prostokat(25, 30, 0, 19, "F"),
             prostokat(25, 30, 40, 59, "F"),
-            prostokat(0, 24, 0, 59, "W"),
-            elipsa(24, 56, 5, 8, "F"),
-            elipsa(25, 4, 2, 6, "W"),
-            prostokat(25, 28, 11, 16, "ZIIIIZ/IIIIII"),
-            prostokat(25, 25, 17, 19, "Z"),
+            # ląd po obu stronach zatoki: domy na zachodzie, zielony cypel na wschodzie
+            prostokat(0, 24, 0, 19, LUZNE_DOMY),
+            prostokat(0, 24, 40, 59, "FFFFFPP/FFFFFFF/FPPFFFF"),
+            *(prostokat(w0, w1, k0 - 2, k1 + 2, "P") for w0, w1, k0, k1 in ZATOKA),
+            *(prostokat(*obszar, "W") for obszar in ZATOKA),
+            prostokat(19, 25, 14, 19, "IIIIII/IIIIZI"),
             prostokat(36, 42, 36, 49, "IIIIIP/IIIIII"),
             prostokat(44, 52, 8, 23, OSIEDLE),
             elipsa(48, 39, 5, 8, "P"),
-            elipsa(48, 39, 3, 6, "W"),
+            elipsa(48, 39, 1, 2, "W"),
             prostokat(54, 59, 0, 59, "F"),
             linia("R", 1, (31, 0), (31, 59)),
             linia("R", 1, (28, 28), (59, 28)),
             linia("R", 1, (43, 0), (43, 59)),
+            linia("R", 1, (6, 4), (22, 4), (31, 4)),
+            linia("R", 1, (22, 4), (22, 13)),
         ],
         "dzielnice": [
             _dzielnica("residential", "Przedmieścia", "Suburbs", (25, 59, 0, 59)),
@@ -287,11 +295,42 @@ OTOCZENIA = {
             _dzielnica("residential", "Osiedle Wschodnie", "East Estate", (32, 42, 50, 59)),
             _dzielnica("industrial", "Magazyny Wschodnie", "Eastern Warehouses", (36, 42, 36, 49)),
             _dzielnica("green", "Las Zachodni", "West Forest", (25, 30, 0, 19)),
-            _dzielnica("green", "Cypel", "Headland", (19, 30, 40, 59)),
-            _dzielnica("industrial", "Port", "Harbour", (25, 28, 11, 16)),
+            _dzielnica("residential", "Wybrzeże Zachodnie", "West Coast",
+                       (20, 24, 0, 19), *((w0, w1, 0, k0 - 1) for w0, w1, k0, _ in ZATOKA)),
+            _dzielnica("green", "Cypel", "Headland",
+                       (20, 30, 40, 59), *((w0, w1, k1 + 1, 59) for w0, w1, _, k1 in ZATOKA)),
+            _dzielnica("industrial", "Port", "Harbour", (19, 25, 14, 19)),
             _dzielnica("residential", "Osiedle Leśne", "Forest Estate", (44, 52, 8, 23)),
-            _dzielnica("green", "Jezioro", "Lake", (44, 53, 31, 47)),
+            _dzielnica("green", "Park ze stawem", "Pond Park", (44, 53, 31, 47)),
             _dzielnica("green", "Las Południowy", "South Forest", (54, 59, 0, 59)),
+        ],
+    },
+    "maleMiasto": {
+        "rysunek": [
+            prostokat(0, 59, 0, 59, LAKI),
+            elipsa(29, 29, 13, 13, LUZNE_DOMY),
+            elipsa(8, 9, 8, 9, "F"),
+            elipsa(50, 52, 9, 9, "F"),
+            # dwie wsie wzdłuż dróg, tartak i mały zalew
+            elipsa(10, 46, 4, 6, "DDDP/DPDD"),
+            elipsa(49, 12, 4, 6, "DDPD/PDDD"),
+            prostokat(26, 28, 49, 53, "IIIIP/IIIII"),
+            elipsa(16, 17, 3, 4, "P"),
+            elipsa(16, 17, 1, 2, "W"),
+            linia("R", 1, (30, 0), (30, 59)),
+            linia("R", 1, (0, 29), (59, 29)),
+            linia("R", 1, (10, 29), (10, 52)),
+            linia("R", 1, (49, 6), (49, 29)),
+        ],
+        "dzielnice": [
+            _dzielnica("green", "Pola i łąki", "Fields and meadows", (0, 59, 0, 59)),
+            _dzielnica("residential", "Obrzeża", "Outskirts", (16, 42, 16, 42)),
+            _dzielnica("green", "Las Północny", "North Forest", (0, 15, 0, 18)),
+            _dzielnica("green", "Las Południowy", "South Forest", (41, 59, 43, 59)),
+            _dzielnica("residential", "Wieś Górna", "Upper Village", (6, 14, 40, 52)),
+            _dzielnica("residential", "Wieś Dolna", "Lower Village", (45, 53, 6, 18)),
+            _dzielnica("green", "Zalew", "Reservoir", (13, 19, 13, 21)),
+            _dzielnica("industrial", "Tartak", "Sawmill", (26, 28, 49, 53)),
         ],
     },
     "betonowe": _srodmiescie("Z"),

@@ -1,0 +1,8 @@
+{
+    "nazwa": "dzielnice-0-odniesienie",
+    "opis": "Odniesienie: gotowe „Miasto przemysłowe” bez zmian. Start 1 lipca, fala upałów od 8 lipca.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "gotowe": "miastoPrzemyslowe" },
+    "pogoda": "losowa",
+    "tury": 30
+}

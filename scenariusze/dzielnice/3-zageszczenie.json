@@ -1,0 +1,11 @@
+{
+    "nazwa": "dzielnice-3-zageszczenie",
+    "opis": "Osiedle Południowe: domy zastąpione blokami. Kierunek odwrotny do adaptacji, dla porównania.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "gotowe": "miastoPrzemyslowe" },
+    "edycje": [
+        { "dzielnica": "Osiedle Południowe", "zTerenu": "house", "teren": "block" }
+    ],
+    "pogoda": "losowa",
+    "tury": 30
+}

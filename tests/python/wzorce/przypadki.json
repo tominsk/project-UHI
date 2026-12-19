@@ -18,5 +18,6 @@
 {"nazwa": "gotowe miasto: miastoOgrod", "operacje": [["gotoweMiasto", "miastoOgrod", 2030], ["tury", 20]]},
 {"nazwa": "gotowe miasto: miastoNadmorskie", "operacje": [["gotoweMiasto", "miastoNadmorskie", 2031], ["tury", 20]]},
 {"nazwa": "gotowe miasto: betonowe", "operacje": [["gotoweMiasto", "betonowe", 2032], ["tury", 20]]},
-{"nazwa": "gotowe miasto: zielone", "operacje": [["gotoweMiasto", "zielone", 2033], ["tury", 20]]}
+{"nazwa": "gotowe miasto: zielone", "operacje": [["gotoweMiasto", "zielone", 2033], ["tury", 20]]},
+{"nazwa": "gotowe miasto: maleMiasto", "operacje": [["gotoweMiasto", "maleMiasto", 2034], ["tury", 20]]}
 ]

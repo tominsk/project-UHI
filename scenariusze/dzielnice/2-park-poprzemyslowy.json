@@ -1,0 +1,12 @@
+{
+    "nazwa": "dzielnice-2-park-poprzemyslowy",
+    "opis": "Strefa Północna: część hal (wiersze 1-4, kolumny 12-19) zamieniona na park ze stawem.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "gotowe": "miastoPrzemyslowe" },
+    "edycje": [
+        { "prostokat": { "wiersze": [1, 4], "kolumny": [12, 19] }, "pokrycie": { "park": 85, "road": 15 } },
+        { "prostokat": { "wiersze": [2, 3], "kolumny": [14, 17] }, "pokrycie": { "water": 100 } }
+    ],
+    "pogoda": "losowa",
+    "tury": 30
+}

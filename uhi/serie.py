@@ -6,6 +6,7 @@ Scenariusz to plik JSON (opis pól: scenariusze/README.md). Dla każdego ziarna
 z listy program buduje miasto, stosuje edycje, liczy rozruch, symuluje zadaną
 liczbę tur i zapisuje w wyniki/<nazwa>/:
   przebieg.csv      — statystyki miasta w każdej turze (wszystkie ziarna)
+  dzielnice.csv     — statystyki dzielnic w każdej turze (gdy miasto je ma)
   pola_koncowe.csv  — stan każdego pola po ostatniej turze
   metadane.json     — scenariusz, wersja modelu (commit Git), czas
 
@@ -108,9 +109,60 @@ def wczytaj_scenariusz(plik):
     return s
 
 
-def _pola_edycji(edycja, n):
-    """{"pola": [indeksy]} albo {"prostokat": {"wiersze": [od, do], "kolumny":
-    [od, do]}} (włącznie)."""
+def _pola_edycji(m, edycja):
+    """{"pola": [indeksy]}, {"prostokat": {"wiersze": [od, do], "kolumny":
+    [od, do]}} (włącznie) albo {"dzielnica": nazwa lub id}. Dodatkowe "zTerenu"
+    (typ albo lista typów) zostawia tylko pola o takim terenie dominującym."""
+    if sum(klucz in edycja for klucz in ("pola", "prostokat", "dzielnica")) != 1:
+        raise BladScenariusza('podaj jedno z: "pola", "prostokat", "dzielnica"')
+
+    if "dzielnica" in edycja:
+        pola = _pola_dzielnicy(m, edycja["dzielnica"])
+    else:
+        pola = _pola_z_siatki(edycja, m.n)
+
+    if "zTerenu" not in edycja:
+        return pola
+
+    typy = edycja["zTerenu"] if isinstance(edycja["zTerenu"], list) else [edycja["zTerenu"]]
+
+    for typ in typy:
+        if not isinstance(typ, str) or typ not in m.tereny:
+            raise BladScenariusza(f'nieznany teren w "zTerenu": {typ!r}')
+
+    pola = [i for i in pola if m.miasto[i].teren["id"] in typy]
+
+    if not pola:
+        raise BladScenariusza(f'żadne z wybranych pól nie ma terenu {" / ".join(typy)}')
+
+    return pola
+
+
+def _pola_dzielnicy(m, szukana):
+    """Numery pól dzielnicy podanej nazwą albo id."""
+    pasujace = [d for d in m.dzielnice if szukana in (d.id, d.nazwa) and szukana != ""]
+
+    if not pasujace:
+        dostepne = ", ".join(f"{_nazwa_dzielnicy(d)} (id {d.id})" for d in m.dzielnice)
+        raise BladScenariusza(f"nie ma dzielnicy {szukana!r}; dostępne: {dostepne or 'miasto nie ma dzielnic'}")
+
+    if len(pasujace) > 1:
+        raise BladScenariusza(f"kilka dzielnic ma nazwę {szukana!r}; podaj id: "
+                              + ", ".join(str(d.id) for d in pasujace))
+
+    pola = [i for i, pole in enumerate(m.miasto) if pole.dzielnica == pasujace[0].id]
+
+    if not pola:
+        raise BladScenariusza(f"dzielnica {szukana!r} nie ma pól")
+
+    return pola
+
+
+def _nazwa_dzielnicy(dzielnica):
+    return dzielnica.nazwa or f"{dzielnica.typ} {dzielnica.numer}"
+
+
+def _pola_z_siatki(edycja, n):
     if isinstance(edycja.get("pola"), list):
         for i in edycja["pola"]:
             if not jest_calkowita(i) or not 0 <= i < n * n:
@@ -122,7 +174,7 @@ def _pola_edycji(edycja, n):
         w0, w1 = edycja["prostokat"]["wiersze"]
         k0, k1 = edycja["prostokat"]["kolumny"]
     except (KeyError, TypeError, ValueError):
-        raise BladScenariusza('podaj "pola" albo "prostokat"') from None
+        raise BladScenariusza('"pola" to lista numerów, a "prostokat" to { "wiersze": [od, do], "kolumny": [od, do] }') from None
 
     if not all(jest_calkowita(x) and 0 <= x < n for x in (w0, w1, k0, k1)) or w0 > w1 or k0 > k1:
         raise BladScenariusza(f"prostokąt poza siatką 0..{n - 1}")
@@ -135,7 +187,7 @@ def _pola_edycji(edycja, n):
 # ---------------------------------------------------------------------
 
 def symuluj(s, ziarno):
-    """Zwraca słownik: przebieg i pola (listy wierszy CSV), iteracje_rozruchu,
+    """Zwraca słownik: przebieg, dzielnice i pola (listy wierszy CSV), iteracje_rozruchu,
     parametry (zmienione), rozmiar (bok siatki)."""
     try:
         return _symuluj(s, ziarno)
@@ -186,13 +238,16 @@ def _symuluj(s, ziarno):
     m.rozruch()
 
     przebieg = [_wiersz_przebiegu(m)]
+    dzielnice = _wiersze_dzielnic(m)
 
     for _ in range(s["tury"]):
         m.nastepna_tura()
         przebieg.append(_wiersz_przebiegu(m))
+        dzielnice += _wiersze_dzielnic(m)
 
     return {
         "przebieg": przebieg,
+        "dzielnice": dzielnice,
         "pola": _wiersze_pol(m),
         "iteracje_rozruchu": m.iteracje_rozruchu,
         "parametry": dict(m.zmienione_parametry),
@@ -245,7 +300,7 @@ def _zbuduj_miasto(m, s, ziarno):
 
 
 def _zastosuj_edycje(m, edycja):
-    pola = _pola_edycji(edycja, m.n)
+    pola = _pola_edycji(m, edycja)
 
     if "teren" in edycja:
         m.zmien_teren(pola, edycja["teren"])
@@ -287,6 +342,38 @@ def _wiersz_przebiegu(m):
         "przegrzane_pola": st["przegrzane"],
         "przegrzane_procent": st["procent_przegrzanych"],
     }
+
+
+def _wiersze_dzielnic(m):
+    """Wiersz na każdą niepustą dzielnicę; pola bez dzielnicy są pominięte."""
+    odniesienie = m.statystyki["odniesienie"]
+    wiersze = []
+
+    for d in m.dzielnice:
+        st = m.statystyki_dzielnic["dzielnice"][d.id]
+
+        if st is None:
+            continue
+
+        wiersze.append({
+            "ziarno": m.ziarno,
+            "tura": m.tura,
+            "data": m.kalendarz().data,
+            "dzielnica_id": d.id,
+            "dzielnica": _nazwa_dzielnicy(d),
+            "typ": d.typ,
+            "pola": st["liczba_pol"],
+            "srednia_C": st["srednia"],
+            "deltaT_C": st["srednia"] - odniesienie,      # dzielnica − teren podmiejski
+            "min_C": st["min"],
+            "max_C": st["max"],
+            "przegrzane_pola": st["przegrzane"],
+            "zielen_procent": st["powierzchnie"]["zielen"],
+            "woda_procent": st["powierzchnie"]["woda"],
+            "uszczelniona_procent": st["powierzchnie"]["uszczelniona"],
+        })
+
+    return wiersze
 
 
 def _wiersze_pol(m):
@@ -387,6 +474,7 @@ def uruchom_scenariusz(plik, katalog_wynikow=None):
     sekundy = time.perf_counter() - start
 
     przebieg = [w for wynik in symulacje for w in wynik["przebieg"]]
+    dzielnice = [w for wynik in symulacje for w in wynik["dzielnice"]]
     pola = [w for wynik in symulacje for w in wynik["pola"]]
 
     katalog = KATALOG_PROJEKTU / (katalog_wynikow or s["wyniki"]["katalog"]) / s["nazwa"]
@@ -396,6 +484,11 @@ def uruchom_scenariusz(plik, katalog_wynikow=None):
         (katalog / nazwa).write_bytes(tekst.encode("utf-8"))      # bez zmiany końców linii
 
     zapisz("przebieg.csv", do_csv(przebieg, s["wyniki"]["formatPl"]))
+
+    if dzielnice:
+        zapisz("dzielnice.csv", do_csv(dzielnice, s["wyniki"]["formatPl"]))
+    else:
+        (katalog / "dzielnice.csv").unlink(missing_ok=True)      # z poprzedniego uruchomienia
 
     if s["wyniki"]["polaKoncowe"]:
         zapisz("pola_koncowe.csv", do_csv(pola, s["wyniki"]["formatPl"]))
