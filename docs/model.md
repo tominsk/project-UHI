@@ -57,7 +57,7 @@ Warszawa-Okęcie (WMO 12375); RMSE 0,36°C, największa różnica 0,80°C (sierp
 
 ### 4.2. Temperatura równowagowa pola
 
-    R_i = T_tło + a(t) + f_UHI · (M_teren,i(d) + M_mat,i(d)) + M_chm(d) + M_wiatr + M_cień,i
+    R_i = T_tło + a(t) + f_UHI · (M_teren,i(d) + M_mat,i(d)) + M_chm(d) + M_wiatr(d) + M_cień,i
     M_teren,i(d) = Σ_k (p_ik / 100) · M_k(d)
 
 `p_ik` — udział [%] typu terenu `k` w polu `i` (mieszane pokrycie).
@@ -70,7 +70,7 @@ Modyfikator typu terenu zmienia się w ciągu roku:
 Czynnik 0,899 to średnia cosinusa w 92-dniowej porze wokół maksimum, dzięki
 czemu średnie M_k z lata i zimy są dokładnie równe `L_k` i `Z_k`.
 `M_chm`, `M_wiatr` — modyfikatory pogody (jednakowe dla wszystkich pól);
-`M_cień` = 0 od C2 (p. 6). `M_mat,i` — materiały dachów i nawierzchni, p. 4.7. `f_UHI`, `M_chm(d)` i anomalia `a(t)` — p. 4.6.
+`M_cień` = 0 od C2 (p. 6). `M_mat,i` — materiały dachów i nawierzchni, p. 4.7. `f_UHI`, `M_chm(d)`, `M_wiatr(d)` i anomalia `a(t)` — p. 4.6.
 
 ### 4.3. Krok czasu: bezwładność i wymiana ciepła z sąsiadami
 
@@ -85,7 +85,7 @@ Stabilność: `(1 − b_i) + 6k ≤ 1` — spełniona z zapasem (0,805 dla lądu
 
 ### 4.4. Teren podmiejski (brzeg siatki, LCZ D)
 
-    R_podm = T_tło + a(t) + M_chm + M_wiatr
+    R_podm = T_tło + a(t) + M_chm(d) + M_wiatr(d)
     T_podm(n+1) = T_podm(n) + (1 − b_p) · (R_podm − T_podm(n)),   b_p = 0,375
 
 ### 4.5. Rozruch i reset
@@ -113,18 +113,25 @@ Modyfikatory terenu mnoży się przez
 
 ū_w, c̄_N — średnie ważone wagami losowania, więc średnia f_UHI przy losowej
 pogodzie = 1 i średnie roczne modyfikatory LCZ (pomiary z wszystkich pogód)
-się nie zmieniają. Zakres: 0,29 (silny wiatr, duże zachmurzenie) – 2,12
+się nie zmieniają. Losowe fale (niżej) wymuszają wyż, więc z nimi średnia jest
+trochę większa: ok. 1,05 latem i 1,02 zimą. Zakres: 0,29 (silny wiatr, duże zachmurzenie) – 2,12
 (cisza, małe zachmurzenie). Postać zależności — Oke (1998), wartości U i N
 przypisane klasom pogody — **szacunek** do kalibracji (v0.4).
 
-**Wpływ zachmurzenia zależy od pory roku:**
+**Wpływ zachmurzenia i wiatru zależy od pory roku:**
 
-    M_chm(d) = m_chm · cos(2π · (d − 197,8) / 365,25)
+    M_chm(d)   = m_chm   · cos(2π · (d − 197,8) / 365,25)
+    M_wiatr(d) = m_wiatr · cos(2π · (d − 197,8) / 365,25)
 
-`m_chm` = +2 / 0 / −2°C (małe / średnie / duże) to wartość letnia: latem
-pogodne niebo ogrzewa (słońce), zimą ochładza (wypromieniowanie nocą),
-wiosną i jesienią prawie nie działa. Wcześniej +2°C obowiązywało cały rok,
-więc pogodna zima była najcieplejsza. **Szacunek.**
+`m_chm` = +2 / 0 / −2°C (małe / średnie / duże) i `m_wiatr` = +2 / +1 / −1 / −2°C
+(cisza / słaby / średni / silny) to wartości letnie. Latem pogodne niebo i cisza
+ogrzewają (słońce, słabe mieszanie powietrza), zimą ochładzają (wyż:
+wypromieniowanie nocą i inwersja; wiatr przynosi zwykle łagodne powietrze
+znad Atlantyku), wiosną i jesienią prawie nie działają. Pogodny, bezwietrzny
+dzień w styczniu jest więc o 4°C zimniejszy od normy. **Szacunek.**
+
+Średnia `m` ważona wagami losowania wynosi w obu tabelach 0: tło to norma,
+czyli średnia ze wszystkich dni, i losowa pogoda nie może jej przesuwać.
 
 **Trwałość pogody.** Dzień t z prawdopodobieństwem p = 0,6 (`POGODA.TRWALOSC`)
 powtarza pogodę dnia t − 1, w przeciwnym razie zachmurzenie i wiatr są
@@ -151,7 +158,11 @@ w scenariuszu i w zapisie mapy od wersji 6). Anomalia = { początek (data),
 czas trwania (dni), siła (°C), pogoda (opcjonalnie) }. W dniach jej trwania
 `a(t)` = suma sił aktywnych anomalii ZAMIAST losowej anomalii; pogoda
 wymuszona przez anomalię (np. wyż: małe zachmurzenie i brak wiatru)
-zastępuje losową, a więc wzmacnia też wyspę ciepła przez `f_UHI`.
+zastępuje losową, a więc wzmacnia też wyspę ciepła przez `f_UHI`. Siła fali
+z wymuszoną pogodą to **całe** odchylenie od normy: w tych dniach
+`M_chm` = `M_wiatr` = 0, bo ciepło wyżu jest już w sile fali. Przy anomalii bez
+własnej pogody (np. ciepły okres) i przy pogodzie ustawionej ręcznie
+zachmurzenie i wiatr działają jak zwykle.
 Temperatury pól i terenu podmiejskiego dochodzą do nowej równowagi
 z bezwładnością (ok. 4–5 dni do 90%). Gotowe wzorce (`WZORCE_ANOMALII`
 w uhi/config.py): fala upałów +6°C / 7 dni / wyż, fala mrozów −9°C / 7 dni / wyż,
@@ -169,14 +180,24 @@ parametry `anomalie.<typ>.*`, pole w zakładce „Pogoda”):
 | fala upałów (lato) | 60% | +4 … +8°C | 3–10 dni | małe zachmurzenie, brak wiatru |
 | fala mrozów (zima) | 40% | −12 … −6°C | 3–10 dni | małe zachmurzenie, słaby wiatr |
 
-W czasie fali jej siła zastępuje anomalię AR(1). Pierwszeństwo: anomalie
+W czasie fali jej siła zastępuje anomalię AR(1) oraz `M_chm` i `M_wiatr`
+(całe odchylenie od normy, jak wyżej). Pierwszeństwo: anomalie
 ręczne > losowe fale > AR(1); przy pogodzie ustawionej ręcznie losowych fal
 nie ma. Fala zależy tylko od ziarna i roku (strumień ANOMALIE).
 **Szacunek** — do zastąpienia statystyką fal z danych IMGW (v0.2).
 
+Norma miesięczna jest średnią ze wszystkich dni, także z fal. Dlatego dni bez
+losowej fali dostają w sezonie fal stałą poprawkę (`korekta_normy` w uhi/klimat.py):
+
+    q · S + (1 − q) · c = 0   =>   c = −q · S / (1 − q)
+
+q — średni udział dni fali w sezonie, S — średnia siła fali. Przy wartościach
+domyślnych c = −0,27°C latem i +0,27°C zimą. Częstsze fale zmieniają więc
+rozkład temperatur, a nie średnią sezonu; cieplejszy klimat ustawia się tłem.
+
 Skutek (10 ziaren × 10 lat): serii ≥ 3 dni z anomalią ≥ +4°C jest
-1,03 na lato (bez losowych fal 0,43), serii ≥ 3 dni ≤ −6°C — 0,85 na zimę
-(0,39); dni z anomalią > +6°C latem 2,3% (0,3%), < −9°C zimą 2,8% (0,7%).
+0,96 na lato (bez losowych fal 0,43), serii ≥ 3 dni ≤ −6°C — 0,91 na zimę
+(0,50); dni z anomalią > +6°C latem 2,2% (0,4%), < −9°C zimą 2,7% (0,6%).
 
 ### 4.7. Materiały dachów i nawierzchni
 
@@ -291,7 +312,7 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 | materiały dachów i nawierzchni | κ 3 / 0,5°C; albedo i parowanie w p. 4.7 | szacunek | źródła i kalibracja (v0.4), bilans energii (v0.3) |
 | bezwładność `C` | 1,2 ląd, 2,5 woda | umowna; jednakowa dla lądu z braku danych o różnicach | kalibracja (v0.4) |
 | wymiana z sąsiadami `k` | 0,03 / dzień | umowna, ograniczona stabilnością | kalibracja (v0.4) |
-| modyfikatory pogody | zachmurzenie ±2 (latem; zimą znak przeciwny), wiatr −2…+2°C | umowne; jednakowe dla pól | dane pogodowe z pliku (v0.2) |
+| modyfikatory pogody | zachmurzenie ±2, wiatr −2…+2°C (latem; zimą znak przeciwny), średnia 0 | umowne; jednakowe dla pól | dane pogodowe z pliku (v0.2) |
 | natężenie UHI od pogody | f_UHI 0,29–2,12 (p. 4.6) | postać z literatury (Oke 1998), wartości szacunkowe | kalibracja (v0.4), cykl dobowy (v0.3) |
 | trwałość pogody | 0,6 | szacunek | statystyka typów cyrkulacji / ERA5 (v0.2) |
 | anomalia synoptyczna | σ 2,2 (lato) / 3,8°C (zima), φ = 0,8 | szacunek | dane IMGW / ERA5 (v0.2) |
@@ -311,7 +332,7 @@ w panelu eksperckim i w `metadane.json`.
 Automatyczne testy (`python -m unittest discover tests/python`), m.in.:
 powtarzalność, niezależność od liczby kliknięć, zgodność tła z normami,
 kalendarz, stabilność, brak artefaktu krawędzi, zasada maksimum, zapis,
-**średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
+**średnia temperatura sezonu z losową pogodą i falami równa normie, średnie sezonowe modyfikatorów równe danym, kolejność klas zgodna
 z pomiarami, intensywność UHI w zakresie 0–1,5°C i większa latem**.
 
 Rok symulacji, to samo losowe miasto (ziarno 836822064), ΔT względem terenu
@@ -339,6 +360,21 @@ Po D1 (pogoda), 3 lata symulacji, to samo ziarno:
 Rzeczywiste anomalie średniej dobowej temperatury w Polsce mają autokorelację
 ok. 0,8 i odchylenie standardowe ok. 3–5°C (większe zimą). Trzy lata to mała
 próba; test na 10 latach potwierdza zadane σ i φ (tests/python/test_klimat.py).
+
+Po korekcie pogody i fal (2026-12-19), teren podmiejski względem normy,
+20 ziaren × 10 lat:
+
+| | przed korektą | po korekcie |
+|---|---|---|
+| średnie odchylenie od normy (rok) | +0,29°C | +0,01°C |
+| średnie odchylenie od normy (lato / zima) | +0,62 / −0,08°C | −0,04 / −0,03°C |
+| odchylenie w czasie losowych fal upałów (średnia siła +5,9°C) | +9,7°C | +5,9°C |
+| odchylenie w czasie losowych fal mrozów (średnia siła −9,0°C) | −9,9°C | −9,0°C |
+| pogodny, bezwietrzny dzień 15 stycznia | 0,0°C | −4,0°C |
+
+Korekta prawie nie zmienia ΔT (przesuwa miasto i teren podmiejski tak samo).
+Miasto z ziarna 836822064 ma dziś ΔT +0,18 / +0,30°C (lipiec / styczeń):
+mniej latem niż w tabeli D1, bo w losowaniu pól jest już łąka.
 
 ## 8. Znane ograniczenia
 

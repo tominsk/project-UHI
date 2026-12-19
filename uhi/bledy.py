@@ -42,7 +42,7 @@ KOMUNIKATY = {
     "loadBadFormat": "nieznany format pliku",
     "loadBadSize": "oczekiwano siatki {n} pól, w pliku jest {jest}",
     "loadBadTerrain": "nieznany typ terenu w polu #{pole}",
-    "loadBadTurn": "za duży numer tury ({tura})",
+    "loadBadTurn": "data startowa albo numer tury ({tura}) poza zakresem kalendarza",
     "loadBadParams": "niepoprawne parametry modelu w pliku ({powod})",
     "loadBadAnomalies": "niepoprawne anomalie w pliku",
 
@@ -57,6 +57,8 @@ KOMUNIKATY = {
     "importDuplicate": "dwa oczka w tym samym miejscu (wiersz {wiersz}, kolumna {kolumna})",
     "importBadValue": "niepoprawna wartość w kolumnie „{kolumna}” oczka #{nr}: {wartosc}",
     "importEmptyCell": "oczko #{nr} nie ma żadnego pokrycia (wszystkie udziały puste albo 0)",
+    "importLowCoverage": "oczko #{nr} ma znane tylko {suma}% pokrycia (potrzeba co najmniej {min}%); "
+                         "uzupełnij brakujące warstwy albo wypełnij część bez klasy wybranym typem",
 }
 
 

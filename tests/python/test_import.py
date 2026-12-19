@@ -5,7 +5,7 @@ import json
 import re
 import unittest
 
-from uhi import Model
+from uhi import BladModelu, Model
 from uhi.teren import TYPY_TERENU
 
 from wspolne import PROJEKT, TestModelu, model, odtworzony, przez_plik, temperatury
@@ -95,6 +95,32 @@ class Import(TestModelu):
         self.assertTrue(raport["ulamki"])
         self.assertEqual(raport["przeskalowane"], 0)
         self.assertEqual(m.miasto[0].pokrycie, {"block": 70, "road": 30})
+
+    def test_geojson_z_atrybutami_tylko_w_czesci_oczek(self):
+        wzorzec, raport_wzorca = importuj(GEOJSON, "siatka.geojson")
+        dane = json.loads(GEOJSON)
+
+        # Bez pustych atrybutów, jak w plikach z części programów. Pierwsze oczko
+        # w pliku nie ma większości typów, które mają inne.
+        for f in dane["features"]:
+            f["properties"] = {k: v for k, v in f["properties"].items() if v not in (None, 0)}
+
+        self.assertLess(len(dane["features"][0]["properties"]), len(raport_wzorca["kolumny_pokrycia"]))
+        m, raport = importuj(json.dumps(dane), "siatka.geojson")
+        self.assertEqual((pola(m), raport), (pola(wzorzec), raport_wzorca))
+
+    def test_za_mala_znana_czesc_oczka_jest_bledem(self):
+        def siatka(block, road):
+            return z_linii(["wiersz,kolumna,block,road",
+                            *(f"{i // 20},{i % 20},{block if i == 7 else 70},{road if i == 7 else 30}" for i in range(400))])
+
+        m, raport = importuj(siatka(30, 20))
+        self.assertEqual((m.miasto[7].pokrycie, raport["przeskalowane"]), ({"block": 60, "road": 40}, 1))
+
+        with self.assertRaisesRegex(BladModelu, "oczko #8 ma znane tylko 5.0% pokrycia"):
+            importuj(siatka(5, 0))
+
+        self.assertBlad("importLowCoverage", importuj, siatka(30, 19))
 
     def test_bez_wysokosci_losowana_z_ziarna(self):
         tekst = z_linii(linia.rsplit(",", 1)[0] for linia in (NAGLOWEK, *OCZKA))

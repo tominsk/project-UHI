@@ -33,6 +33,12 @@ BOKI = ["left", "top", "right", "bottom"]
 # są liczone w raporcie jako „przeskalowane”.
 TOLERANCJA_SUMY_POKRYCIA = 0.5
 
+# Co najmniej tyle % oczka musi mieć znaną klasę. Przeskalowanie przypisuje
+# nieznanej części skład części znanej, więc przy małej sumie tworzy dane
+# z niczego (5% zabudowy i 95% bez klasy dałoby 100% zabudowy). Próg umowny:
+# znana ma być większość oczka.
+MIN_SUMA_POKRYCIA = 50
+
 # Bok oczka może się różnić od ROZMIAR_POLA_M o tyle (ułamek boku),
 # a położenie oczka od węzła siatki — o tyle samo.
 TOLERANCJA_GEOMETRII = 0.01
@@ -184,14 +190,18 @@ class ImportMixin:
         if n is None:
             raise BladModelu("importBadCount", n=self._dozwolone_rozmiary(potega=2), jest=liczba_pol)
 
+        # Nazwy ze WSZYSTKICH oczek: w GeoJSON obiekt może nie mieć atrybutu,
+        # który mają inne, np. pierwsze oczko bez parku nie ma "park_pc".
+        nazwy = {nazwa for atrybuty, _ in rekordy for nazwa in atrybuty}
+
         # Kolumny pokrycia {id terenu: kolumna}; nazwa typu przed nazwą z _pc.
-        kolumny = {typ: _znajdz_kolumne(rekordy[0][0], [typ, f"{typ}_pc"]) for typ in self.tereny}
+        kolumny = {typ: _znajdz_kolumne(nazwy, [typ, f"{typ}_pc"]) for typ in self.tereny}
         kolumny = {typ: kolumna for typ, kolumna in kolumny.items() if kolumna}
 
         if not kolumny:
             raise BladModelu("importNoCoverage", typy=", ".join(self.tereny))
 
-        pozycje, georeferencja = self._ustal_polozenie(rekordy, przecinek, n)
+        pozycje, georeferencja = self._ustal_polozenie(rekordy, nazwy, przecinek, n)
 
         # Udziały jako ułamki 0–1 (każde oczko sumuje się do ok. 1) -> procenty.
         sumy = []
@@ -202,7 +212,7 @@ class ImportMixin:
 
         ulamki = all(s <= 1 + 1e-6 for s in sumy) and any(s > 0 for s in sumy)
 
-        kolumna_wysokosci = _znajdz_kolumne(rekordy[0][0], KOLUMNY_WYSOKOSCI)
+        kolumna_wysokosci = _znajdz_kolumne(nazwy, KOLUMNY_WYSOKOSCI)
         pola = [None] * liczba_pol
         przeskalowane = 0
         maks_odchylenie = 0
@@ -263,17 +273,16 @@ class ImportMixin:
             "georeferencja": georeferencja,
         }
 
-    def _ustal_polozenie(self, rekordy, przecinek, n):
+    def _ustal_polozenie(self, rekordy, nazwy, przecinek, n):
         """Zwraca ([(wiersz, kolumna)], georeferencja albo None)."""
         bok = self.config["ROZMIAR_POLA_M"]
-        pierwsze, pierwszy_prostokat = rekordy[0]
-        kol_w = _znajdz_kolumne(pierwsze, KOLUMNY_WIERSZA)
-        kol_k = _znajdz_kolumne(pierwsze, KOLUMNY_KOLUMNY)
+        kol_w = _znajdz_kolumne(nazwy, KOLUMNY_WIERSZA)
+        kol_k = _znajdz_kolumne(nazwy, KOLUMNY_KOLUMNY)
         pozycje = []
 
         # Geometria (prostokąty oczek) ma pierwszeństwo, bo daje też
         # georeferencję; jawne wiersz / kolumna tylko, gdy geometrii brak.
-        ma_geometrie = pierwszy_prostokat or all(b in pierwsze for b in BOKI)
+        ma_geometrie = all(prostokat or all(b in atrybuty for b in BOKI) for atrybuty, prostokat in rekordy)
 
         if kol_w and kol_k and not ma_geometrie:
             for nr, (atrybuty, _) in enumerate(rekordy, 1):
@@ -341,6 +350,9 @@ class ImportMixin:
 
         if razem <= 0:
             raise BladModelu("importEmptyCell", nr=nr)
+
+        if razem < MIN_SUMA_POKRYCIA:
+            raise BladModelu("importLowCoverage", nr=nr, suma=zaokraglij(razem, 1), min=MIN_SUMA_POKRYCIA)
 
         pokrycie = {typ: zaokraglij(wartosc * 100 / razem, 2) for typ, wartosc in surowe.items()}
         pokrycie = {typ: procent for typ, procent in pokrycie.items() if procent > 0}

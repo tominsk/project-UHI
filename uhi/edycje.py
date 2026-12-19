@@ -136,7 +136,9 @@ class EdycjeMixin:
     # ---------------------------------------------------------------------
 
     def _sprawdz_pola(self, indeksy):
-        indeksy = list(indeksy)
+        """Lista numerów pól bez powtórzeń: pole podane dwa razy zmienia się raz
+        (inaczej „Cofnij” przywracałby stan sprzed drugiej zmiany)."""
+        indeksy = list(dict.fromkeys(indeksy))
 
         if not indeksy:
             raise BladModelu("brakZaznaczenia")
@@ -174,14 +176,18 @@ class EdycjeMixin:
         if not isinstance(pokrycie, dict):
             raise BladModelu("suma", suma=0)
 
+        for typ, procent in pokrycie.items():
+            if typ not in self.tereny:
+                raise BladModelu("teren", id=typ)
+
+            if not jest_liczba(procent):
+                raise BladModelu("wartosc", id=typ, wartosc=procent)
+
         czyste = {}
         suma = 0
 
         for typ in self.tereny:
             procent = pokrycie.get(typ, 0)
-
-            if not jest_liczba(procent):
-                procent = 0
 
             if procent < 0:
                 raise BladModelu("suma", suma=zaokraglij(suma, 2))

@@ -11,7 +11,7 @@ from typing import NamedTuple, Optional
 
 from . import losowanie
 from .bledy import BladModelu
-from .config import FAZY_PORY, KOLEJNOSC_POR, LIMITY_ANOMALII, POCZATEK_PORY
+from .config import CONFIG, FAZY_PORY, KOLEJNOSC_POR, LIMITY_ANOMALII, POCZATEK_PORY
 from .liczby import jest_calkowita, jest_liczba, zaokraglij
 from .losowanie import Strumien, losowa_z
 from .teren import cos_roczny
@@ -38,6 +38,15 @@ def numer_dnia(tekst):
 
 def data_dnia(numer):
     return date.fromordinal(numer).isoformat()
+
+
+def w_kalendarzu(tekst, dni=0):
+    """Czy poprawna data tekst i dzień o dni późniejszy mieszczą się w latach
+    MIN_ROK–MAKS_ROK. Poza nimi moduł datetime (lata 1–9999) zgłasza wyjątek
+    w środku obliczeń, np. przy szukaniu zimy zaczętej rok wcześniej."""
+    start = numer_dnia(tekst)
+    return date(CONFIG["MIN_ROK"], 1, 1).toordinal() <= start \
+        and start + dni < date(CONFIG["MAKS_ROK"], 1, 1).toordinal()
 
 
 class Dzien(NamedTuple):
@@ -154,11 +163,15 @@ class KlimatMixin:
         dzien_roku = self.kalendarz().dzien_roku
         zachmurzenie, wiatr = self.klimat.zachmurzenie, self.klimat.wiatr
 
+        # Siła fali, która wymusza pogodę, to całe odchylenie od normy i zawiera
+        # już wpływ tej pogody na temperaturę — nie doliczamy go drugi raz.
+        pogoda_w_sile_fali = self.wymuszona_pogoda() is not None
+
         return {
             "dzien_roku": dzien_roku,          # do modyfikatorów terenu zależnych od pory roku
             "tlo": self.tlo_klimatyczne(),
-            "zachmurzenie": self.modyfikator_zachmurzenia(zachmurzenie, dzien_roku),
-            "wiatr": self.wiatr[wiatr]["modyfikator"],
+            "zachmurzenie": 0 if pogoda_w_sile_fali else self.modyfikator_zachmurzenia(zachmurzenie, dzien_roku),
+            "wiatr": 0 if pogoda_w_sile_fali else self.modyfikator_wiatru(wiatr, dzien_roku),
             "anomalia": self.anomalia_dnia(),
             "natezenie_uhi": self.wspolczynnik_uhi(zachmurzenie, wiatr),
         }
@@ -175,6 +188,11 @@ class KlimatMixin:
         """Wpływ zachmurzenia na temperaturę obszaru (°C). Wartość z tabeli jest
         letnia; zimą ma przeciwny znak: pogodne niebo zimą = mroźna noc."""
         return self.zachmurzenie[klucz]["modyfikator"] * self._cos_roczny(dzien_roku)
+
+    def modyfikator_wiatru(self, klucz, dzien_roku):
+        """Wpływ wiatru na temperaturę obszaru (°C). Jak zachmurzenie: latem cisza
+        ogrzewa, zimą ochładza (wyż z inwersją zamiast napływu znad Atlantyku)."""
+        return self.wiatr[klucz]["modyfikator"] * self._cos_roczny(dzien_roku)
 
     def wspolczynnik_uhi(self, zachmurzenie, wiatr):
         """Mnożnik modyfikatorów terenu: > 1 przy ciszy i bez chmur, < 1 przy
@@ -223,21 +241,27 @@ class KlimatMixin:
 
         return {"zachmurzenie": zachmurzenie, "wiatr": strumien.klucz(self.wiatr)}
 
+    def wymuszona_pogoda(self):
+        """Pogoda wymuszona dziś przez anomalię (np. wyż w czasie fali upałów)
+        albo None. Obowiązuje pogoda ostatnio dodanej anomalii, ręczne przed
+        losowymi. Pogoda ustawiona ręcznie ma pierwszeństwo przed anomaliami."""
+        if self.klimat.reczny:
+            return None
+
+        for anomalie in (self.aktywne_anomalie(), self.losowe_anomalie_dnia()):
+            wymuszone = [a.pogoda for a in anomalie if a.pogoda]
+
+            if wymuszone:
+                return wymuszone[-1]
+
+        return None
+
     def _losuj_klimat(self):
         # Pogoda ustawiona ręcznie obowiązuje, dopóki nie zostanie odblokowana.
         if self.klimat.reczny:
             return
 
-        # Anomalia może wymusić pogodę (np. wyż w czasie fali upałów);
-        # obowiązuje pogoda ostatnio dodanej z nich, ręczne przed losowymi.
-        for anomalie in (self.aktywne_anomalie(), self.losowe_anomalie_dnia()):
-            wymuszone = [a.pogoda for a in anomalie if a.pogoda]
-
-            if wymuszone:
-                pogoda = wymuszone[-1]
-                break
-        else:
-            pogoda = self.pogoda_dnia(self.tura)
+        pogoda = self.wymuszona_pogoda() or self.pogoda_dnia(self.tura)
 
         self.klimat.zachmurzenie = pogoda["zachmurzenie"]
         self.klimat.wiatr = pogoda["wiatr"]
@@ -281,7 +305,7 @@ class KlimatMixin:
             aktywne = self.losowe_anomalie_dnia(tura)
 
         if not aktywne:
-            return self.anomalia_temperatury(tura)
+            return self.anomalia_temperatury(tura) + self.korekta_normy(tura)
 
         wynik = 0
 
@@ -368,6 +392,31 @@ class KlimatMixin:
         dzis = self.kalendarz(tura)
         return [a for a in self.losowe_fale_roku(dzis.rok) if a.trwa(numer_dnia(dzis.data))]
 
+    def korekta_normy(self, tura=None):
+        """Poprawka (°C) do anomalii w dniach bez losowej fali.
+
+        Norma to średnia ze wszystkich dni, także z fal. Jeśli fale zajmują
+        średnio część q dni sezonu i mają średnią siłę S, to pozostałe dni
+        muszą być cieplejsze o c, żeby średnia sezonu dała zero:
+            q · S + (1 − q) · c = 0   =>   c = −q · S / (1 − q)
+        """
+        dzis = self.kalendarz(tura)
+        korekta = 0
+
+        for w in self.losowe_anomalie.values():
+            if w["pora"] != dzis.pora:
+                continue
+
+            # Styczeń i luty należą do zimy, która zaczęła się rok wcześniej.
+            rok = dzis.rok - 1 if dzis.miesiac < POCZATEK_PORY[dzis.pora] else dzis.rok
+            dlugosc = _sezon_anomalii(w["pora"], rok)[1]
+            q = w["szansa"] / 100 * (w["dniMin"] + w["dniMax"]) / 2 / dlugosc
+
+            if q < 1:
+                korekta -= q * (w["silaMin"] + w["silaMax"]) / 2 / (1 - q)
+
+        return korekta
+
     # --- Anomalie wywołane ręcznie ---------------------------------------------
 
     def _sprawdz_anomalie(self, opis, id_anomalii=0):
@@ -383,6 +432,9 @@ class KlimatMixin:
 
         if not jest_calkowita(dni) or not 1 <= dni <= LIMITY_ANOMALII["MAKS_DNI"]:
             raise BladModelu("anomalyBadDays")
+
+        if not w_kalendarzu(start, dni):
+            raise BladModelu("anomalyBadDate")
 
         if not jest_liczba(wartosc) or abs(wartosc) > LIMITY_ANOMALII["MAKS_WARTOSC"]:
             raise BladModelu("anomalyBadValue")

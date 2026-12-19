@@ -323,17 +323,19 @@ function renderujLegendeTerenow() {
 }
 
 // Zakładka "Pogoda": o ile zachmurzenie i wiatr zmieniają temperaturę.
+// Zimą wpływ ma przeciwny znak niż latem (uhi/klimat.py).
 function renderujWplywPogody() {
-    const linie = DANE.zachmurzenie.map((klucz) => {
+    const opis = (nazwa, klucz) => {
         const modyfikator = wartoscParametru(`pogoda.${klucz}.modyfikator`);
 
-        return `${t("clouds." + klucz)}: ${t("summerShort")} ${fmtMod(modyfikator)}, ` +
+        return `${t(nazwa + klucz)}: ${t("summerShort")} ${fmtMod(modyfikator)}, ` +
             `${t("winterShort")} ${fmtMod(-modyfikator)}°C`;
-    });
+    };
 
-    for (const klucz of DANE.wiatr) {
-        linie.push(`${t("winds." + klucz)}: ${fmtMod(wartoscParametru(`pogoda.${klucz}.modyfikator`))}°C`);
-    }
+    const linie = [
+        ...DANE.zachmurzenie.map(klucz => opis("clouds.", klucz)),
+        ...DANE.wiatr.map(klucz => opis("winds.", klucz))
+    ];
 
     el.weatherEffects.replaceChildren(...linie.map(linia => nowyWezel("p", "", linia)));
 }
@@ -600,6 +602,7 @@ function tekstTooltipu(index) {
     linie.push(
         "",
         `${t("tipBase")}: ${fmt(s.baza)}°C`,
+        ...(s.anomalia ? [`${t("tipAnomaly")}: ${fmtZnak(s.anomalia)}°C`] : []),
         `${t("tipTerrain")}: ${fmtZnak(s.teren)}°C`,
         ...(s.materialy ? [`${t("tipMaterials")}: ${fmtZnak(s.materialy)}°C`] : []),
         `${t("tipWeather")}: ${fmtZnak(s.zachmurzenie)}°C`,

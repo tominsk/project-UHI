@@ -11,16 +11,19 @@ odtwarza się z scenariusza i commita modelu zapisanego w `metadane.json`).
 
 ## Pola scenariusza
 
+Nieznane pole, np. literówka `"edycja"` zamiast `"edycje"`, zatrzymuje scenariusz
+z komunikatem. Uwagi wpisuj w `opis`.
+
 | Pole | Wymagane | Opis |
 |---|---|---|
 | `nazwa` | nie (domyślnie nazwa pliku) | nazwa folderu wyników; litery, cyfry, spacje, `. _ -` |
 | `opis` | nie | dowolny tekst, trafia do metadanych |
-| `ziarna` | nie (domyślnie `[1]`) | lista ziaren; każde to osobna symulacja (seria Monte Carlo). Zamiast listy można podać `"ziarno": 7` |
+| `ziarna` | nie (domyślnie `[1]`) | lista ziaren; każde to osobna symulacja (seria Monte Carlo), więc nie mogą się powtarzać. Zamiast listy można podać `"ziarno": 7` |
 | `miasto` | nie | `{ "udzialy": { "block": 50, ... } }` — generator (suma 100%), albo `{ "plik": "mapa.json" }` — mapa zapisana w symulatorze, albo `{ "qgis": "siatka.csv" }` — siatka z QGIS, CSV lub GeoJSON (docs/import-qgis.md; ścieżki względem pliku scenariusza), albo `{ "gotowe": "betonowe" }` — gotowe miasto (patrz niżej); bez tego pola: miasto losowe |
 | `dataStartowa` | nie | data tury 0, np. `"2026-07-01"`; domyślnie z pliku mapy, gotowego miasta albo `CONFIG.DATA_STARTOWA` (1 czerwca 2026) |
 | `edycje` | nie | lista zmian stosowanych po zbudowaniu miasta (patrz niżej) |
-| `pogoda` | nie (domyślnie `"losowa"`) | `"losowa"` (z ziarna) albo stała: `{ "zachmurzenie": "lowClouds", "wiatr": "noWind" }` |
-| `anomalie` | nie (domyślnie z pliku mapy albo gotowego miasta, inaczej brak; `[]` usuwa) | fale upałów / mrozów: `[{ "start": "2026-07-10", "dni": 7, "wartosc": 6, "pogoda": { "zachmurzenie": "lowClouds", "wiatr": "noWind" } }]`; `pogoda` może być `null` (losowa). W dniach anomalii jej siła zastępuje losową anomalię temperatury (docs/model.md, p. 4.6) |
+| `pogoda` | nie (domyślnie `"losowa"`) | `"losowa"` (z ziarna, także gdy mapa z pliku ma inną albo ustawioną ręcznie) albo stała: `{ "zachmurzenie": "lowClouds", "wiatr": "noWind" }` |
+| `anomalie` | nie (domyślnie z pliku mapy albo gotowego miasta, inaczej brak; `[]` usuwa) | fale upałów / mrozów: `[{ "start": "2026-07-10", "dni": 7, "wartosc": 6, "pogoda": { "zachmurzenie": "lowClouds", "wiatr": "noWind" } }]`; `pogoda` może być `null` (losowa). W dniach anomalii jej siła zastępuje losową anomalię temperatury, a przy podanej pogodzie jest całym odchyleniem od normy (zachmurzenie i wiatr już go nie zmieniają) (docs/model.md, p. 4.6) |
 | `parametry` | nie (domyślnie `{}`) | parametry modelu zmienione ręcznie, np. `{ "teren.block.lato": 1.3, "wymiana.dyfuzja": 0.04 }` (patrz niżej) |
 | `tury` | tak | liczba kroków czasu (dni) po turze 0 |
 | `wyniki` | nie | `{ "katalog": "wyniki", "polaKoncowe": true, "formatPl": false }`; `formatPl: true` = `;` i przecinek dziesiętny (polski Excel) |
@@ -74,7 +77,7 @@ Każda edycja wskazuje pola i to, co z nimi zrobić:
 ```
 
 `materialy` zmienia dach i / albo nawierzchnię (docs/model.md, p. 4.7); można
-je podać także razem z `teren` albo `pokrycie`. Pola bez takiej powierzchni są
+je podać także razem z `teren` albo `pokrycie` (tych dwóch nie da się łączyć). Pola bez takiej powierzchni są
 pomijane. Dachy: `standard`, `darkRoof`, `tileRoof`, `coolRoof`, `greenRoof`.
 Nawierzchnie: `standard`, `asphalt`, `concrete`, `coolPavement`, `grassPaver`.
 Przykład: `przyklad-D-chlodne-dachy.json` (do porównania z A).
@@ -125,7 +128,7 @@ analizy wrażliwości i eksperymentów, a w pracy trzeba je podać jawnie.
 
 1. Miasto z generatora / pliku, ziarno scenariusza.
 2. Edycje (losowe elementy edycji też wynikają z ziarna).
-3. Pogoda stała albo losowa.
+3. Anomalie, potem pogoda stała albo losowa (z ziarna scenariusza i daty startowej).
 4. Rozruch — stan ustalony miasta **po** edycjach (tura 0 bez stanu przejściowego).
 5. `tury` kroków czasu; po każdym wiersz w `przebieg.csv`.
 

@@ -26,7 +26,7 @@ const OPISY_PARAMETROW = {
     "pogoda.anomaliaLato":          { pl: "Wahania temperatury latem (odch. std. anomalii)", en: "Summer temperature variability (anomaly std. dev.)" },
     "pogoda.anomaliaZima":          { pl: "Wahania temperatury zimą (odch. std. anomalii)", en: "Winter temperature variability (anomaly std. dev.)" },
     "pogoda.anomaliaAutokorelacja": { pl: "Pamięć anomalii z dnia na dzień φ", en: "Day-to-day anomaly memory φ", krok: 0.01 },
-    "pogoda.*.modyfikator":         { pl: "modyfikator", en: "modifier" },
+    "pogoda.*.modyfikator":         { pl: "modyfikator latem (zimą przeciwny znak)", en: "summer modifier (opposite sign in winter)" },
     "pogoda.*.natezenieUHI":        { pl: "względne natężenie wyspy ciepła", en: "relative heat island strength", krok: 0.01 },
     "pogoda.*.waga":                { pl: "waga losowania", en: "draw weight", krok: 1 },
 
@@ -52,9 +52,6 @@ const OPISY_PARAMETROW = {
     "teren.*.maxWysokosc":          { pl: "Wysokość maksymalna", en: "Maximum height", krok: 1 }
 };
 
-// Wpływ zachmurzenia zmienia znak zimą, więc ma dokładniejszy opis niż wiatr.
-const OPIS_MODYFIKATORA_CHMUR = { pl: "modyfikator latem (zimą przeciwny znak)", en: "summer modifier (opposite sign in winter)" };
-
 // Klucz tłumaczenia obiektu, którego dotyczy parametr (np. "clouds.lowClouds").
 // Typ terenu go nie ma: jego nazwa jest w nagłówku podsekcji.
 function tekstObiektu(grupa, obiekt) {
@@ -75,9 +72,11 @@ const PARAMETRY = DANE.parametry.map((p) => {
 
     // Parametr dopisany w modelu bez opisu tutaj pokaże się pod swoim id.
     const opis = OPISY_PARAMETROW[p.id] ?? OPISY_PARAMETROW[`${grupa}.*.${nazwa}`] ?? { pl: p.id, en: p.id };
-    const { pl, en } = nazwa === "modyfikator" && DANE.zachmurzenie.includes(obiekt) ? OPIS_MODYFIKATORA_CHMUR : opis;
 
-    return { ...p, grupa, obiekt, krok: opis.krok ?? 0.1, etykieta: { pl, en, tekst: tekstObiektu(grupa, obiekt) } };
+    return {
+        ...p, grupa, obiekt, krok: opis.krok ?? 0.1,
+        etykieta: { pl: opis.pl, en: opis.en, tekst: tekstObiektu(grupa, obiekt) }
+    };
 });
 
 const PARAMETRY_PO_ID = Object.fromEntries(PARAMETRY.map(p => [p.id, p]));

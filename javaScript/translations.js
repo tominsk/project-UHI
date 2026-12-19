@@ -101,7 +101,7 @@ const texts = {
         confirmGenerate: "Wygenerować nowe miasto?\nObecna mapa, dzielnice, historia i Cofnij zostaną zastąpione. Tej operacji nie można cofnąć.",
         // parametry modelu (lewy panel, parametry.js)
         anomaliesTitle: "Wywołaj anomalię",
-        anomaliesIntro: "Wywołaj falę upałów albo mrozów: masa powietrza przesuwa temperaturę całego obszaru (miasta i terenu podmiejskiego) na zadaną liczbę dni. W tym czasie zastępuje losową anomalię. Wyż (bezchmurnie, cisza) dodatkowo wzmacnia wyspę ciepła. Temperatury dochodzą do nowej wartości przez kilka dni (bezwładność).",
+        anomaliesIntro: "Wywołaj falę upałów albo mrozów: masa powietrza przesuwa temperaturę całego obszaru (miasta i terenu podmiejskiego) na zadaną liczbę dni. W tym czasie zastępuje losową anomalię. Przy wymuszonej pogodzie siła to całe odchylenie od normy: zachmurzenie i wiatr już go nie zmieniają, a wyż (bezchmurnie, cisza) wzmacnia tylko wyspę ciepła. Temperatury dochodzą do nowej wartości przez kilka dni (bezwładność).",
         anomalyPreset: "Wzorzec",
         anomalyPresets: {
             heatWave: "🔥 Fala upałów (+6°C, 7 dni, wyż)",
@@ -138,7 +138,7 @@ const texts = {
         randomAnomalies: { heatWave: "🔥 Losowa fala upałów (lato)", coldWave: "❄️ Losowa fala mrozów (zima)" },
         paramAnomalyRange: "{typ}: wartość „od” ({min}) jest większa niż „do” ({max})",
         randomAnomaliesTitle: "Szansa na losowe fale",
-        randomAnomaliesHint: "W każdym sezonie z tą szansą zdarza się jedna fala o losowym początku, czasie trwania i sile (zakresy w zakładce „Parametry”). 0% wyłącza fale. Zmiana cofa symulację do tury 0.",
+        randomAnomaliesHint: "W każdym sezonie z tą szansą zdarza się jedna fala o losowym początku, czasie trwania i sile (zakresy w zakładce „Parametry”). 0% wyłącza fale. Średnia sezonu zostaje równa normie, więc w pozostałe dni jest odrobinę chłodniej (lato) albo cieplej (zima). Zmiana cofa symulację do tury 0.",
         randomChance: "{typ} [% na sezon]",
         randomApply: "Zastosuj szansę",
         randomThisYear: "Losowe fale w roku {rok}",
@@ -271,6 +271,7 @@ const texts = {
         // tooltip pola
         tipCoverage: "Pokrycie powierzchni pola",
         tipBase: "Tło klimatyczne (Warszawa, normy 1991–2020)",
+        tipAnomaly: "Masa powietrza (anomalia)",
         tipTerrain: "Teren (pokrycie)",
         tipWeather: "Pogoda",
         tipWind: "Wiatr",
@@ -304,7 +305,7 @@ const texts = {
         loadBadFormat: "nieznany format pliku",
         loadBadSize: "oczekiwano siatki {n} pól, w pliku jest {jest}",
         loadBadTerrain: "nieznany typ terenu w polu #{pole}",
-        loadBadTurn: "za duży numer tury ({tura})",
+        loadBadTurn: "data startowa albo numer tury ({tura}) poza zakresem kalendarza",
         loadBadParams: "niepoprawne parametry modelu w pliku ({powod})",
 
         // import z QGIS (uhi/importer.py, docs/import-qgis.md)
@@ -323,6 +324,7 @@ const texts = {
         importDuplicate: "dwa oczka w tym samym miejscu (wiersz {wiersz}, kolumna {kolumna})",
         importBadValue: "niepoprawna wartość w kolumnie „{kolumna}” oczka #{nr}: {wartosc}",
         importEmptyCell: "oczko #{nr} nie ma żadnego pokrycia (wszystkie udziały puste albo 0)",
+        importLowCoverage: "oczko #{nr} ma znane tylko {suma}% pokrycia (potrzeba co najmniej {min}%); uzupełnij brakujące warstwy albo wypełnij część bez klasy wybranym typem",
 
         terrainPlural: {
             park: "Parki",
@@ -460,7 +462,7 @@ const texts = {
         confirmGenerate: "Generate a new city?\nThe current map, districts, history and undo stack will be replaced. This cannot be undone.",
         // model parameters (left panel, parametry.js)
         anomaliesTitle: "Trigger an anomaly",
-        anomaliesIntro: "Trigger a heat or cold wave: an air mass shifts the temperature of the whole area (city and suburbs) for the chosen number of days, replacing the random anomaly. A high (clear sky, calm) also strengthens the heat island. Temperatures approach the new value over several days (inertia).",
+        anomaliesIntro: "Trigger a heat or cold wave: an air mass shifts the temperature of the whole area (city and suburbs) for the chosen number of days, replacing the random anomaly. With forced weather the strength is the whole deviation from normal: clouds and wind no longer add to it, and a high (clear sky, calm) only strengthens the heat island. Temperatures approach the new value over several days (inertia).",
         anomalyPreset: "Preset",
         anomalyPresets: {
             heatWave: "🔥 Heat wave (+6°C, 7 days, high)",
@@ -497,7 +499,7 @@ const texts = {
         randomAnomalies: { heatWave: "🔥 Random heat wave (summer)", coldWave: "❄️ Random cold wave (winter)" },
         paramAnomalyRange: "{typ}: “from” ({min}) is larger than “to” ({max})",
         randomAnomaliesTitle: "Chance of random waves",
-        randomAnomaliesHint: "Each season, with this chance, one wave occurs with a random start, duration and strength (ranges in the “Parameters” tab). 0% turns waves off. Changing this resets the simulation to turn 0.",
+        randomAnomaliesHint: "Each season, with this chance, one wave occurs with a random start, duration and strength (ranges in the “Parameters” tab). 0% turns waves off. The season average stays equal to the normal, so the other days are slightly cooler (summer) or warmer (winter). Changing this resets the simulation to turn 0.",
         randomChance: "{typ} [% per season]",
         randomApply: "Apply chance",
         randomThisYear: "Random waves in {rok}",
@@ -627,6 +629,7 @@ const texts = {
 
         tipCoverage: "Field surface coverage",
         tipBase: "Climate background (Warsaw, 1991–2020 normals)",
+        tipAnomaly: "Air mass (anomaly)",
         tipTerrain: "Terrain (coverage)",
         tipWeather: "Weather",
         tipWind: "Wind",
@@ -658,7 +661,7 @@ const texts = {
         loadBadFormat: "unknown file format",
         loadBadSize: "expected a grid of {n} fields, the file has {jest}",
         loadBadTerrain: "unknown terrain type in field #{pole}",
-        loadBadTurn: "turn number too large ({tura})",
+        loadBadTurn: "start date or turn number ({tura}) outside the calendar range",
         loadBadParams: "invalid model parameters in the file ({powod})",
 
         importQgis: "🗺️ QGIS import",
@@ -676,6 +679,7 @@ const texts = {
         importDuplicate: "two cells at the same place (row {wiersz}, column {kolumna})",
         importBadValue: "invalid value in column \"{kolumna}\" of cell #{nr}: {wartosc}",
         importEmptyCell: "cell #{nr} has no coverage (all shares empty or 0)",
+        importLowCoverage: "only {suma}% of cell #{nr} has a known class (at least {min}% is needed); add the missing layers or fill the unclassified part with a chosen type",
 
         terrainPlural: {
             park: "Parks",

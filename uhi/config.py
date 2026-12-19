@@ -50,7 +50,8 @@ CONFIG = {
 
     # Plik z datą bieżącej tury od tego roku wzwyż jest odrzucany: kalendarz
     # działa do roku 9999 (zapas na dalsze tury).
-    "MAKS_ROK": 9000
+    "MAKS_ROK": 9000,
+    "MIN_ROK": 1000                    # najwcześniejszy rok symulacji i anomalii
 }
 
 # --- Tło klimatyczne ------------------------------------------------------------
@@ -132,13 +133,15 @@ KIERUNKI_SASIADOW = [
 # --- Klimat: klucz -> modyfikator (°C), waga losowania, natężenie UHI ----------
 #
 # modyfikator — przesunięcie temperatury całego obszaru (miasta i terenu
-#   podmiejskiego). Dla zachmurzenia to wartość LETNIA; zmienia się w ciągu
-#   roku jak tło (modyfikator_zachmurzenia w klimat.py):
-#     M_chm(d) = modyfikator · cos(2π · (d − dzienMaksimum) / 365,25)
-#   Latem bezchmurnie = cieplej (słońce), zimą bezchmurnie = zimniej
-#   (wypromieniowanie nocą), wiosną i jesienią ok. 0. Wcześniej chmury
-#   działały tak samo cały rok, więc pogodna zima była najcieplejsza.
-#   SZACUNEK (kierunek zgodny z klimatologią, wartość umowna).
+#   podmiejskiego). To wartość LETNIA; zmienia się w ciągu roku jak tło
+#   (modyfikator_zachmurzenia i modyfikator_wiatru w klimat.py):
+#     M(d) = modyfikator · cos(2π · (d − dzienMaksimum) / 365,25)
+#   Latem bezchmurnie i cicho = cieplej (słońce, słabe mieszanie powietrza),
+#   zimą bezchmurnie i cicho = zimniej (wyż: wypromieniowanie nocą, inwersja;
+#   wiatr przynosi zwykle łagodne powietrze znad Atlantyku), wiosną i jesienią
+#   ok. 0. SZACUNEK (kierunek zgodny z klimatologią, wartość umowna).
+#   Średnia ważona wagami losowania w każdej tabeli musi wynosić 0: tło to
+#   norma, czyli średnia ze wszystkich dni, i pogoda nie może jej przesuwać.
 #
 # natezenieUHI — WZGLĘDNA siła wyspy ciepła przy danej pogodzie. Kontrast
 #   miasto–teren podmiejski jest największy przy ciszy i bezchmurnym niebie,
@@ -160,7 +163,7 @@ ZACHMURZENIE = {
 WIATR = {
     "noWind":     { "modyfikator":  2, "waga": 1, "natezenieUHI": 1.00 },
     "weakWind":   { "modyfikator":  1, "waga": 1, "natezenieUHI": 0.71 },
-    "mediumWind": { "modyfikator":  0, "waga": 1, "natezenieUHI": 0.50 },
+    "mediumWind": { "modyfikator": -1, "waga": 1, "natezenieUHI": 0.50 },
     "strongWind": { "modyfikator": -2, "waga": 1, "natezenieUHI": 0.38 }
 }
 
@@ -208,6 +211,8 @@ ANOMALIA = {
 # W dniach jej trwania ZASTĘPUJE losową anomalię synoptyczną (kilka anomalii
 # w tym samym dniu się sumuje) i opcjonalnie wymusza pogodę (np. wyż:
 # bezchmurnie i bez wiatru — wtedy wyspa ciepła jest najsilniejsza).
+# Siła fali z wymuszoną pogodą to CAŁE odchylenie od normy: modyfikatory
+# zachmurzenia i wiatru są wtedy równe 0, a pogoda działa tylko na wyspę ciepła.
 # Gotowe wzorce to rzędy wielkości: średnia dobowa w czasie fal upałów
 # w Polsce bywa o 5–8°C wyższa od normy, w czasie fal mrozów o 8–12°C niższa.
 WZORCE_ANOMALII = {
@@ -227,11 +232,13 @@ WZORCE_ANOMALII = {
 #   szansa [%] zdarza się JEDNA fala; jej początek, czas trwania
 #   (dniMin–dniMax) i siła (silaMin–silaMax, °C) są losowane równomiernie.
 #
-# W czasie fali jej siła zastępuje anomalię AR(1), a pogoda jest wymuszona
-# (wyż). Fala zależy tylko od ziarna i roku (strumień ANOMALIE), więc
-# scenariusze A/B mają te same fale. Anomalie wywołane ręcznie mają
-# pierwszeństwo przed losowymi. Przy pogodzie ustawionej ręcznie losowych
-# fal nie ma (jak losowej anomalii).
+# W czasie fali jej siła zastępuje anomalię AR(1) i modyfikatory pogody,
+# a pogoda jest wymuszona (wyż). Norma miesięczna zawiera już fale, dlatego
+# pozostałe dni sezonu dostają małą poprawkę (korekta_normy w klimat.py)
+# i średnia sezonu zostaje równa normie. Fala zależy tylko od ziarna i roku
+# (strumień ANOMALIE), więc scenariusze A/B mają te same fale. Anomalie
+# wywołane ręcznie mają pierwszeństwo przed losowymi. Przy pogodzie ustawionej
+# ręcznie losowych fal nie ma (jak losowej anomalii).
 # SZACUNEK: rzędy wielkości (średnia dobowa w czasie fal upałów o 4–8°C
 # powyżej normy, fal mrozów o 6–12°C poniżej) — do zastąpienia statystyką
 # fal z danych IMGW (v0.2).

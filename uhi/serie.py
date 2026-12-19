@@ -14,24 +14,36 @@ Kolumny plików CSV opisuje scenariusze/README.md.
 """
 
 import argparse
+import difflib
 import json
 import platform
 import re
 import subprocess
 import sys
 import time
-from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 
 from .bledy import BladModelu
-from .klimat import poprawna_data
+from .klimat import poprawna_data, w_kalendarzu
 from .liczby import jest_calkowita, jest_liczba, na_stale, suma
+from .losowanie import MAKS_ZIARNO, poprawne_ziarno
 from .miasta import GOTOWE_MIASTA
 from .model import Model
 from .zapis import wczytaj_json
 
 KATALOG_PROJEKTU = Path(__file__).resolve().parent.parent
+
+# Dozwolone pola scenariusza. Nieznane pole to błąd, a nie coś do pominięcia:
+# "edycja" zamiast "edycje" dałoby po cichu wariant B równy wariantowi A.
+POLA_SCENARIUSZA = ("nazwa", "opis", "ziarna", "ziarno", "miasto", "dataStartowa", "pogoda", "edycje",
+                    "anomalie", "parametry", "tury", "wyniki")
+POLA_MIASTA = ("udzialy", "plik", "qgis", "gotowe", "rozmiar")
+POLA_EDYCJI = ("pola", "prostokat", "dzielnica", "zTerenu", "teren", "pokrycie", "materialy")
+POLA_PROSTOKATA = ("wiersze", "kolumny")
+POLA_POGODY = ("zachmurzenie", "wiatr")
+POLA_ANOMALII = ("start", "dni", "wartosc", "pogoda")
+WYNIKI_DOMYSLNE = {"katalog": "wyniki", "polaKoncowe": True, "formatPl": False}
 
 
 class BladScenariusza(Exception):
@@ -41,6 +53,16 @@ class BladScenariusza(Exception):
 # ---------------------------------------------------------------------
 # Wczytanie i sprawdzenie scenariusza
 # ---------------------------------------------------------------------
+
+def _sprawdz_pola(obiekt, dozwolone, gdzie=""):
+    """Zgłasza BladScenariusza, gdy obiekt ma pole spoza listy dozwolonych."""
+    for klucz in obiekt:
+        if klucz not in dozwolone:
+            podobne = difflib.get_close_matches(klucz, dozwolone, 1)
+            raise BladScenariusza(f'nieznane pole "{klucz}"' + (f' w "{gdzie}"' if gdzie else "")
+                                  + (f'; czy chodziło o "{podobne[0]}"?' if podobne else "")
+                                  + f" Dozwolone: {', '.join(dozwolone)}")
+
 
 def wczytaj_scenariusz(plik):
     """Scenariusz z pliku JSON jako słownik z uzupełnionymi wartościami domyślnymi."""
@@ -60,11 +82,25 @@ def wczytaj_scenariusz(plik):
     def pole(klucz, domyslna):
         return domyslna if dane.get(klucz) is None else dane[klucz]
 
+    for klucz in ("miasto", "wyniki"):
+        if not isinstance(pole(klucz, {}), dict):
+            blad(f'"{klucz}" musi być obiektem {{ ... }}')
+
+    try:
+        _sprawdz_pola(dane, POLA_SCENARIUSZA)
+        _sprawdz_pola(pole("miasto", {}), POLA_MIASTA, "miasto")
+        _sprawdz_pola(pole("wyniki", {}), tuple(WYNIKI_DOMYSLNE), "wyniki")
+    except BladScenariusza as e:
+        blad(e)
+
+    if "ziarna" in dane and "ziarno" in dane:
+        blad('podaj "ziarna" (listę) albo "ziarno" (jedno), nie oba')
+
     s = {
         "plik": plik,
         "dane": dane,
         "nazwa": pole("nazwa", plik.stem),
-        "ziarna": pole("ziarna", [dane["ziarno"]] if "ziarno" in dane else [1]),
+        "ziarna": pole("ziarna", [pole("ziarno", 1)]),
         "miasto": pole("miasto", {}),
         "dataStartowa": dane.get("dataStartowa"),
         "pogoda": pole("pogoda", "losowa"),
@@ -72,7 +108,7 @@ def wczytaj_scenariusz(plik):
         "parametry": pole("parametry", {}),
         "anomalie": dane.get("anomalie"),
         "tury": dane.get("tury"),
-        "wyniki": {"katalog": "wyniki", "polaKoncowe": True, "formatPl": False, **(dane.get("wyniki") or {})},
+        "wyniki": {**WYNIKI_DOMYSLNE, **pole("wyniki", {})},
     }
 
     if not isinstance(s["nazwa"], str) or not re.fullmatch(r"[\w .-]+", s["nazwa"]) or not s["nazwa"].strip(" ."):
@@ -81,17 +117,37 @@ def wczytaj_scenariusz(plik):
     if not isinstance(s["ziarna"], list) or not s["ziarna"]:
         blad('"ziarna" musi być niepustą listą liczb całkowitych')
 
+    for ziarno in s["ziarna"]:
+        if not poprawne_ziarno(ziarno):
+            blad(f"ziarno musi być liczbą całkowitą od 0 do {MAKS_ZIARNO} (jest {ziarno!r})")
+
+        # Powtórzone ziarno to ta sama symulacja policzona dwa razy: średnia
+        # i rozrzut serii byłyby fałszywe.
+        if s["ziarna"].count(ziarno) > 1:
+            blad(f'ziarno {ziarno} powtarza się w "ziarna"')
+
     if not jest_calkowita(s["tury"]) or s["tury"] < 0:
         blad('"tury" musi być liczbą całkowitą >= 0')
-
-    if not isinstance(s["miasto"], dict):
-        blad('"miasto" musi być obiektem { ... }')
 
     if sum(klucz in s["miasto"] for klucz in ("udzialy", "plik", "qgis", "gotowe")) > 1:
         blad('"miasto" może mieć tylko jedno z: "udzialy", "plik", "qgis", "gotowe"')
 
     if "rozmiar" in s["miasto"] and ("plik" in s["miasto"] or "qgis" in s["miasto"]):
         blad('"miasto.rozmiar" nie łączy się z "plik" ani "qgis": rozmiar wynika z liczby pól w pliku')
+
+    for klucz in ("plik", "qgis"):
+        if klucz in s["miasto"] and (not isinstance(s["miasto"][klucz], str) or not s["miasto"][klucz].strip()):
+            blad(f'"miasto.{klucz}" musi być ścieżką do pliku')
+
+    if "udzialy" in s["miasto"] and not isinstance(s["miasto"]["udzialy"], dict):
+        blad('"miasto.udzialy" musi być obiektem { "typ terenu": % }')
+
+    if not isinstance(s["wyniki"]["katalog"], str) or not s["wyniki"]["katalog"].strip():
+        blad('"wyniki.katalog" musi być nazwą folderu')
+
+    for klucz in ("polaKoncowe", "formatPl"):
+        if not isinstance(s["wyniki"][klucz], bool):
+            blad(f'"wyniki.{klucz}" to true albo false')
 
     if not isinstance(s["parametry"], dict):
         blad('"parametry" musi być obiektem { "id parametru": liczba }')
@@ -170,6 +226,9 @@ def _pola_z_siatki(edycja, n):
 
         return [int(i) for i in edycja["pola"]]
 
+    if isinstance(edycja.get("prostokat"), dict):
+        _sprawdz_pola(edycja["prostokat"], POLA_PROSTOKATA, "prostokat")
+
     try:
         w0, w1 = edycja["prostokat"]["wiersze"]
         k0, k1 = edycja["prostokat"]["kolumny"]
@@ -207,6 +266,10 @@ def _symuluj(s, ziarno):
         if not poprawna_data(s["dataStartowa"]):
             raise BladScenariusza(f'"dataStartowa" musi być datą RRRR-MM-DD (jest {s["dataStartowa"]!r})')
 
+        if not w_kalendarzu(s["dataStartowa"], s["tury"]):
+            raise BladScenariusza(f'symulacja od {s["dataStartowa"]} przez {s["tury"]} dni wykracza poza lata '
+                                  f'{m.config["MIN_ROK"]}–{m.config["MAKS_ROK"]}')
+
         m.data_startowa = s["dataStartowa"]
 
     # Edycje (np. wariant B: park zamiast zabudowy).
@@ -216,18 +279,30 @@ def _symuluj(s, ziarno):
         except (BladModelu, BladScenariusza) as e:
             raise BladScenariusza(f"edycja {nr}: {e}") from e
 
-    # Pogoda stała albo losowa (z ziarna).
-    if s["pogoda"] != "losowa":
+    # Anomalie zastępują listę z pliku mapy albo gotowego miasta; [] ją usuwa.
+    if s["anomalie"] is not None:
+        for nr, opis in enumerate(s["anomalie"], 1):
+            if isinstance(opis, dict):
+                _sprawdz_pola(opis, POLA_ANOMALII, f"anomalie (nr {nr})")
+
+                if isinstance(opis.get("pogoda"), dict):
+                    _sprawdz_pola(opis["pogoda"], POLA_POGODY, f"anomalie (nr {nr}), pogoda")
+
+        m.ustaw_anomalie(s["anomalie"])
+
+    # Pogoda po dacie i anomaliach, bo od nich zależy pogoda tury 0. Losowa też
+    # wymaga losowania od nowa: mapa z pliku pamięta pogodę dnia zapisu (czasem
+    # ustawioną ręcznie), a gotowe miasto — pogodę swojej daty startowej.
+    if s["pogoda"] == "losowa":
+        m.odblokuj_klimat()
+    else:
+        _sprawdz_pola(s["pogoda"], POLA_POGODY, "pogoda")
+
         try:
             m.ustaw_klimat(s["pogoda"].get("zachmurzenie"), s["pogoda"].get("wiatr"))
         except BladModelu as e:
             raise BladScenariusza(f"{e}; dozwolone: zachmurzenie {'/'.join(m.zachmurzenie)}, "
                                   f"wiatr {'/'.join(m.wiatr)}") from e
-
-    # Anomalie zastępują listę z pliku mapy albo gotowego miasta; [] ją usuwa.
-    if s["anomalie"] is not None:
-        m.ustaw_anomalie(s["anomalie"])
-        m.po_zmianie_anomalii()
 
     # Stan początkowy = stan ustalony miasta PO edycjach i przy pogodzie
     # scenariusza, więc tura 0 nie zawiera stanu przejściowego.
@@ -260,7 +335,7 @@ def _zbuduj_miasto(m, s, ziarno):
     miasto = s["miasto"]
     katalog = s["plik"].parent      # ścieżki względem pliku scenariusza
 
-    if miasto.get("qgis"):
+    if "qgis" in miasto:
         try:
             tekst = (katalog / miasto["qgis"]).read_text(encoding="utf-8-sig")
         except (OSError, ValueError) as e:
@@ -268,7 +343,7 @@ def _zbuduj_miasto(m, s, ziarno):
 
         m.importuj_z_qgis(tekst, miasto["qgis"], ziarno=ziarno)
 
-    elif miasto.get("plik"):
+    elif "plik" in miasto:
         try:
             mapa = wczytaj_json((katalog / miasto["plik"]).read_text(encoding="utf-8-sig"))
         except (OSError, ValueError) as e:
@@ -300,6 +375,11 @@ def _zbuduj_miasto(m, s, ziarno):
 
 
 def _zastosuj_edycje(m, edycja):
+    _sprawdz_pola(edycja, POLA_EDYCJI)
+
+    if "teren" in edycja and "pokrycie" in edycja:
+        raise BladScenariusza('podaj "teren" albo "pokrycie", nie oba')
+
     pola = _pola_edycji(m, edycja)
 
     if "teren" in edycja:

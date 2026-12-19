@@ -33,7 +33,7 @@ from dataclasses import asdict
 from . import losowanie
 from .bledy import BladModelu
 from .edycje import Dzielnica, Pole, kolejny_numer, wybierz_kolor
-from .klimat import Klimat, numer_dnia, poprawna_data
+from .klimat import Klimat, poprawna_data, w_kalendarzu
 from .liczby import bez_ulamka, jest_calkowita, jest_liczba
 from .losowanie import Strumien, nowe_ziarno, poprawne_ziarno
 from .materialy import standardowe_materialy, znany_material
@@ -285,7 +285,7 @@ class ZapisMixin:
             else self.config["DATA_STARTOWA"]
 
         # Data bieżącej tury musi się mieścić w kalendarzu.
-        if numer_dnia(data_startowa) + tura >= numer_dnia(f'{self.config["MAKS_ROK"]}-01-01'):
+        if not w_kalendarzu(data_startowa, tura):
             raise BladModelu("loadBadTurn", tura=tura)
 
         podmiejska = dane.get("temperaturaPodmiejska")

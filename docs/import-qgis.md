@@ -105,6 +105,12 @@ oczek w pliku nie ma znaczenia.
   zaokrąglenia): udziały są przeskalowane do 100%. Komunikat po imporcie podaje,
   w ilu oczkach odchylenie przekraczało 0,5 pp i jakie było największe. Duże
   odchylenia to sygnał, że warstw pokrycia brakuje albo się nakładają.
+- **Znane mniej niż 50% oczka:** import jest odrzucany z numerem oczka.
+  Przeskalowanie zamieniłoby np. 5% zabudowy i 95% bez klasy w 100% zabudowy.
+  Uzupełnij warstwy albo wypełnij część bez klasy wybranym typem (opcja wtyczki).
+  Próg jest umowny (`MIN_SUMA_POKRYCIA` w `uhi/importer.py`).
+- **Brak atrybutu w oczku** (częste w GeoJSON) znaczy to samo co pusta wartość:
+  udział 0% albo wysokość 0 m. Kolumny są zbierane ze wszystkich oczek.
 - **Udziały 0–1:** gdy suma w każdym oczku jest ≤ 1, są traktowane jako ułamki.
 - **Wysokość:** pusta (NULL, np. oczko bez budynków) = 0 m; ujemna (szum
   NMPT − NMT) = 0 m.
@@ -116,7 +122,7 @@ oczek w pliku nie ma znaczenia.
 Błędny plik nie zmienia mapy. Komunikat podaje numer oczka (kolejność w pliku,
 od 1) i przyczynę: zła liczba oczek, brak kolumn pokrycia, brak położenia, zły
 bok oczka (zwykle zły układ), oczko poza siatką, powtórzone oczko, puste
-pokrycie albo niepoprawna wartość.
+albo w większości nieznane pokrycie albo niepoprawna wartość.
 
 ## Wyniki z powrotem w QGIS
 

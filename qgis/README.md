@@ -38,8 +38,9 @@ Wspólne parametry obu algorytmów siatki:
   przeliczane w locie.
 - **Szerokość obiektów liniowych:** np. osie dróg z BDOT10k albo OSM. Linia
   dostaje bufor tej szerokości (domyślnie 8 m), a 0 pomija linie.
-- **Część oczka bez klasy:** zostawić (symulator przeskaluje pokrycie do 100%)
-  albo przypisać wybranemu typowi, np. zabudowie jednorodzinnej.
+- **Część oczka bez klasy:** zostawić (symulator przeskaluje pokrycie do 100%,
+  ale odrzuci siatkę, w której jakieś oczko ma znane mniej niż 50%) albo
+  przypisać wybranemu typowi, np. zabudowie jednorodzinnej.
 - **Wysokość:** raster nDSM albo para NMPT + NMT. Średnia liczy się tylko
   z pikseli wyższych niż próg (domyślnie 2,5 m). Raster musi być w układzie siatki.
 

@@ -200,6 +200,29 @@ class Materialy(TestModelu):
         self.assertEqual(m.miasto[1].materialy, mat("standard", "concrete"))
         self.assertEqual(m.miasto[2].materialy, mat("coolRoof", "concrete"))
 
+    def test_cofnij_gdy_pole_podano_dwa_razy(self):
+        a, b = model(1, {"block": 100}), model(1, {"block": 100})
+        przed = a.serializuj_stan()["miasto"]
+
+        a.zmien_teren([5, 7, 5], "park")
+        b.zmien_teren([5, 7], "park")
+        self.assertEqual(a.serializuj_stan(), b.serializuj_stan())
+
+        a.cofnij()
+        self.assertEqual(a.serializuj_stan()["miasto"], przed)
+        a.ponow()
+        self.assertEqual(a.serializuj_stan(), b.serializuj_stan())
+
+        wynik = a.zmien_materialy([0, 0, 1], {"dach": "coolRoof"})
+        self.assertEqual(wynik, {"zmienione": 2, "pominiete": 0})
+
+    def test_nieznany_teren_w_pokryciu_jest_bledem(self):
+        m = model(1)
+        przed = m.serializuj_stan()
+        self.assertBlad("teren", m.zastosuj_pokrycie, [0], {"park": 100, "parc": 50})
+        self.assertBlad("wartosc", m.zastosuj_pokrycie, [0], {"park": 100, "road": "10"})
+        self.assertEqual(m.serializuj_stan(), przed)
+
     def test_cofnij_ponow_i_zmiana_terenu(self):
         m = model(7, {"block": 100})
 

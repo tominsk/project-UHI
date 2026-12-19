@@ -201,7 +201,8 @@ class Czas(TestModelu):
         m = model(5)
         przed = przez_plik(m)
 
-        for zmiana in [{"tura": 1e12}, {"tura": 1e300}, {"tura": 10, "dataStartowa": "9999-12-31"}]:
+        for zmiana in [{"tura": 1e12}, {"tura": 1e300}, {"tura": 10, "dataStartowa": "9999-12-31"},
+                       {"tura": 0, "dataStartowa": "0001-01-01"}]:
             self.assertBlad("loadBadTurn", m.odtworz_stan, {**przed, **zmiana})
             self.assertEqual(przez_plik(m), przed)
 

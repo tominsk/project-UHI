@@ -46,7 +46,7 @@ class BazaSiatki(QgsProcessingAlgorithm):
     PROG = "PROG_WYSOKOSCI"
     WYNIK = "WYNIK"
 
-    OPCJE_WYPELNIENIA = ["zostaw puste (symulator przeskaluje pokrycie)"] + \
+    OPCJE_WYPELNIENIA = ["zostaw puste (symulator przeskaluje, gdy znane jest co najmniej 50% oczka)"] + \
         [f"{NAZWY_TYPOW[t]} ({t})" for t in ID_TYPOW]
 
     def group(self):

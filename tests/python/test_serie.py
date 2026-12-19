@@ -73,6 +73,35 @@ class Serie(TestModelu):
         self.assertTrue(all(w["anomalia_C"] != 6 for w in bez_fali))
         self.assertBladScenariusza("atlantyda.*zielone", {**s, "miasto": {"gotowe": "atlantyda"}})
 
+    def test_nieznane_pola_sa_bledem_z_podpowiedzia(self):
+        s = scenariusz("przyklad-A-bez-parku.json", tury=1)
+        fala = {"start": "2026-06-05", "dni": 3, "wartosc": 6}
+
+        for zmiana, tekst in [
+            ({"edycje": [{"pola": [0], "tern": "park"}]}, 'edycja 1: nieznane pole "tern".*"teren"'),
+            ({"edycje": [{"pola": [0], "pokrycie": {"park": 100, "parc": 50}}]}, "edycja 1.*parc"),
+            ({"edycje": [{"pola": [0], "pokrycie": {"park": "100"}}]}, "edycja 1.*park"),
+            ({"edycje": [{"pola": [0], "teren": "park", "pokrycie": {"park": 100}}]}, "nie oba"),
+            ({"edycje": [{"prostokat": {"wiersze": [0, 1], "kolumny": [0, 1], "kolumna": 3}, "teren": "park"}]}, "kolumna"),
+            ({"pogoda": {"zachmurzenie": "lowClouds", "wiatr": "noWind", "deszcz": 1}}, "deszcz"),
+            ({"anomalie": [fala, {**fala, "pogda": None}]}, 'nr 2.*"pogoda"'),
+            ({"anomalie": [{**fala, "pogoda": {"zachmurzenie": "lowClouds", "wiatr": "noWind", "x": 1}}]}, '"x"'),
+        ]:
+            with self.subTest(tekst):
+                self.assertBladScenariusza(tekst, {**s, **zmiana})
+
+    def test_pole_podane_dwa_razy_zmienia_sie_raz(self):
+        s = scenariusz("przyklad-A-bez-parku.json", tury=0)
+        raz, dwa = (symuluj({**s, "edycje": [{"pola": pola, "teren": "block"}]}, 1) for pola in ([5, 7], [5, 7, 5]))
+        self.assertEqual(raz, dwa)
+
+    def test_data_startowa_w_losowej_fali_daje_jej_pogode_w_turze_0(self):
+        m = next(m for m in map(model, range(1, 100)) if m.losowa_fala("heatWave", 2026))
+        fala = m.losowa_fala("heatWave", 2026)
+        tura_0 = symuluj(scenariusz("przyklad-A-bez-parku.json", tury=0, dataStartowa=fala.start), m.ziarno)["przebieg"][0]
+        self.assertEqual((tura_0["anomalia_C"], tura_0["zachmurzenie"], tura_0["wiatr"]),
+                         (fala.wartosc, fala.pogoda["zachmurzenie"], fala.pogoda["wiatr"]))
+
     def test_bledy_maja_czytelny_komunikat(self):
         s = scenariusz("przyklad-A-bez-parku.json", tury=1)
 
@@ -85,6 +114,7 @@ class Serie(TestModelu):
             ({"edycje": [{"pola": [1], "pokrycie": {"park": 10}}]}, "jest 10"),
             ({"pogoda": {"zachmurzenie": "burza"}}, "burza.*lowClouds"),
             ({"dataStartowa": "2026-13-01"}, "dataStartowa"),
+            ({"dataStartowa": "0001-01-01"}, "poza lata 1000"),
             ({"miasto": {"udzialy": {"park": 10}}}, "suma"),
             ({"miasto": {"plik": "nie-ma.json"}}, "nie-ma.json"),
         ]:
@@ -124,6 +154,55 @@ class Pliki(TestModelu):
         self.assertEqual(len((folder / "pola_koncowe.csv").read_text(encoding="utf-8").splitlines()), 1 + 2 * 400)
         self.assertEqual(json.loads((folder / "metadane.json").read_text(encoding="utf-8"))["scenariusz"]["ziarna"], [1, 2])
 
+    def test_mapa_z_pliku_ma_pogode_z_ziarna_scenariusza(self):
+        m = model(5)
+        tury(m, 3)
+        m.zapisz(self.folder / "losowa.json")
+        m.ustaw_klimat("highClouds", "strongWind")
+        m.zapisz(self.folder / "reczna.json")
+
+        for plik in ("losowa.json", "reczna.json"):
+            s = wczytaj_scenariusz(self.zapisz_scenariusz(tury=12, miasto={"plik": plik}))
+
+            for ziarno in (1, 2, 3):
+                oczekiwane = model(ziarno)
+                pogoda = []
+
+                for _ in range(13):
+                    pogoda.append((oczekiwane.klimat.zachmurzenie, oczekiwane.klimat.wiatr))
+                    oczekiwane.nastepna_tura()
+
+                with self.subTest(plik=plik, ziarno=ziarno):
+                    self.assertEqual([(w["zachmurzenie"], w["wiatr"]) for w in symuluj(s, ziarno)["przebieg"]], pogoda)
+
+    def test_pogoda_stala_dziala_tez_z_mapa_z_pliku(self):
+        model(5).zapisz(self.folder / "mapa.json")
+        pogoda = {"zachmurzenie": "lowClouds", "wiatr": "weakWind"}
+        s = wczytaj_scenariusz(self.zapisz_scenariusz(tury=3, miasto={"plik": "mapa.json"}, pogoda=pogoda))
+        self.assertTrue(all((w["zachmurzenie"], w["wiatr"]) == ("lowClouds", "weakWind") for w in symuluj(s, 1)["przebieg"]))
+
+    def test_plik_z_literowka_albo_zla_wartoscia_jest_odrzucony(self):
+        for dane, tekst in [
+            ({"edycja": []}, 'nieznane pole "edycja".*"edycje"'),
+            ({"miasto": {"gotwe": "zielone"}}, '"gotwe" w "miasto".*"gotowe"'),
+            ({"wyniki": {"formatPL": True}}, '"formatPL" w "wyniki".*"formatPl"'),
+            ({"wyniki": ["a"]}, '"wyniki" musi'),
+            ({"wyniki": {"formatPl": "nie"}}, "true albo false"),
+            ({"wyniki": {"katalog": 5}}, "wyniki.katalog"),
+            ({"miasto": {"qgis": 5}}, "miasto.qgis"),
+            ({"miasto": {"plik": ""}}, "miasto.plik"),
+            ({"miasto": {"udzialy": None}}, "miasto.udzialy"),
+            ({"ziarna": [1, 2, 1]}, "ziarno 1 powtarza"),
+            ({"ziarna": [1, None]}, "jest None"),
+            ({"ziarna": [1.5]}, "jest 1.5"),
+            ({"ziarna": [1], "ziarno": 2}, "nie oba"),
+        ]:
+            with self.subTest(dane), self.assertRaisesRegex(BladScenariusza, tekst):
+                wczytaj_scenariusz(self.zapisz_scenariusz(tury=1, **dane))
+
+        self.assertEqual(wczytaj_scenariusz(self.zapisz_scenariusz(tury=1, ziarno=None))["ziarna"], [1])
+        self.assertEqual(wczytaj_scenariusz(self.zapisz_scenariusz(tury=1, ziarno=7))["ziarna"], [7])
+
     def test_stara_mapa_bez_ziarna_daje_powtarzalny_wynik(self):
         mapa = przez_plik(model(5))
         mapa["wersja"] = 2
@@ -146,7 +225,7 @@ class Pliki(TestModelu):
         self.assertFalse((self.folder / "wyniki").exists())
 
     def test_przykladowe_scenariusze_sa_poprawne(self):
-        for plik in (PROJEKT / "scenariusze").glob("*.json"):
+        for plik in (PROJEKT / "scenariusze").rglob("*.json"):
             self.assertGreater(wczytaj_scenariusz(plik)["tury"], 0)
 
 

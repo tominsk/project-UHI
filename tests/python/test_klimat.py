@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import date
 
 from uhi import Model
-from uhi.klimat import poprawna_data
+from uhi.klimat import _sezon_anomalii, poprawna_data, w_kalendarzu
 
 from wspolne import (TestModelu, dokladny_rozruch, model, odtworzony, przez_plik, srednia, temperatury, tury)
 
@@ -114,25 +114,28 @@ class Tlo(TestModelu):
         m = model(data="2026-12-03")
         m.ustaw_klimat("mediumClouds", "strongWind")
         dokladny_rozruch(m)
-        oczekiwane = (m.tlo_klimatyczne() + m.modyfikator_zachmurzenia("mediumClouds", m.kalendarz().dzien_roku)
-                      + m.wiatr["strongWind"]["modyfikator"])
+        dzien_roku = m.kalendarz().dzien_roku
+        oczekiwane = (m.tlo_klimatyczne() + m.modyfikator_zachmurzenia("mediumClouds", dzien_roku)
+                      + m.modyfikator_wiatru("strongWind", dzien_roku))
 
         self.assertAlmostEqual(m.statystyki["odniesienie"], oczekiwane, delta=1e-6)
         self.assertAlmostEqual(m.statystyki["delta_srednia"],
                                m.statystyki["srednia"] - m.statystyki["odniesienie"], delta=1e-9)
 
     def test_teren_podmiejski_ma_bezwladnosc(self):
-        m = model(data="2026-12-03")
-        m.ustaw_klimat("mediumClouds", "mediumWind")
+        m = model(data="2026-07-17")
+        m.ustaw_klimat("mediumClouds", "noWind")
         dokladny_rozruch(m)
         przed = m.temperatura_odniesienia()
 
-        m.ustaw_klimat("mediumClouds", "strongWind")      # równowaga spada o 2°C
+        m.ustaw_klimat("mediumClouds", "strongWind")      # równowaga spada o 4°C
         self.assertEqual(m.temperatura_odniesienia(), przed)
+        spadek = przed - m.rownowaga_podmiejska()
+        self.assertAlmostEqual(spadek, 4, delta=0.01)
 
         m.krok_czasu()
         b = m.wymiana["POJEMNOSC_BRZEGU"] / (m.wymiana["POJEMNOSC_BRZEGU"] + 2)
-        self.assertAlmostEqual(przed - m.temperatura_odniesienia(), 2 * (1 - b), delta=1e-9)
+        self.assertAlmostEqual(przed - m.temperatura_odniesienia(), spadek * (1 - b), delta=1e-9)
         self.assertEqual(odtworzony(przez_plik(m)).temperatura_podmiejska, m.temperatura_podmiejska)
 
 
@@ -162,6 +165,27 @@ class Pogoda(TestModelu):
         self.assertGreater(m.modyfikator_zachmurzenia("lowClouds", 198), 1.9)
         self.assertLess(m.modyfikator_zachmurzenia("lowClouds", 15), -1.8)
         self.assertGreater(m.modyfikator_zachmurzenia("highClouds", 15), 1.8)
+
+    def test_cisza_latem_grzeje_a_zimowy_wyz_daje_mroz(self):
+        m = Model()
+        self.assertGreater(m.modyfikator_wiatru("noWind", 198), 1.9)
+        self.assertLess(m.modyfikator_wiatru("noWind", 15), -1.8)
+        self.assertGreater(m.modyfikator_wiatru("strongWind", 15), 1.8)
+
+        # Wyż (bezchmurnie i cicho) to najzimniejsza pogoda stycznia i najcieplejsza lipca.
+        def wplyw(dzien_roku):
+            return {(c, w): m.modyfikator_zachmurzenia(c, dzien_roku) + m.modyfikator_wiatru(w, dzien_roku)
+                    for c in m.zachmurzenie for w in m.wiatr}
+
+        zima, lato = wplyw(15), wplyw(198)
+        self.assertEqual(min(zima, key=zima.get), ("lowClouds", "noWind"))
+        self.assertEqual(max(lato, key=lato.get), ("lowClouds", "noWind"))
+
+    def test_losowa_pogoda_nie_przesuwa_normy(self):
+        m = Model()
+
+        for tabela in (m.zachmurzenie, m.wiatr):
+            self.assertAlmostEqual(sum(w["waga"] * w["modyfikator"] for w in tabela.values()), 0, delta=1e-12)
 
     def test_mnoznik_uhi(self):
         m = Model()
@@ -236,6 +260,30 @@ class AnomalieReczne(TestModelu):
             self.assertEqual((m.klimat.zachmurzenie, m.klimat.wiatr), ("lowClouds", "noWind"))
             m.nastepna_tura()
 
+    def test_sila_z_wymuszona_pogoda_to_cale_odchylenie_od_normy(self):
+        m = model(3)
+        m.dodaj_anomalie(dni=5, wartosc=6, pogoda={"zachmurzenie": "lowClouds", "wiatr": "noWind"})
+
+        def odchylenie():
+            return m.rownowaga_podmiejska() - m.tlo_klimatyczne()
+
+        self.assertAlmostEqual(odchylenie(), 6, delta=1e-9)
+        self.assertGreater(m.modyfikatory_klimatu()["natezenie_uhi"], 2)      # wyspa ciepła nadal silna
+
+        # Pogoda ustawiona ręcznie nie jest częścią fali, więc jej wpływ się dolicza.
+        m.ustaw_klimat("lowClouds", "noWind")
+        d = m.kalendarz().dzien_roku
+        self.assertAlmostEqual(odchylenie(), 6 + m.modyfikator_zachmurzenia("lowClouds", d)
+                               + m.modyfikator_wiatru("noWind", d), delta=1e-9)
+
+        # Anomalia bez własnej pogody: zachmurzenie i wiatr działają jak zwykle.
+        b = model(3)
+        b.dodaj_anomalie(dni=5, wartosc=3)
+        k = b.modyfikatory_klimatu()
+        d = b.kalendarz().dzien_roku
+        self.assertEqual(k["wiatr"], b.modyfikator_wiatru(b.klimat.wiatr, d))
+        self.assertEqual(k["zachmurzenie"], b.modyfikator_zachmurzenia(b.klimat.zachmurzenie, d))
+
     def test_zmiana_zakonczenie_i_usuniecie(self):
         m = model(3)
         nr = m.dodaj_anomalie(dni=3, wartosc=-8)
@@ -260,6 +308,8 @@ class AnomalieReczne(TestModelu):
             ("anomalyBadDays", {"dni": 0, "wartosc": 5}), ("anomalyBadDays", {"dni": 2.5, "wartosc": 5}),
             ("anomalyBadValue", {"dni": 3, "wartosc": 99}), ("anomalyBadValue", {"dni": 3, "wartosc": math.nan}),
             ("anomalyBadDate", {"dni": 3, "wartosc": 5, "start": "2026-02-30"}),
+            ("anomalyBadDate", {"dni": 3, "wartosc": 5, "start": "9999-12-31"}),
+            ("anomalyBadDate", {"dni": 3, "wartosc": 5, "start": "0001-01-01"}),
             ("anomalyBadWeather", {"dni": 3, "wartosc": 5, "pogoda": {"zachmurzenie": "x", "wiatr": "noWind"}}),
             ("anomalyBadWeather", {"dni": 3, "wartosc": 5, "pogoda": "wyż"}),
         ]:
@@ -328,6 +378,51 @@ class LosoweFale(TestModelu):
         m.zastosuj_parametry({"anomalie.heatWave.szansa": 0})
         m.usun_anomalie(nr)
         self.assertNotEqual(m.anomalia_dnia(tura), fala.wartosc)
+
+    def test_srednia_sezonu_z_falami_rowna_normie(self):
+        m = model(11)
+        lat = 3000
+
+        for typ, miesiac in (("heatWave", 7), ("coldWave", 1)):
+            suma = ile = 0
+
+            for rok in range(2000, 2000 + lat):
+                fala = m.losowa_fala(typ, rok)
+                dlugosc = _sezon_anomalii(m.losowe_anomalie[typ]["pora"], rok)[1]
+                dni_fali = fala.dni if fala else 0
+                tura = dni(m.data_startowa, f"{rok + (miesiac == 1)}-{miesiac:02}-15")
+                suma += dni_fali * (fala.wartosc if fala else 0) + (dlugosc - dni_fali) * m.korekta_normy(tura)
+                ile += dlugosc
+
+            with self.subTest(typ):
+                self.assertAlmostEqual(suma / ile, 0, delta=0.03)
+
+    def test_pogoda_na_krancach_kalendarza(self):
+        for rok in (Model().config["MIN_ROK"], Model().config["MAKS_ROK"] - 1):
+            for dzien in ("01-01", "07-15", "12-31"):
+                data = f"{rok}-{dzien}"
+                self.assertTrue(w_kalendarzu(data))
+                m = model(1, data=data)
+                m.resetuj_do_tury_zero()
+                self.assertTrue(math.isfinite(m.statystyki["srednia"]))
+
+        self.assertFalse(w_kalendarzu("9000-01-01"))
+        self.assertFalse(w_kalendarzu("8999-12-31", 1))
+        self.assertFalse(w_kalendarzu("0999-12-31"))
+
+    def test_korekta_normy_tylko_w_sezonie_fal(self):
+        m = model(1)
+        self.assertLess(m.korekta_normy(dni(m.data_startowa, "2026-07-15")), 0)          # chłodniej: były upały
+        self.assertGreater(m.korekta_normy(dni(m.data_startowa, "2027-01-15")), 0)       # cieplej: były mrozy
+        self.assertEqual(m.korekta_normy(dni(m.data_startowa, "2026-10-15")), 0)
+
+        m.zastosuj_parametry({"anomalie.heatWave.szansa": 0})
+        self.assertEqual(m.korekta_normy(dni(m.data_startowa, "2026-07-15")), 0)
+
+        # Fale przez całą zimę: nie ma dni, które mogłyby je wyrównać.
+        m.zastosuj_parametry({"anomalie.coldWave.szansa": 100, "anomalie.coldWave.dniMin": 90,
+                              "anomalie.coldWave.dniMax": 90})
+        self.assertEqual(m.korekta_normy(dni(m.data_startowa, "2027-01-15")), 0)
 
 
 if __name__ == "__main__":
