@@ -15,7 +15,7 @@ from qgis.PyQt.QtGui import QColor
 
 from . import osm, siatka
 from .alg_siatka import BazaSiatki
-from .typy import ID_TYPOW, KOLORY_TYPOW, NAZWY_TYPOW
+from .typy import BOK_OCZKA_M, ID_TYPOW, KOLORY_TYPOW, NAZWY_TYPOW
 
 
 class StylTerenu(QgsProcessingLayerPostProcessorInterface):
@@ -57,11 +57,11 @@ class SiatkaZOsm(BazaSiatki):
 
     def shortHelpString(self):
         return (
-            "Pobiera dane OpenStreetMap dla wybranego obszaru i tworzy siatkę 20 × 20 "
+            "Pobiera dane OpenStreetMap dla wybranego obszaru i tworzy siatkę "
             "oczek po 100 m dla Symulatora UHI. Nie potrzebuje żadnych warstw, tylko "
             "internetu. Pobieranie trwa zwykle do minuty.\n\n"
             "1. Przy polu „Obszar badań” wybierz rysowanie na mapie i zaznacz prostokąt "
-            "(siatka 2 × 2 km stanie na jego środku).\n"
+            "(siatka stanie na jego środku), a potem rozmiar siatki.\n"
             "2. Wynik zapisz do pliku .geojson.\n"
             "3. Wczytaj plik w symulatorze przyciskiem „Import QGIS”.\n\n"
             "Teren mieszkaniowy i usługowy dostaje w każdym oczku typ od stojących tam "
@@ -79,7 +79,9 @@ class SiatkaZOsm(BazaSiatki):
         self.dodaj_parametry_koncowe(linie=False, wypelnienie="meadow")
 
     def geometrie_zrodlowe(self, parameters, context, crs, zasieg, szerokosc, feedback):
-        oczka = siatka.oczka_siatki(zasieg.xMinimum(), zasieg.yMaximum())
+        oczka = siatka.oczka_siatki(
+            zasieg.xMinimum(), zasieg.yMaximum(), round(zasieg.width() / BOK_OCZKA_M),
+        )
 
         try:
             sciezka = osm.pobierz(zasieg, crs, context, feedback)
@@ -114,9 +116,9 @@ class SiatkaZOsm(BazaSiatki):
 
     def processAlgorithm(self, parameters, context, feedback):
         wynik = super().processAlgorithm(parameters, context, feedback)
-        id_wyniku = wynik[self.WYNIK]
+        id_wyniku = wynik.get(self.WYNIK)           # brak po przerwaniu przez użytkownika
 
-        if context.willLoadLayerOnCompletion(id_wyniku):
+        if id_wyniku and context.willLoadLayerOnCompletion(id_wyniku):
             context.layerToLoadOnCompletionDetails(id_wyniku).setPostProcessor(StylTerenu.utworz())
 
         return wynik

@@ -159,6 +159,7 @@ class WtyczkaQgis(TestModelu):
         self.assertEqual(typy.KOLORY_TYPOW, {t["id"]: t["kolor"] for t in TYPY_TERENU})
         self.assertEqual(sorted(typy.KOLEJNOSC_NAKLADANIA), sorted(m.tereny))
         self.assertLessEqual(set(typy.URBAN_ATLAS_2018.values()), set(m.tereny))
+        self.assertEqual(typy.ROZMIARY_SIATKI, m.config["ROZMIARY_MIASTA"])
         self.assertEqual((typy.LICZBA_OCZEK, typy.BOK_OCZKA_M), (m.n, m.config["ROZMIAR_POLA_M"]))
 
 

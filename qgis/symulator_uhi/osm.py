@@ -1,7 +1,7 @@
 """
 Dane OpenStreetMap dla siatki: pobranie (Overpass API), odczyt pliku .osm
 i podział na typy terenu. Wynik geometrie_osm() ma tę samą postać co
-zbierz_geometrie() w siatka.py, więc dalej idzie do scal_typy().
+zbierz_geometrie() w siatka.py, więc dalej idzie do pokrycie_oczek().
 
 Dane © autorzy OpenStreetMap, licencja ODbL (openstreetmap.org/copyright).
 """
@@ -29,7 +29,7 @@ from qgis.PyQt.QtCore import QByteArray, QUrl
 from qgis.PyQt.QtNetwork import QNetworkRequest
 
 from . import klasy_osm
-from .siatka import geometria_powierzchniowa
+from .siatka import DOKLADNOSC, geometria_powierzchniowa, tylko_powierzchnie
 
 ATRYBUCJA = "© autorzy OpenStreetMap (ODbL)"
 
@@ -349,9 +349,11 @@ def geometrie_osm(sciezka, crs_siatki, zasieg, oczka, kontekst, feedback=None):
 
     def polacz(geometrie, bez=None):
         """Suma geometrii w zasięgu siatki, bez obszaru `bez`."""
-        wynik = QgsGeometry.unaryUnion(geometrie).intersection(ramka) if geometrie else QgsGeometry()
+        if not geometrie:
+            return QgsGeometry()
+        wynik = tylko_powierzchnie(QgsGeometry.unaryUnion(geometrie, DOKLADNOSC).intersection(ramka, DOKLADNOSC))
         if not wynik.isEmpty() and bez is not None and not bez.isEmpty():
-            wynik = wynik.difference(bez)
+            wynik = tylko_powierzchnie(wynik.difference(bez, DOKLADNOSC))
         return wynik
 
     obszar_zieleni = polacz(zielen)
@@ -371,7 +373,7 @@ def geometrie_osm(sciezka, crs_siatki, zasieg, oczka, kontekst, feedback=None):
             grupy.setdefault(typ, []).extend(czesci)
 
     # Budynki poza strefami i przemysłem: sam obrys.
-    obszar_zabudowany = QgsGeometry.unaryUnion(zabudowane) if zabudowane else None
+    obszar_zabudowany = QgsGeometry.unaryUnion(zabudowane, DOKLADNOSC) if zabudowane else None
     obrysy = {}
     for geometria, typ, _ in budynki:
         obrysy.setdefault(typ, []).append(geometria)

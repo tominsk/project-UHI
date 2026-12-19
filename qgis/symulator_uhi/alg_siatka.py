@@ -24,7 +24,7 @@ from qgis.core import (
 
 from . import siatka
 from .typy import (
-    BOK_OCZKA_M, ID_TYPOW, LCZ_TYPOW, LICZBA_OCZEK, NAZWY_TYPOW, URBAN_ATLAS_2018,
+    BOK_OCZKA_M, ID_TYPOW, LCZ_TYPOW, NAZWY_TYPOW, ROZMIARY_SIATKI, URBAN_ATLAS_2018,
     parsuj_przypisanie, tekst_przypisania,
 )
 from .zgodnosc import LICZBA_DZIESIETNA, WEKTOR_DOWOLNY, pole
@@ -37,6 +37,7 @@ class BazaSiatki(QgsProcessingAlgorithm):
     """Parametry wspólne: zasięg, układ, wypełnienie, wysokość, wynik."""
 
     ZASIEG = "ZASIEG"
+    ROZMIAR = "ROZMIAR"
     UKLAD = "UKLAD"
     SZEROKOSC_LINII = "SZEROKOSC_LINII"
     WYPELNIENIE = "WYPELNIENIE"
@@ -58,7 +59,13 @@ class BazaSiatki(QgsProcessingAlgorithm):
     def dodaj_parametry_poczatkowe(self):
         self.addParameter(QgsProcessingParameterExtent(
             self.ZASIEG,
-            "Obszar badań (środek siatki 2 × 2 km = środek tego zasięgu)",
+            "Obszar badań (środek siatki = środek tego zasięgu)",
+        ))
+        self.addParameter(QgsProcessingParameterEnum(
+            self.ROZMIAR, "Rozmiar siatki",
+            options=[f"{n * BOK_OCZKA_M / 1000:g} × {n * BOK_OCZKA_M / 1000:g} km ({n} × {n} oczek)"
+                     for n in ROZMIARY_SIATKI],
+            defaultValue=0,
         ))
         self.addParameter(QgsProcessingParameterCrs(
             self.UKLAD, "Układ siatki (metryczny)", defaultValue="EPSG:2180",
@@ -116,11 +123,12 @@ class BazaSiatki(QgsProcessingAlgorithm):
         if zasieg_wejsciowy.isNull() or zasieg_wejsciowy.isEmpty():
             raise QgsProcessingException("Podaj obszar badań (zasięg).")
 
-        x0, y0 = siatka.narozniki_siatki(zasieg_wejsciowy)
-        zasieg = siatka.zasieg_siatki(x0, y0)
-        oczka = siatka.oczka_siatki(x0, y0)
+        n = ROZMIARY_SIATKI[self.parameterAsEnum(parameters, self.ROZMIAR, context)]
+        x0, y0 = siatka.narozniki_siatki(zasieg_wejsciowy, n)
+        zasieg = siatka.zasieg_siatki(x0, y0, n)
+        oczka = siatka.oczka_siatki(x0, y0, n)
         feedback.pushInfo(
-            f"Siatka {LICZBA_OCZEK} × {LICZBA_OCZEK} oczek po {BOK_OCZKA_M:g} m, "
+            f"Siatka {n} × {n} oczek po {BOK_OCZKA_M:g} m, "
             f"lewy górny róg ({x0:.0f}, {y0:.0f}), {crs.authid()}"
         )
 
@@ -136,8 +144,11 @@ class BazaSiatki(QgsProcessingAlgorithm):
         if not grupy:
             raise QgsProcessingException("W obszarze siatki nie ma żadnych obiektów pokrycia terenu.")
 
-        geometrie_typow = siatka.scal_typy(grupy, zasieg)
-        pokrycia = siatka.pokrycie_oczek(oczka, geometrie_typow, feedback)
+        pokrycia = siatka.pokrycie_oczek(oczka, grupy, feedback)
+
+        if feedback.isCanceled():
+            return {}
+
         wysokosci = self.wysokosci(parameters, context, crs, zasieg, feedback)
         feedback.setProgress(90)
 
@@ -226,19 +237,20 @@ class BazaSiatki(QgsProcessingAlgorithm):
                 )
 
         prog = self.parameterAsDouble(parameters, self.PROG, context)
+        n = round(zasieg.width() / BOK_OCZKA_M)
 
         if ndsm is not None:
-            wartosci, piksel = siatka.wczytaj_raster(ndsm, zasieg)
+            wartosci, piksel = siatka.wczytaj_raster(ndsm, zasieg, n)
             roznica = None
         else:
-            wartosci, piksel = siatka.wczytaj_raster(nmpt, zasieg)
-            roznica, _ = siatka.wczytaj_raster(nmt, zasieg, liczba=len(wartosci))
+            wartosci, piksel = siatka.wczytaj_raster(nmpt, zasieg, n)
+            roznica, _ = siatka.wczytaj_raster(nmt, zasieg, n, liczba=len(wartosci))
 
             if len(roznica) != len(wartosci):
                 raise QgsProcessingException("NMPT i NMT mają różną rozdzielczość w obszarze siatki.")
 
         feedback.pushInfo(f"Wysokość z rastra, piksel {piksel:.2f} m, próg {prog:g} m.")
-        return siatka.srednie_wysokosci(wartosci, roznica, prog)
+        return siatka.srednie_wysokosci(wartosci, roznica, prog, n)
 
 
 class SiatkaZWarstw(BazaSiatki):
@@ -252,7 +264,7 @@ class SiatkaZWarstw(BazaSiatki):
 
     def shortHelpString(self):
         return (
-            "Tworzy siatkę 20 × 20 oczek po 100 m dla Symulatora UHI i liczy udział "
+            "Tworzy siatkę oczek po 100 m (2, 4 albo 6 km) dla Symulatora UHI i liczy udział "
             "każdego typu terenu w oczkach.\n\n"
             "Podaj dla każdego typu warstwę poligonów (albo linii — dostaną szerokość "
             "z parametru). Warstwy mogą się nakładać: obszar wspólny dostaje jeden typ "

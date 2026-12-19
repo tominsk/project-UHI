@@ -193,6 +193,64 @@ def _():
     assert float(oczko_csv(19, 0)["house_pc"]) == 0
 
 
+@test("pokrycie kaflami = każde oczko liczone wprost, także przy prawie wspólnych krawędziach")
+def _():
+    import random
+
+    from symulator_uhi.typy import KOLEJNOSC_NAKLADANIA
+
+    los = random.Random(7)
+    grupy = {t: [] for t in KOLEJNOSC_NAKLADANIA}
+
+    for i in range(600):
+        # Prostokąty co 50 m (wspólne krawędzie, także na brzegach kafli), część
+        # obrócona o ułamek stopnia: krawędzie prawie się pokrywają, jak w OSM.
+        x, y = X0 + 50 * los.randrange(-2, 40), Y0 - 50 * los.randrange(-2, 40)
+        g = QgsGeometry.fromRect(QgsRectangle(x, y - 50 * los.randrange(1, 6), x + 50 * los.randrange(1, 6), y))
+        if i % 2:
+            g.rotate(los.choice([1e-7, 1e-4, 0.01, 3]), g.boundingBox().center())
+        grupy[los.choice(KOLEJNOSC_NAKLADANIA)].append(g)
+
+    oczka = siatka.oczka_siatki(X0, Y0)
+
+    for oczko_i, udzialy in zip(oczka, siatka.pokrycie_oczek(oczka, grupy)):
+        ramka = QgsGeometry.fromRect(oczko_i["prostokat"])
+        razem, poprzednio = [], 0.0
+
+        for typ in KOLEJNOSC_NAKLADANIA:       # przyrost sumy po dodaniu typu = jego udział
+            razem += [g.intersection(ramka) for g in grupy[typ] if g.intersects(ramka)]
+            pole_sumy = max(0.0, QgsGeometry.unaryUnion(razem, siatka.DOKLADNOSC).area()) if razem else 0.0
+            assert abs(udzialy.get(typ, 0.0) - (pole_sumy - poprzednio) / 100) < 0.01, (oczko_i, typ, udzialy)
+            poprzednio = pole_sumy
+
+
+@test("rozmiary 4 i 6 km: ten sam środek, pokrycie i wysokość we właściwych oczkach, import")
+def _():
+    for nr, n in [(1, 40), (2, 60)]:
+        sciezka = os.path.join(TMP, f"siatka_{n}.csv")
+        uruchom("symulatoruhi:siatka_z_warstw", {
+            "ZASIEG": zasieg, "UKLAD": CRS, "ROZMIAR": nr, "WARSTWA_PARK": park, "WARSTWA_WATER": woda,
+            "WYPELNIENIE": 1 + ID_TYPOW.index("house"), "NDSM": ndsm, "WYNIK": sciezka,
+        })
+        wiersze = czytaj_csv(sciezka)
+        przesuniecie = (n - 20) // 2                        # oczko (0, 0) małej siatki
+        assert len(wiersze) == n * n, len(wiersze)
+        assert float(wiersze[0]["left"]) == X0 - 100 * przesuniecie, wiersze[0]
+
+        def oczko_n(w, k):
+            return wiersze[(w + przesuniecie) * n + k + przesuniecie]
+
+        assert float(oczko_n(0, 0)["park_pc"]) == 100 and float(oczko_n(0, -1)["park_pc"]) == 0
+        assert float(oczko_n(19, 16)["water_pc"]) == 100 and float(oczko_n(20, 16)["water_pc"]) == 0
+        assert abs(float(oczko_n(0, 0)["wysokosc_mean"]) - 31) < 0.01, oczko_n(0, 0)
+        assert oczko_n(0, 1)["wysokosc_mean"] == ""
+
+        m = Model()
+        with open(sciezka, encoding="utf-8") as plik:
+            m.importuj_z_qgis(plik.read(), sciezka, ziarno=1)
+        assert m.n == n, m.n
+
+
 @test("wysokość: średnia z pikseli powyżej progu, puste oczko bez obiektów")
 def _():
     assert abs(float(oczko_csv(0, 0)["wysokosc_mean"]) - 31) < 0.01
@@ -373,7 +431,7 @@ def pokrycie_osm(sciezka):
     crs = QgsCoordinateReferenceSystem(CRS)
     obszar, oczka = siatka.zasieg_siatki(X0, Y0), siatka.oczka_siatki(X0, Y0)
     grupy, stat = osm.geometrie_osm(sciezka, crs, obszar, oczka, QgsProcessingContext())
-    pokrycia = siatka.pokrycie_oczek(oczka, siatka.scal_typy(grupy, obszar))
+    pokrycia = siatka.pokrycie_oczek(oczka, grupy)
     return (lambda w, k: {t: round(p, 1) for t, p in pokrycia[w * 20 + k].items() if p > 0.05}), stat
 
 

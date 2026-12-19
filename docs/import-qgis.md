@@ -130,7 +130,7 @@ Warstwa z pliku tekstowego*, X = `x_uklad`, Y = `y_uklad`, układ EPSG:2180. Pot
 ## Ograniczenia
 
 - Siatka musi mieć 20 × 20, 40 × 40 albo 60 × 60 oczek po 100 m (stałe
-  w `uhi/config.py`). Wtyczka QGIS tworzy na razie tylko siatkę 20 × 20.
+  w `uhi/config.py`). Wtyczka QGIS tworzy wszystkie trzy rozmiary.
 - Typy terenu przypisuje się w QGIS (nazwy warstw). Automatycznej klasyfikacji
   LCZ z parametrów λB, λI, H nie ma (`KLASY_LCZ` w `uhi/teren.py` ma zakresy).
 - Przykład w `dane/przyklad-qgis/` jest **syntetyczny** (rzeka, park, centrum,
