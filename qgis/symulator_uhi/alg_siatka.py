@@ -108,9 +108,59 @@ class BazaSiatki(QgsProcessingAlgorithm):
     def geometrie_zrodlowe(self, parameters, context, crs, zasieg, szerokosc, feedback):
         raise NotImplementedError
 
+    # --- sprawdzenie przed startem -----------------------------------------
+
+    def checkParameterValues(self, parameters, context):
+        """Formularz pokazuje ten błąd od razu, zanim zacznie się pobieranie i liczenie."""
+        poprawne, komunikat = super().checkParameterValues(parameters, context)
+
+        if not poprawne:
+            return poprawne, komunikat
+
+        blad = self.blad_rastrow(parameters, context)
+        return blad is None, blad or ""
+
+    def blad_rastrow(self, parameters, context):
+        """Komunikat o złym wyborze rastrów wysokości albo None."""
+        crs = self.parameterAsCrs(parameters, self.UKLAD, context)
+        ndsm = self.parameterAsRasterLayer(parameters, self.NDSM, context)
+        nmpt = self.parameterAsRasterLayer(parameters, self.NMPT, context)
+        nmt = self.parameterAsRasterLayer(parameters, self.NMT, context)
+
+        # Podkład (np. kafle OpenStreetMap) też jest w QGIS rastrem i jest na liście.
+        for raster in [r for r in (ndsm, nmpt, nmt) if r is not None]:
+            if raster.providerType() == "wms":
+                return (
+                    f"„{raster.name()}” to podkład mapy, a nie raster z wysokościami. "
+                    "Jeśli nie masz takiego rastra, zostaw pola nDSM, NMPT i NMT puste."
+                )
+
+        if ndsm is not None and (nmpt is not None or nmt is not None):
+            return (
+                "Podaj nDSM albo parę NMPT + NMT, nie oba. Jeśli nie masz rastrów wysokości, "
+                "zostaw wszystkie trzy pola puste."
+            )
+
+        if ndsm is None and (nmpt is None) != (nmt is None):
+            return "Do różnicy NMPT − NMT potrzebne są oba rastry."
+
+        for raster in [r for r in (ndsm, nmpt, nmt) if r is not None]:
+            if raster.crs() != crs:
+                return (
+                    f"Raster „{raster.name()}” jest w układzie {raster.crs().authid()}, a siatka w {crs.authid()}. "
+                    "Przeprojektuj go (Raster → Projekcje → Zmień układ)."
+                )
+
+        return None
+
     # --- wspólne obliczenia ------------------------------------------------
 
     def processAlgorithm(self, parameters, context, feedback):
+        blad = self.blad_rastrow(parameters, context)
+
+        if blad:
+            raise QgsProcessingException(blad)
+
         crs = self.parameterAsCrs(parameters, self.UKLAD, context)
 
         if not crs.isValid() or crs.isGeographic():
@@ -222,19 +272,6 @@ class BazaSiatki(QgsProcessingAlgorithm):
 
         if ndsm is None and nmpt is None and nmt is None:
             return None
-
-        if ndsm is not None and (nmpt is not None or nmt is not None):
-            raise QgsProcessingException("Podaj nDSM albo parę NMPT + NMT, nie oba.")
-
-        if ndsm is None and (nmpt is None or nmt is None):
-            raise QgsProcessingException("Do różnicy NMPT − NMT potrzebne są oba rastry.")
-
-        for raster in [r for r in (ndsm, nmpt, nmt) if r is not None]:
-            if raster.crs() != crs:
-                raise QgsProcessingException(
-                    f"Raster „{raster.name()}” jest w układzie {raster.crs().authid()}, a siatka w {crs.authid()}. "
-                    "Przeprojektuj go (Raster → Projekcje → Zmień układ)."
-                )
 
         prog = self.parameterAsDouble(parameters, self.PROG, context)
         n = round(zasieg.width() / BOK_OCZKA_M)

@@ -525,6 +525,42 @@ def _():
             raise AssertionError("brak błędu")
 
 
+@test("zły wybór rastrów wysokości jest zgłaszany przed pobieraniem danych")
+def _():
+    from unittest.mock import patch
+
+    kafle = QgsRasterLayer("type=xyz&url=http://localhost/{z}/{x}/{y}.png&zmax=19&zmin=0", "Podkład", "wms")
+    assert kafle.isValid()
+    inny_uklad = QgsRasterLayer(ndsm.source(), "inny układ")
+    inny_uklad.setCrs(QgsCoordinateReferenceSystem("EPSG:32634"))
+    QgsProject.instance().addMapLayers([kafle, inny_uklad])
+    algorytm = QgsApplication.processingRegistry().createAlgorithmById("symulatoruhi:siatka_z_osm")
+    kontekst = QgsProcessingContext()
+    kontekst.setProject(QgsProject.instance())
+
+    for rastry, fragment in [
+        ({"NDSM": ndsm, "NMPT": nmpt, "NMT": nmt}, "nie oba"),
+        ({"NMPT": nmpt}, "oba rastry"),
+        ({"NDSM": kafle}, "podkład mapy"),
+        ({"NDSM": inny_uklad}, "EPSG:32634"),
+        ({}, None),
+        ({"NDSM": ndsm}, None),
+        ({"NMPT": nmpt, "NMT": nmt}, None),
+    ]:
+        parametry = {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": os.path.join(TMP, "r.csv"), **rastry}
+        poprawne, komunikat = algorytm.checkParameterValues(parametry, kontekst)
+        assert poprawne == (fragment is None) and (fragment or "") in komunikat, (rastry, komunikat)
+
+        if fragment:
+            with patch.object(osm, "pobierz") as pobierz:
+                try:
+                    uruchom("symulatoruhi:siatka_z_osm", parametry)
+                except Exception:  # noqa: BLE001
+                    assert not pobierz.called
+                else:
+                    raise AssertionError("brak błędu")
+
+
 @test("OSM: pobieranie — drugi serwer po błędzie, plik z pamięci, czytelny błąd")
 def _():
     from unittest.mock import patch

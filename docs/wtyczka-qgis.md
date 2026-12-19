@@ -215,6 +215,8 @@ Wszystkie ustawienia scenariusza opisuje
 | Objaw | Przyczyna i rozwiązanie |
 |---|---|
 | Nie da się narysować prostokąta | Kliknij małą strzałkę obok przycisku i wybierz *Rysuj w widoku mapy*. |
+| „Podaj nDSM albo parę NMPT + NMT, nie oba” | W polach wysokości wybrano za dużo rastrów. Jeśli ich nie masz, ustaw wszystkie trzy pola (nDSM, NMPT, NMT) na puste. |
+| „…to podkład mapy, a nie raster z wysokościami” | W polu wysokości wybrano np. warstwę *OpenStreetMap*. Zostaw to pole puste. |
 | „Nie udało się pobrać danych OpenStreetMap” | Serwer jest przeciążony. Spróbuj za kilka minut albo wybierz mniejszy obszar. |
 | Siatka stoi w złym miejscu albo jest zniekształcona | Sprawdź układ siatki; poza Polską wybierz strefę UTM. |
 | Ostrzeżenie o brzegu morza | OSM nie opisuje morza jako powierzchni, więc te pola zmieniają się w łąkę. W symulatorze zaznacz je i zmień na wodę. |
