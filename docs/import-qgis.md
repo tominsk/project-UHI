@@ -42,6 +42,7 @@ który wtyczka zapisuje.
    |---|---|---|
    | `park` | park, zieleń urządzona (LCZ B) | BDOT10k, Urban Atlas |
    | `forest` | las (LCZ A) | BDOT10k, Copernicus HRL |
+   | `meadow` | łąki, pola, niska roślinność (LCZ D) | BDOT10k, Urban Atlas |
    | `water` | woda (LCZ G) | BDOT10k |
    | `road` | drogi, parkingi (LCZ E) | BDOT10k, OSM |
    | `plaza` | place utwardzone (LCZ E) | BDOT10k, OSM |

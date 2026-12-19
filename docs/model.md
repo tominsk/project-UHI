@@ -239,6 +239,7 @@ Wartości: różnica średniej dobowej temperatury powietrza względem LCZ D [°
 | Plac miejski | E | +0,6 | +0,3 | szacunek | jak droga |
 | Park | B | 0 | 0 | szacunek | klasa naturalna jak LCZ D; park ok. 0,94°C chłodniejszy od zabudowy w dzień (Bowler i in. 2010) — wynika z różnicy |
 | Las | A | −0,5 | 0 | szacunek | pod drzewami ok. 0,8°C chłodniej w dzień, nocą cieplej (Knight i in. 2021) |
+| Łąka | D | 0 | 0 | definicja | klasa odniesienia; od parku różni się w modelu tylko domyślnym pokryciem (park ma 10% drogi) |
 | Woda | G | −1,0 | +0,5 | szacunek | ok. 2,5 K chłodniej w ciepłych miesiącach w dzień (Völker i in. 2013); nocą i jesienią woda ogrzewa (Theeuwes i in. 2013) |
 | teren podmiejski (brzeg) | D | 0 | 0 | definicja | punkt odniesienia |
 

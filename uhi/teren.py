@@ -53,6 +53,22 @@ TYPY_TERENU = [
         "pojemnoscCieplna": 1.2
     },
     {
+        "id": "meadow",
+        "ikona": "🌼",
+        "nazwa": { "pl": "Łąka", "en": "Meadow" },
+        "kolor": "#b5cc3a",
+        "lcz": "D",
+        # °C względem LCZ D; łąka to sama klasa odniesienia, więc z definicji 0
+        "modyfikator": { "lato": 0, "zima": 0 },
+        "zrodloModyfikatora": "szacunek: niska roślinność to klasa odniesienia LCZ D (Stewart i Oke 2012), więc różnica wynosi z definicji 0",
+        "zabudowa": False,
+        "minWysokosc": 0,
+        "maxWysokosc": 0,
+        "przepuszczalnoscWiatru": 1.0,
+        "albedo": 0.25,
+        "pojemnoscCieplna": 1.2
+    },
+    {
         "id": "water",
         "ikona": "🌊",
         "nazwa": { "pl": "Woda", "en": "Water" },
@@ -219,6 +235,7 @@ RODZAJE_POWIERZCHNI = ["zielen", "woda", "uszczelniona"]
 POWIERZCHNIA_TERENU = {
     "park": "zielen",
     "forest": "zielen",
+    "meadow": "zielen",
     "water": "woda",
     "road": "uszczelniona",
     "house": "uszczelniona",
@@ -238,7 +255,7 @@ def moze_byc_polem(teren):
 
 
 # Domyślne pokrycie nowo utworzonego pola danego typu (mieszane pokrycie).
-# Typ bez szablonu (droga, plac) dostaje 100% samego siebie, a dom — losowy
+# Typ bez szablonu (droga, plac, łąka) dostaje 100% samego siebie, a dom — losowy
 # udział zabudowy (generuj_pokrycie).
 SZABLONY_POKRYCIA = {
     "block": {"block": 70, "road": 20, "park": 10},

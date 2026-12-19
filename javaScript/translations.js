@@ -219,7 +219,7 @@ const texts = {
         districtAvg: "Średnia temperatura",
         districtDelta: "Różnica do średniej miasta",
         districtMinMax: "Min / Max",
-        districtGreen: "Zieleń (parki, lasy)",
+        districtGreen: "Zieleń (parki, lasy, łąki)",
         districtWater: "Woda",
         districtSealed: "Powierzchnie uszczelnione",
 
@@ -327,6 +327,7 @@ const texts = {
         terrainPlural: {
             park: "Parki",
             forest: "Lasy",
+            meadow: "Łąki",
             water: "Woda",
             road: "Drogi",
             house: "Domy jednorodzinne",
@@ -577,7 +578,7 @@ const texts = {
         districtAvg: "Average temperature",
         districtDelta: "Difference from city average",
         districtMinMax: "Min / Max",
-        districtGreen: "Green (parks, forests)",
+        districtGreen: "Green (parks, forests, meadows)",
         districtWater: "Water",
         districtSealed: "Sealed surfaces",
 
@@ -679,6 +680,7 @@ const texts = {
         terrainPlural: {
             park: "Parks",
             forest: "Forests",
+            meadow: "Meadows",
             water: "Water",
             road: "Roads",
             house: "Houses",

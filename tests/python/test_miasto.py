@@ -6,7 +6,7 @@ import unittest
 
 from uhi import Model
 from uhi.materialy import MATERIALY, POWIERZCHNIE_TERENU, standardowe_materialy
-from uhi.miasta import GOTOWE_MIASTA, LEGENDA_PLANU, ULICA, dodaj_ulice, dzielnice_planu, plan_miasta, pola_planu, ulice_planu
+from uhi.miasta import GOTOWE_MIASTA, LEGENDA_PLANU, ULICA, dodaj_ulice, dzielnice_planu, plan_miasta, pola_planu, polozenie_planu, ulice_planu
 from uhi.otoczenia import OTOCZENIA
 from uhi.teren import KLASY_LCZ
 
@@ -99,6 +99,16 @@ class Lcz(TestModelu):
 
         self.assertLess(self.m.modyfikator_terenu(t["water"], LIPIEC), 0)
         self.assertGreater(self.m.modyfikator_terenu(t["water"], STYCZEN), 0)
+
+    def test_laka_jest_terenem_odniesienia(self):
+        m = model(5, {"meadow": 50, "block": 50})
+        laka = next(i for i, p in enumerate(m.miasto) if p.teren["id"] == "meadow")
+
+        self.assertEqual([m.modyfikator_terenu(m.tereny["meadow"], d) for d in (LIPIEC, STYCZEN)], [0, 0])
+        self.assertEqual((m.miasto[laka].pokrycie, m.miasto[laka].wysokosc), ({"meadow": 100}, 0))
+        self.assertEqual(m.statystyki["udzial_terenu"]["meadow"], 50)
+        # w statystykach liczy się jako zieleń, bez wpływu na średnią wysokość zabudowy
+        self.assertEqual(m.statystyki_pol([laka])["powierzchnie"], {"zielen": 100, "woda": 0, "uszczelniona": 0})
 
     def test_wysokosci_w_zakresach_klas(self):
         zakres = {typ: (t["minWysokosc"], t["maxWysokosc"]) for typ, t in self.m.tereny.items()}
@@ -433,10 +443,11 @@ class GotoweMiasta(TestModelu):
             for n in (40, 60):
                 with self.subTest(gotowe["id"], n=n):
                     plan = plan_miasta(gotowe, n)
-                    od, wycinek = (n - N) // 2, (60 - n) // 2
+                    (od, od_k), duza_mapa = polozenie_planu(gotowe, n), polozenie_planu(gotowe, 60)
+                    w, k = duza_mapa[0] - od, duza_mapa[1] - od_k
                     self.assertEqual([len(wiersz) for wiersz in plan], [n] * n)
-                    self.assertEqual([wiersz[od:od + N] for wiersz in plan[od:od + N]], plan_miasta(gotowe))
-                    self.assertEqual(plan, [w[wycinek:60 - wycinek] for w in plan60[wycinek:60 - wycinek]])
+                    self.assertEqual([wiersz[od_k:od_k + N] for wiersz in plan[od:od + N]], plan_miasta(gotowe))
+                    self.assertEqual(plan, [wiersz[k:k + n] for wiersz in plan60[w:w + n]])
 
                     m = self.wczytaj(gotowe["id"], n)
                     self.assertEqual((m.n, len(m.miasto)), (n, n * n))
@@ -456,7 +467,7 @@ class GotoweMiasta(TestModelu):
                     nazwy_malej = {d.id: d.nazwa for d in mala.dzielnice}
 
                     for i, pole in enumerate(mala.miasto):
-                        j = (i // N + od) * n + i % N + od
+                        j = (i // N + od) * n + i % N + od_k
                         self.assertEqual(duza.get(m.miasto[j].dzielnica), nazwy_malej.get(pole.dzielnica))
 
             # Na największej mapie widać wszystkie dzielnice otoczenia.
@@ -470,9 +481,22 @@ class GotoweMiasta(TestModelu):
         self.assertTrue(5 <= len(wyzsze) <= 15 and len(domy) > 250)
         self.assertLessEqual(max(p.wysokosc for p in m.miasto), 16)
 
-        for n in (40, 60):
-            woda = sum(p.teren["id"] == "water" for p in self.wczytaj("miastoNadmorskie", n).miasto)
-            self.assertTrue(0.19 < woda / n ** 2 < 0.23, woda)
+        nadmorskie = next(g for g in GOTOWE_MIASTA if g["id"] == "miastoNadmorskie")
+
+        for n in (20, 40, 60):
+            plan = plan_miasta(nadmorskie, n)
+            self.assertTrue(0.19 < "".join(plan).count("W") / n ** 2 <= 0.25, n)
+
+            # Prosty brzeg: morze to pełne wiersze od północy, zaraz pod nimi sam ląd.
+            morze = plan.index(next(wiersz for wiersz in plan if wiersz != "W" * n))
+            self.assertTrue(morze > 0 and "W" not in plan[morze])
+
+    def test_laki_w_gotowych_miastach(self):
+        for gotowe in GOTOWE_MIASTA:
+            with self.subTest(gotowe["id"]):
+                self.assertIn("L", "".join(plan_miasta(gotowe, 60)))
+                # „Betonowe śródmieście” jest wariantem bez zieleni.
+                self.assertEqual("L" in "".join(gotowe["plan"]), gotowe["id"] != "betonowe")
 
     def test_ulica_zabiera_czesc_pola_a_nie_cale(self):
         self.assertEqual(dodaj_ulice({"block": 70, "road": 20, "park": 10}, {"road": 100}),

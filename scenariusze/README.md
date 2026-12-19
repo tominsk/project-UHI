@@ -38,14 +38,14 @@ zakładka „Generator” → „Gotowe miasta”.
 | `centrumBiznesowe` | wieżowce wokół placu |
 | `miastoPrzemyslowe` | strefa hal oddzielona kanałem i lasem |
 | `miastoOgrod` | domy z ogrodami, małe centrum |
-| `miastoNadmorskie` | morze, promenada, centrum |
+| `miastoNadmorskie` | morze z prostym brzegiem, promenada, centrum |
 | `maleMiasto` | prawie same domy, rynek i kilka wyższych budynków |
-| `betonowe` | śródmieście bez zieleni (wariant A) |
+| `betonowe` | śródmieście bez zieleni (wariant A; łąki tylko za miastem, na mapie 60) |
 | `zielone` | to samo śródmieście po przebudowie (wariant B) |
 
 Pole `rozmiar` wybiera bok mapy: 20 (domyślnie), 40 albo 60 pól, np.
-`{ "gotowe": "stareMiasto", "rozmiar": 60 }`. Środek jest zawsze ten sam, a na
-większych mapach dochodzi otoczenie: przedmieścia, osiedla, lasy, przemysł
+`{ "gotowe": "stareMiasto", "rozmiar": 60 }`. Plan miasta jest zawsze ten sam, a na
+większych mapach dochodzi otoczenie: przedmieścia, osiedla, łąki, lasy, przemysł
 (`uhi/otoczenia.py`). `rozmiar` działa też z `udzialy` i z miastem losowym.
 
 W `udzialy` i w edycji `teren` nie ma drogi (`road`): pole ma 100 m, a ulica

@@ -12,7 +12,7 @@ Model **nie przewiduje** dokładnej temperatury w danym miejscu. Ma **odtworzyć
 
 ## Stan obecny (v0)
 
-- Siatka 20×20, 10 typów terenu, mieszane pokrycie pól, dzielnice ze statystykami
+- Siatka 20×20, 11 typów terenu, mieszane pokrycie pól, dzielnice ze statystykami
 - Kalendarz (1 tura = 1 dzień), losowa i ręczna pogoda, cień, bezwładność cieplna
 - Wykresy, panel ekspercki, zapis/odczyt JSON, raport CSV, interfejs PL/EN
 - Model w Pythonie (`uhi/`), oddzielony od mapy w przeglądarce; działa też bez interfejsu

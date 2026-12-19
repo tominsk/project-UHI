@@ -45,7 +45,7 @@ Wspólne parametry obu algorytmów siatki:
 
 Nakładające się obiekty nie są liczone podwójnie. Obszar wspólny dostaje typ
 w kolejności: woda, drogi, place, wieżowce, zabudowa wysoka, zabudowa średnia,
-przemysł, domy, las, park.
+przemysł, domy, las, park, łąka.
 
 Wynik zapisz jako **CSV** albo **GeoJSON** i wczytaj w symulatorze przyciskiem
 *🗺️ Import QGIS* albo w scenariuszu `"miasto": { "qgis": "siatka.csv" }`.

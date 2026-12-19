@@ -16,7 +16,7 @@ python -m uhi scenariusze/dzielnice/0-odniesienie.json scenariusze/dzielnice/1-z
 python -m uhi.porownaj wyniki/dzielnice-0-odniesienie wyniki/dzielnice-1-zielone-srodmiescie wyniki/dzielnice-2-park-poprzemyslowy wyniki/dzielnice-3-zageszczenie
 ```
 
-## Wynik (2026-12-17)
+## Wynik (2026-12-19)
 
 ΔT = dzielnica − teren podmiejski, średnia z tur 0–30 (od 1 lipca, z falą
 upałów 8–14 lipca) i 5 ziaren, °C. W nawiasie zakres w ziarnach.
@@ -25,7 +25,7 @@ upałów 8–14 lipca) i 5 ziaren, °C. W nawiasie zakres w ziarnach.
 |---|---|---|---|
 | Śródmieście | +1,09 | 1 | −0,18 (−0,20 … −0,17) |
 | Strefa Północna | +0,72 | 2 | −0,22 (−0,26 … −0,20) |
-| Osiedle Południowe | +0,78 | 3 | +0,25 (+0,23 … +0,28) |
+| Osiedle Południowe | +0,77 | 3 | +0,25 (+0,23 … +0,28) |
 
 - W pozostałych dzielnicach zmiana nie przekracza 0,005°C. Wynika to z małej
   wymiany ciepła między polami (`wymiana.dyfuzja`, wartość umowna do kalibracji),

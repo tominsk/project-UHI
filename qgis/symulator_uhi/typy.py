@@ -8,6 +8,7 @@ skala kolorów ΔT. Identyfikatory MUSZĄ być takie jak w uhi/teren.py
 TYPY_TERENU = [
     ("park", "Park, zieleń urządzona", "B"),
     ("forest", "Las", "A"),
+    ("meadow", "Łąka, teren otwarty", "D"),
     ("water", "Woda", "G"),
     ("road", "Droga, parking", "E"),
     ("house", "Zabudowa jednorodzinna", "6"),
@@ -27,7 +28,7 @@ LCZ_TYPOW = {t[0]: t[2] for t in TYPY_TERENU}
 # idą przed szerokimi poligonami zagospodarowania, zabudowa przed zielenią.
 KOLEJNOSC_NAKLADANIA = [
     "water", "road", "plaza", "skyscraper", "highrise",
-    "block", "industrial", "house", "forest", "park",
+    "block", "industrial", "house", "forest", "park", "meadow",
 ]
 
 # Siatka symulatora: ROZMIAR_MIASTA i ROZMIAR_POLA_M w uhi/config.py.
@@ -35,8 +36,9 @@ LICZBA_OCZEK = 20
 BOK_OCZKA_M = 100.0
 
 # Urban Atlas 2018 (Copernicus), pole code_2018 -> typ terenu.
-# Tereny rolne i półnaturalne -> park: symulator nie ma osobnego typu
-# „teren otwarty” (LCZ D), a park ma ten sam modyfikator (0°C względem LCZ D).
+# Pola, łąki i inne tereny z niską roślinnością -> meadow (LCZ D); sady,
+# uprawy trwałe i mieszane oraz mokradła -> park (LCZ B). Oba typy mają ten sam
+# modyfikator (0°C względem LCZ D).
 # Kody bez przypisania trafiają do „bez klasy”.
 URBAN_ATLAS_2018 = {
     "11100": "block",       # zabudowa ciągła (>80% uszczelnienia)
@@ -55,14 +57,14 @@ URBAN_ATLAS_2018 = {
     "13400": "park",        # tereny nieużytkowane
     "14100": "park",        # zieleń miejska
     "14200": "park",        # tereny sportowe i rekreacyjne
-    "21000": "park",        # grunty orne
+    "21000": "meadow",      # grunty orne
     "22000": "park",        # uprawy trwałe
-    "23000": "park",        # łąki i pastwiska
+    "23000": "meadow",      # łąki i pastwiska
     "24000": "park",        # uprawy mieszane
     "25000": "park",        # sady
     "31000": "forest",      # lasy
-    "32000": "park",        # roślinność zielna
-    "33000": "park",        # tereny otwarte z małą roślinnością
+    "32000": "meadow",      # roślinność zielna
+    "33000": "meadow",      # tereny otwarte z małą roślinnością
     "40000": "park",        # mokradła
     "50000": "water",       # wody
 }

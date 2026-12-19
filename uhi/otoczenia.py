@@ -3,7 +3,8 @@
 OTOCZENIA = { id miasta: { rysunek, dzielnice } }, współrzędne w siatce 60 x 60
 (wiersz, kolumna; od 0, wiersz 0 = północ). Środek, wiersze i kolumny 20–39,
 zajmuje plan z miasta.py — rysunek pod nim jest niewidoczny. Mapa 40 x 40 to
-wiersze i kolumny 10–49.
+wiersze i kolumny 10–49. Opcjonalny "wierszPlanu" przesuwa plan: miasto
+nadmorskie leży przy północnej krawędzi, więc morze nie zajmuje pół mapy.
 
 Rysunek to kolejne kształty; późniejszy zakrywa wcześniejszy:
 
@@ -22,7 +23,7 @@ DOMY = "DDDDDDDP/DDDDDDDD/DDDPDDDD/DDDDDDDD"
 LUZNE_DOMY = "DPDD/DDDP/PDDD"
 KWARTALY = "BBBBBBP/BBBBBBB/BBBPBBB/BBBBBBB"
 OSIEDLE = "HPHP/PHPH/HPBP/PHPP"
-LAKI = "PPPPPPP/PPPFPPP/PPPPPPP/PFPPPPP"
+LAKI = "LLLLLLL/LLLFLLL/LLLLLLL/LFLLLLL"      # łąki z kępami drzew
 
 
 def prostokat(w0, w1, k0, k1, wzor):
@@ -77,6 +78,10 @@ def _srodmiescie(plac):
     return {
         "rysunek": [
             prostokat(0, 59, 0, 59, "D"),
+            # łąki dopiero za miastem, takie same w obu wariantach
+            prostokat(0, 2, 38, 59, LAKI),
+            prostokat(57, 59, 0, 20, LAKI),
+            prostokat(38, 59, 57, 59, LAKI),
             prostokat(4, 55, 4, 55, "B"),
             prostokat(8, 18, 38, 50, f"H{plac}HB/BH{plac}H"),
             prostokat(41, 51, 8, 18, f"H{plac}HB/BH{plac}H"),
@@ -106,25 +111,24 @@ def _srodmiescie(plac):
     }
 
 
-# Zatoka „Miasta nadmorskiego”: prostokąty (w0, w1, k0, k1). Brzeg jest
-# schodkowy, żeby dzielnice na lądzie (też prostokąty) kończyły się równo z wodą.
-ZATOKA = [(0, 1, 1, 57), (2, 3, 3, 54), (4, 5, 6, 50), (6, 7, 9, 47), (8, 9, 13, 43),
-          (10, 12, 17, 41), (13, 15, 19, 39), (16, 19, 20, 39)]
-
 OTOCZENIA = {
     "stareMiasto": {
         "rysunek": [
             prostokat(0, 59, 0, 59, DOMY),
             elipsa(29, 27, 17, 17, KWARTALY),
+            elipsa(6, 7, 9, 12, "L"),
             elipsa(6, 7, 8, 10, "F"),
+            elipsa(52, 50, 11, 17, "L"),
             elipsa(52, 50, 10, 14, "F"),
             elipsa(4, 50, 5, 9, LAKI),
             elipsa(23, 13, 3, 3, "P"),
             prostokat(45, 56, 3, 17, OSIEDLE),
             prostokat(22, 36, 49, 57, "IIIIP/IIIII"),
-            # rzeka: zielone brzegi, potem woda
-            linia("P", 5, (0, 39), (8, 36), (20, 34)),
-            linia("P", 5, (39, 32), (48, 29), (59, 26)),
+            # rzeka: łąki zalewowe, bliżej śródmieścia bulwary, potem woda
+            linia("L", 5, (0, 39), (8, 36), (20, 34)),
+            linia("L", 5, (39, 32), (48, 29), (59, 26)),
+            linia("P", 5, (14, 35), (20, 34)),
+            linia("P", 5, (39, 32), (45, 30)),
             linia("W", 3, (0, 39), (8, 36), (20, 34)),
             linia("W", 3, (39, 32), (48, 29), (59, 26)),
             linia("R", 1, (0, 23), (59, 23)),
@@ -154,8 +158,13 @@ OTOCZENIA = {
             prostokat(22, 24, 12, 15, "ZIIZ"),
             prostokat(1, 10, 41, 58, "IIIIIP/IIIIII"),
             prostokat(22, 35, 52, 59, "PPDP/DPPP"),
+            # nieużytki na skraju miasta, łąki nad zalewem
+            prostokat(0, 3, 8, 20, LAKI),
+            prostokat(52, 59, 28, 45, LAKI),
+            prostokat(43, 49, 0, 6, LAKI),
             elipsa(51, 50, 8, 9, "F"),
-            elipsa(54, 14, 5, 9, "P"),
+            elipsa(54, 14, 5, 9, "L"),
+            elipsa(54, 14, 3, 6, "P"),
             elipsa(54, 14, 2, 5, "W"),
             linia("R", 1, (28, 0), (28, 59)),
             linia("R", 1, (0, 29), (59, 29)),
@@ -187,7 +196,11 @@ OTOCZENIA = {
             elipsa(46, 13, 2, 3, "W"),
             elipsa(20, 40, 3, 3, "P"),
             elipsa(37, 18, 3, 3, "P"),
+            elipsa(4, 54, 9, 11, "L"),
             elipsa(4, 54, 7, 8, "F"),
+            prostokat(0, 4, 0, 12, LAKI),
+            prostokat(54, 59, 19, 24, "L"),
+            prostokat(55, 59, 40, 59, LAKI),
             prostokat(54, 59, 0, 18, "I"),
             linia("R", 1, (25, 0), (25, 59)),
             linia("R", 1, (33, 0), (33, 59)),
@@ -214,7 +227,11 @@ OTOCZENIA = {
             prostokat(31, 45, 8, 42, KWARTALY),
             prostokat(31, 37, 36, 59, "I"),
             prostokat(41, 50, 40, 58, "BPB/PBP/DDD"),
-            # lasy oddzielające przemysł od mieszkań
+            # lasy i łąki oddzielające przemysł od mieszkań, łąki nad kanałem
+            linia("L", 3, (30, 0), (30, 19)),
+            linia("L", 6, (0, 20), (29, 22)),
+            elipsa(52, 4, 11, 9, "L"),
+            prostokat(53, 59, 34, 59, LAKI),
             prostokat(0, 3, 20, 59, "F"),
             prostokat(4, 29, 56, 59, "F"),
             linia("F", 4, (0, 20), (29, 22)),
@@ -267,42 +284,44 @@ OTOCZENIA = {
         ],
     },
     "miastoNadmorskie": {
+        # Prosty brzeg przez całą szerokość mapy: morze to wiersze 0–12, plan 8–27.
+        "wierszPlanu": 8,
         "rysunek": [
-            prostokat(0, 59, 0, 59, DOMY),
-            prostokat(28, 42, 12, 46, "BDDBDD/DDBDDP/DBDDBD"),
-            prostokat(25, 30, 0, 19, "F"),
-            prostokat(25, 30, 40, 59, "F"),
-            # ląd po obu stronach zatoki: domy na zachodzie, zielony cypel na wschodzie
-            prostokat(0, 24, 0, 19, LUZNE_DOMY),
-            prostokat(0, 24, 40, 59, "FFFFFPP/FFFFFFF/FPPFFFF"),
-            *(prostokat(w0, w1, k0 - 2, k1 + 2, "P") for w0, w1, k0, k1 in ZATOKA),
-            *(prostokat(*obszar, "W") for obszar in ZATOKA),
-            prostokat(19, 25, 14, 19, "IIIIII/IIIIZI"),
-            prostokat(36, 42, 36, 49, "IIIIIP/IIIIII"),
-            prostokat(44, 52, 8, 23, OSIEDLE),
-            elipsa(48, 39, 5, 8, "P"),
-            elipsa(48, 39, 1, 2, "W"),
-            prostokat(54, 59, 0, 59, "F"),
-            linia("R", 1, (31, 0), (31, 59)),
+            prostokat(13, 59, 0, 59, DOMY),
+            prostokat(0, 12, 0, 59, "W"),
+            prostokat(19, 30, 12, 46, "BDDBDD/DDBDDP/DBDDBD"),
+            # wydmy i łąki nadmorskie, za nimi las
+            prostokat(13, 18, 0, 59, "L"),
+            prostokat(15, 18, 0, 19, "F"),
+            prostokat(14, 18, 40, 59, "FFFFFLL/FFFFFFF/FLLFFFF"),
+            prostokat(13, 17, 14, 19, "IIIIII/IIIIZI"),
+            prostokat(24, 30, 36, 49, "IIIIIP/IIIIII"),
+            prostokat(32, 40, 8, 23, OSIEDLE),
+            elipsa(36, 39, 5, 8, "P"),
+            elipsa(36, 39, 1, 2, "W"),
+            # głąb lądu: pas lasu, dalej łąki i wieś przy drodze
+            prostokat(42, 59, 0, 59, LAKI),
+            prostokat(43, 47, 0, 59, "F"),
+            elipsa(53, 28, 4, 7, "DDDP/DPDD"),
+            elipsa(56, 52, 5, 8, "F"),
+            linia("R", 1, (19, 0), (19, 59)),
             linia("R", 1, (28, 28), (59, 28)),
-            linia("R", 1, (43, 0), (43, 59)),
-            linia("R", 1, (6, 4), (22, 4), (31, 4)),
-            linia("R", 1, (22, 4), (22, 13)),
+            linia("R", 1, (31, 0), (31, 59)),
+            linia("R", 1, (19, 4), (15, 4), (15, 13)),
         ],
         "dzielnice": [
-            _dzielnica("residential", "Przedmieścia", "Suburbs", (25, 59, 0, 59)),
-            _dzielnica("residential", "Osiedle Zachodnie", "West Estate", (32, 42, 0, 19)),
-            _dzielnica("residential", "Osiedle Wschodnie", "East Estate", (32, 42, 50, 59)),
-            _dzielnica("industrial", "Magazyny Wschodnie", "Eastern Warehouses", (36, 42, 36, 49)),
-            _dzielnica("green", "Las Zachodni", "West Forest", (25, 30, 0, 19)),
-            _dzielnica("residential", "Wybrzeże Zachodnie", "West Coast",
-                       (20, 24, 0, 19), *((w0, w1, 0, k0 - 1) for w0, w1, k0, _ in ZATOKA)),
-            _dzielnica("green", "Cypel", "Headland",
-                       (20, 30, 40, 59), *((w0, w1, k1 + 1, 59) for w0, w1, _, k1 in ZATOKA)),
-            _dzielnica("industrial", "Port", "Harbour", (19, 25, 14, 19)),
-            _dzielnica("residential", "Osiedle Leśne", "Forest Estate", (44, 52, 8, 23)),
-            _dzielnica("green", "Park ze stawem", "Pond Park", (44, 53, 31, 47)),
-            _dzielnica("green", "Las Południowy", "South Forest", (54, 59, 0, 59)),
+            _dzielnica("residential", "Przedmieścia", "Suburbs", (13, 59, 0, 59)),
+            _dzielnica("residential", "Osiedle Zachodnie", "West Estate", (20, 30, 0, 19)),
+            _dzielnica("residential", "Osiedle Wschodnie", "East Estate", (20, 30, 50, 59)),
+            _dzielnica("industrial", "Magazyny Wschodnie", "Eastern Warehouses", (24, 30, 36, 49)),
+            _dzielnica("green", "Wybrzeże Zachodnie", "West Coast", (13, 18, 0, 19)),
+            _dzielnica("green", "Wybrzeże Wschodnie", "East Coast", (13, 18, 40, 59)),
+            _dzielnica("industrial", "Port", "Harbour", (13, 17, 14, 19)),
+            _dzielnica("residential", "Osiedle Leśne", "Forest Estate", (32, 40, 8, 23)),
+            _dzielnica("green", "Park ze stawem", "Pond Park", (32, 41, 31, 47)),
+            _dzielnica("green", "Las Południowy", "South Forest", (42, 47, 0, 59)),
+            _dzielnica("green", "Pola i łąki", "Fields and meadows", (48, 59, 0, 59)),
+            _dzielnica("residential", "Wieś", "Village", (49, 57, 21, 35)),
         ],
     },
     "maleMiasto": {
@@ -315,7 +334,7 @@ OTOCZENIA = {
             elipsa(10, 46, 4, 6, "DDDP/DPDD"),
             elipsa(49, 12, 4, 6, "DDPD/PDDD"),
             prostokat(26, 28, 49, 53, "IIIIP/IIIII"),
-            elipsa(16, 17, 3, 4, "P"),
+            elipsa(16, 17, 3, 4, "L"),
             elipsa(16, 17, 1, 2, "W"),
             linia("R", 1, (30, 0), (30, 59)),
             linia("R", 1, (0, 29), (59, 29)),

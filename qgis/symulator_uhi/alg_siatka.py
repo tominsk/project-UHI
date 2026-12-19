@@ -304,8 +304,8 @@ class SiatkaZKlasyfikacji(BazaSiatki):
             "Jak „Siatka z warstw pokrycia”, ale typ terenu pochodzi z pola jednej "
             "warstwy (np. code_2018 w Urban Atlas 2018).\n\n"
             "Przypisanie wpisz jako kod=typ, oddzielone przecinkami. Domyślnie jest "
-            "przypisanie kodów Urban Atlas 2018; tereny rolne i półnaturalne dostają "
-            "typ park (ten sam modyfikator co teren otwarty LCZ D).\n\n"
+            "przypisanie kodów Urban Atlas 2018; pola i łąki dostają typ meadow "
+            "(teren otwarty, LCZ D), a sady i uprawy mieszane typ park.\n\n"
             "Typy: " + ", ".join(ID_TYPOW) + ".\n\n"
             "Kody bez przypisania są wypisywane w dzienniku z powierzchnią."
         )

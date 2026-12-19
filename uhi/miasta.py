@@ -2,8 +2,8 @@
 
 Każdy scenariusz to schematyczny plan typowego układu miejskiego: środek
 20 x 20 pól (2 x 2 km, "plan" niżej) i otoczenie do 60 x 60 pól (otoczenia.py).
-Mapa 40 x 40 to środkowy wycinek mapy 60 x 60, więc wszystkie trzy rozmiary
-mają w środku to samo miasto. To NIE są mapy konkretnych miast: rzeczywisty fragment
+Mapa 40 x 40 to wycinek mapy 60 x 60, więc wszystkie trzy rozmiary zawierają to
+samo miasto (zwykle w środku; polozenie_planu niżej). To NIE są mapy konkretnych miast: rzeczywisty fragment
 miasta wczytuje się z QGIS (importer.py, docs/import-qgis.md).
 
 Nowy scenariusz = jeden wpis w GOTOWE_MIASTA (poprawność pilnuje
@@ -39,6 +39,7 @@ from .otoczenia import BOK_OTOCZENIA, OTOCZENIA, narysuj
 LEGENDA_PLANU = {
     "P": "park",
     "F": "forest",
+    "L": "meadow",
     "W": "water",
     "D": "house",
     "B": "block",
@@ -64,30 +65,30 @@ GOTOWE_MIASTA = [
         "ikona": "🏰",
         "nazwa": { "pl": "Stare miasto nad rzeką", "en": "Old town by a river" },
         "opis": {
-            "pl": "Zwarte śródmieście z rynkiem, otoczone pierścieniem plant, rzeka z zielonymi brzegami i domy na obrzeżach. Dachy z dachówki. Pokazuje, jak zieleń i woda chłodzą gęste centrum.",
-            "en": "A compact centre with a market square, surrounded by a ring of parks, a river with green banks and houses on the outskirts. Tiled roofs. Shows how greenery and water cool a dense centre."
+            "pl": "Zwarte śródmieście z rynkiem, otoczone pierścieniem plant, rzeka z łąkami na brzegach i domy na obrzeżach. Dachy z dachówki. Pokazuje, jak zieleń i woda chłodzą gęste centrum.",
+            "en": "A compact centre with a market square, surrounded by a ring of parks, a river with meadows on its banks and houses on the outskirts. Tiled roofs. Shows how greenery and water cool a dense centre."
         },
         "plan": [
-            "DDDRDDDDDDDDPWWWPPDD",
-            "DPDRDDDDDDDDPWWWPDDD",
-            "DDDRDDBBBBBBPWWWPDDD",
-            "DDDRBBBBBBBBBPWWWPDD",
-            "DDBRBPPPPPPPBPWWWPDD",
-            "DDBRPPBBBBBPPPWWWPDD",
-            "DBBRPBBBBBBBPPWWWPDD",
+            "DDDRDDDDDDDDLWWWLLDD",
+            "DPDRDDDDDDDDLWWWLDDD",
+            "DDDRDDBBBBBBPWWWLDDD",
+            "DDDRBBBBBBBBBPWWWLDD",
+            "DDBRBPPPPPPPBPWWWLDD",
+            "DDBRPPBBBBBPPPWWWLDD",
+            "DBBRPBBBBBBBPPWWWLDD",
             "BBBRPBBBBBBBPPWWWPBB",
             "BBBRPBBBZZBBPPWWWPBB",
             "RRRRRRRRZZRRRRRRRRRR",
             "BBBRPBBBZZBBPPWWWPBB",
             "BBBRPBBBBBBBPPWWWPBD",
-            "DBBRPBBBBBBBPPWWWPDD",
-            "DDBRPPBBBBBPPPWWWPDD",
-            "DDBRBPPPPPPPBPWWWPDD",
-            "DDDRBBBBBBBBBPWWWPDD",
-            "DDDRDDBBBBBBPWWWPDDD",
-            "DPDRDDDDDDDDPWWWPDDD",
-            "DDDRDDDDDDDPWWWPPFFF",
-            "DDDRDDDDDDPWWWPPFFFF"
+            "DBBRPBBBBBBBPPWWWLDD",
+            "DDBRPPBBBBBPPPWWWLDD",
+            "DDBRBPPPPPPPBPWWWLDD",
+            "DDDRBBBBBBBBBPWWWLDD",
+            "DDDRDDBBBBBBPWWWLDDD",
+            "DPDRDDDDDDDDLWWWLDDD",
+            "DDDRDDDDDDDLWWWLLFFF",
+            "DDDRDDDDDDLWWWLLFFFF"
         ],
         "materialy": { "block": { "dach": "tileRoof" }, "house": { "dach": "tileRoof" } },
         "dzielnice": [
@@ -121,11 +122,11 @@ GOTOWE_MIASTA = [
             "BPBPBPBPBRZZZZPBPBPB",
             "PBPBPBPBPRPBPBPBPBPB",
             "HPHPHPHPHRPPPPPPPHPH",
-            "PHPHPHPHPRPFFFFFPPHP",
+            "PHPHPHPHPRPFFFFFLLHP",
             "HPHPBBPHPRPFWWWFPHPH",
-            "PHPHBBHPHRPFWWWFPPHP",
+            "PHPHBBHPHRPFWWWFLLHP",
             "HPHPPPPHPRPFFFFFPHPH",
-            "PHPHPHPHPRPPPPPPPPHP",
+            "PHPHPHPHPRLLLLLLLLHP",
             "HPHPHPHPHRPHPHPHPHPH"
         ],
         # 11 kondygnacji ok. 33 m, 5 kondygnacji ok. 15 m
@@ -149,8 +150,8 @@ GOTOWE_MIASTA = [
             "en": "Skyscrapers and high-rises around a plaza with a small green, then compact mid-rise blocks and a few parks. The tallest development of all scenarios."
         },
         "plan": [
-            "BBBBBBRBBBBBBRBBBPPP",
-            "BBBBBBRBBBBBBRBBBPPP",
+            "BBBBBBRBBBBBBRBBBPLL",
+            "BBBBBBRBBBBBBRBBBPPL",
             "BBBBBBRBBBBBBRBBBBPP",
             "BBHHBHRHSSSHBRHBHBBB",
             "BBHSSHRSSSSSHRSSHHBB",
@@ -166,8 +167,8 @@ GOTOWE_MIASTA = [
             "BBBBBBRBBBBBBRBBBBBB",
             "PPBBBBRBBBBBBRBBBBBD",
             "PPPBBBRBBBBBBRBBBBDD",
-            "PPPBBBRBBDDBBRBBDDDD",
-            "PPBBDDRDDDDDDRDDDDDD",
+            "LLLBBBRBBDDBBRBBDDDD",
+            "LLBBDDRDDDDDDRDDDDDD",
             "BBDDDDRDDDDDDRDDDDDD"
         ],
         "dzielnice": [
@@ -184,8 +185,8 @@ GOTOWE_MIASTA = [
         "ikona": "🏭",
         "nazwa": { "pl": "Miasto przemysłowe", "en": "Industrial city" },
         "opis": {
-            "pl": "Duża strefa hal z ciemnymi dachami i asfaltem, oddzielona od mieszkań kanałem i pasem lasu. Do sprawdzania, jak działa zieleń izolacyjna i jasne dachy hal.",
-            "en": "A large zone of halls with dark roofs and asphalt, separated from housing by a canal and a forest belt. Use it to test buffer greenery and bright hall roofs."
+            "pl": "Duża strefa hal z ciemnymi dachami i asfaltem, oddzielona od mieszkań kanałem, pasem lasu i łąkami. Do sprawdzania, jak działa zieleń izolacyjna i jasne dachy hal.",
+            "en": "A large zone of halls with dark roofs and asphalt, separated from housing by a canal, a forest belt and meadows. Use it to test buffer greenery and bright hall roofs."
         },
         "plan": [
             "FFFFIIIIIIIRIIIIIIII",
@@ -195,19 +196,19 @@ GOTOWE_MIASTA = [
             "DDDFFIIIIIIRIIIIIIII",
             "DDDFFIIIIIIRIIIIIIII",
             "RRRRRRRRRRRRRRRRRRRR",
-            "DDDPFFIIIIIRIIIIIIII",
-            "DDDPPFFIIIIRIIIIIIII",
-            "DDDDPPFFIIIRIIIIIIII",
+            "DDDLFFIIIIIRIIIIIIII",
+            "DDDLLFFIIIIRIIIIIIII",
+            "DDDDLLFFIIIRIIIIIIII",
             "WWWWWWWWWWWRWWWWWWWW",
-            "BBBBPPPFFPPRPFFIIIII",
-            "BBBBBBPPPBBRBPFFIIII",
-            "BBBBBBBBBBBRBBPFFIII",
-            "BBBZZBBBBBBRBBBPFFII",
-            "BBBZZBBBBBBRBBBBPFFI",
+            "BBBBLLLFFLLRLFFIIIII",
+            "BBBBBBPPPBBRBLFFIIII",
+            "BBBBBBBBBBBRBBLFFIII",
+            "BBBZZBBBBBBRBBBLFFII",
+            "BBBZZBBBBBBRBBBBLFFI",
             "RRRRRRRRRRRRRRRRRRRR",
-            "DDBBBBBBBDDRDDBBBPFF",
-            "DDDDBBBDDDDRDDDDDPPF",
-            "DDDDDDDDDDDRDDDDDDPP"
+            "DDBBBBBBBDDRDDBBBLFF",
+            "DDDDBBBDDDDRDDDDDLLF",
+            "DDDDDDDDDDDRDDDDDDLL"
         ],
         "materialy": { "industrial": { "dach": "darkRoof", "nawierzchnia": "asphalt" } },
         "dzielnice": [
@@ -242,10 +243,10 @@ GOTOWE_MIASTA = [
             "FDDDDDDPBBRBBPDDDDDF",
             "FDDDDDDDPPRPPDDDDDDF",
             "FDDDDPDDDDRDDDDDDDDF",
-            "FDDDDPDDDDRDDDWWDDDF",
+            "FDDDDPDDDDRDDLWWLDDF",
             "FDDPPPPDDDRDDWWWWDDF",
-            "FDDDDPDDDDRDDWWWPDDF",
-            "FDDDDPDDDDRDDDPPDDDF",
+            "FDDDDPDDDDRDDWWWLDDF",
+            "FDDDDPDDDDRDDDLLDDDF",
             "FFDDDDDDDDRDDDDDDDFF",
             "FFFFFFFFFFRFFFFFFFFF"
         ],
@@ -266,34 +267,34 @@ GOTOWE_MIASTA = [
         "ikona": "🌊",
         "nazwa": { "pl": "Miasto nadmorskie", "en": "Seaside city" },
         "opis": {
-            "pl": "Morze na północy, promenada, zwarte centrum z hotelami, las nadmorski i domy w głębi lądu. Pokazuje zasięg chłodzenia dużej wody latem i ocieplenia zimą.",
-            "en": "The sea to the north, a promenade, a compact centre with hotels, coastal forest and houses inland. Shows how far a large water body cools in summer and warms in winter."
+            "pl": "Morze na północy z prostą linią brzegową, promenada, zwarte centrum z hotelami, las i łąki nadmorskie, domy w głębi lądu. Pokazuje zasięg chłodzenia dużej wody latem i ocieplenia zimą.",
+            "en": "The sea to the north with a straight coastline, a promenade, a compact centre with hotels, coastal forest and meadows, houses inland. Shows how far a large water body cools in summer and warms in winter."
         },
         "plan": [
             "WWWWWWWWWWWWWWWWWWWW",
             "WWWWWWWWWWWWWWWWWWWW",
             "WWWWWWWWWWWWWWWWWWWW",
             "WWWWWWWWWWWWWWWWWWWW",
-            "WWWWWWWWWWWWWWWWWPFF",
-            "FFFPZZZZZZZZZPPFFFFF",
-            "FFFPPHBBZZBBHPPPFFFF",
-            "DFFPBBBBZZBBBBBPPFFF",
+            "WWWWWWWWWWWWWWWWWWWW",
+            "FFFLZZZZZZZZZLLFFFFF",
+            "FFFLPHBBZZBBHPLLFFFF",
+            "DFFPBBBBZZBBBBBPLFFF",
             "DDPBBBBBRBBBBBBPPDDF",
             "DDPBBBBBRBBBBBBBPDDD",
             "DDDBBBBBRBBBBBBBDDDD",
             "RRRRRRRRRRRRRRRRRRRR",
             "DDDDBBBBRBBBBBDDDDDD",
             "DDDDDBBBRBBBBDDDPDDD",
-            "DPPDDDDDRDDDDDDPPPDD",
-            "DPPDDDDDRDDDDDDDPDDD",
+            "DLLDDDDDRDDDDDDPPPDD",
+            "DLLDDDDDRDDDDDDDPDDD",
             "DDDDDDDDRDDDDDDDDIII",
-            "FFDDDDDDRDDDDDDDIIII",
-            "FFFDDDDDRDDDDDDIIIII",
-            "FFFFFDDDRDDDDFFFIIII"
+            "FFLDDDDDRDDDDDDDIIII",
+            "FFFLDDDDRDDDDDDIIIII",
+            "FFFFFLDDRDDDDFFFIIII"
         ],
         "dzielnice": [
             { "typ": "residential", "nazwa": { "pl": "Osiedle w głębi lądu", "en": "Inland Estate" }, "obszary": [[11, 19, 0, 19]] },
-            { "typ": "green", "nazwa": { "pl": "Las nadmorski", "en": "Coastal Forest" }, "obszary": [[4, 10, 13, 19], [5, 10, 0, 2]] },
+            { "typ": "green", "nazwa": { "pl": "Las nadmorski", "en": "Coastal Forest" }, "obszary": [[5, 10, 13, 19], [5, 10, 0, 2]] },
             { "typ": "cityCenter", "nazwa": { "pl": "Centrum i promenada", "en": "Centre and promenade" }, "obszary": [[5, 10, 3, 14]] },
             { "typ": "industrial", "nazwa": { "pl": "Strefa składowa", "en": "Warehouse Zone" }, "obszary": [[16, 19, 16, 19]] }
         ]
@@ -303,14 +304,14 @@ GOTOWE_MIASTA = [
         "ikona": "🏘️",
         "nazwa": { "pl": "Małe miasto", "en": "Small town" },
         "opis": {
-            "pl": "Prawie same domy z ogrodami, rynek z kilkoma kamienicami, trzy bloki i mały zakład. Wokół pola, lasy i wsie. Pokazuje, jak słaba jest wyspa ciepła w niskiej, luźnej zabudowie.",
-            "en": "Almost only houses with gardens, a market square with a few taller townhouses, three apartment blocks and a small factory. Fields, forests and villages around. Shows how weak the heat island is in low, open development."
+            "pl": "Prawie same domy z ogrodami, rynek z kilkoma kamienicami, trzy bloki i mały zakład. Wokół łąki, lasy i wsie. Pokazuje, jak słaba jest wyspa ciepła w niskiej, luźnej zabudowie.",
+            "en": "Almost only houses with gardens, a market square with a few taller townhouses, three apartment blocks and a small factory. Meadows, forests and villages around. Shows how weak the heat island is in low, open development."
         },
         "plan": [
-            "PPPPDDDDDRDDDDDPPPPP",
-            "PPDDDDDDDRDDDDDDDPPP",
-            "PDDDDDDDDRDDDDDDDDPP",
-            "PDDDPDDDDRDDDDDDDDDP",
+            "LLLLDDDDDRDDDDDLLLLL",
+            "LLDDDDDDDRDDDDDDDLLL",
+            "LDDDDDDDDRDDDDDDDDLL",
+            "LDDDPDDDDRDDDDDDDDDL",
             "DDDDDDDDDRDDDDPPDDDD",
             "DDDDDDDDDRDDDDPPDDDD",
             "DDDDDDDDDRDDDDDDDDDD",
@@ -322,11 +323,11 @@ GOTOWE_MIASTA = [
             "DDDPPDDDDRDDDDDDDIID",
             "DDDPPDDDDRDDDDDDDDDD",
             "DDDDDDDDDRDDDDDBBDDD",
-            "PDDDDDDDDRDDDDDBDDDP",
-            "PDDDDDDDDRDDDDDDDDPP",
-            "PPDDDDDDDRDDDDDDDPPP",
-            "PPPDDDDDDRDDDDDDPPPP",
-            "PPPPPDDDDRDDDDPPPPPF"
+            "LDDDDDDDDRDDDDDBDDDL",
+            "LDDDDDDDDRDDDDDDDDLL",
+            "LLDDDDDDDRDDDDDDDLLL",
+            "LLLDDDDDDRDDDDDDLLLL",
+            "LLLLLDDDDRDDDDLLLLLF"
         ],
         "pokrycia": { "house": { "house": 55, "park": 35, "road": 10 } },
         "wysokosci": { "house": [4, 9], "block": [11, 16] },
@@ -392,8 +393,8 @@ GOTOWE_MIASTA = [
         "ikona": "🌿",
         "nazwa": { "pl": "Zielone śródmieście", "en": "Green downtown" },
         "opis": {
-            "pl": "To samo śródmieście po przebudowie: te same budynki i ulice, ale place i parkingi zmienione w parki, drzewa w kwartałach, białe i zielone dachy, jasna nawierzchnia placu. Wariant B pary z „Betonowe śródmieście”.",
-            "en": "The same downtown after redevelopment: the same buildings and streets, but squares and parking lots turned into parks, trees inside blocks, white and green roofs, a bright square. Variant B of the pair with “Concrete downtown”."
+            "pl": "To samo śródmieście po przebudowie: te same budynki i ulice, ale place i parkingi zmienione w parki i łąkę kwietną, drzewa w kwartałach, białe i zielone dachy, jasna nawierzchnia placu. Wariant B pary z „Betonowe śródmieście”.",
+            "en": "The same downtown after redevelopment: the same buildings and streets, but squares and parking lots turned into parks and a flower meadow, trees inside blocks, white and green roofs, a bright square. Variant B of the pair with “Concrete downtown”."
         },
         "plan": [
             "DDBBBBRBBBBBBBRBBBDD",
@@ -410,8 +411,8 @@ GOTOWE_MIASTA = [
             "BBBBBBRBPPPPPBRBBBBB",
             "BBBBBBRBBBBBBBRBBBBB",
             "RRRRRRRRRRRRRRRRRRRR",
-            "BBBBBBRBBBBBBBRBPPBB",
-            "BIIPBBRBBBBBBBRBPPBB",
+            "BBBBBBRBBBBBBBRBLLBB",
+            "BIIPBBRBBBBBBBRBLLBB",
             "BIIPBBRBBBPBBBRBBBBB",
             "BBBBBBRBBBPBBBRBBBBB",
             "DBBBBBRBBBBBBBRBBBBD",
@@ -458,25 +459,40 @@ def _typ_pod_ulica(siatka, w, k):
     return max(sasiedzi, key=sasiedzi.count)
 
 
-def _pelny_plan(gotowe):
-    """Siatka 60 x 60 ze znakami ulic: otoczenie i plan w środku."""
-    plan = gotowe["plan"]
-    siatka = narysuj(OTOCZENIA[gotowe["id"]]["rysunek"])
-    od = (BOK_OTOCZENIA - len(plan)) // 2
+def polozenie_planu(gotowe, rozmiar):
+    """Wiersz i kolumna lewego górnego rogu planu 20 x 20 na mapie danego
+    rozmiaru. Zwykle plan leży w środku; "wierszPlanu" w otoczeniu przesuwa go
+    na mapie 60 x 60, a na mniejszych proporcjonalnie mniej."""
+    margines = rozmiar - len(gotowe["plan"])
+    najwiekszy = BOK_OTOCZENIA - len(gotowe["plan"])
+    wiersz = OTOCZENIA[gotowe["id"]].get("wierszPlanu", najwiekszy // 2)
+    return wiersz * margines // najwiekszy, margines // 2
 
-    for w, wiersz in enumerate(plan):
-        siatka[od + w][od:od + len(wiersz)] = wiersz
+
+def _poczatek_wycinka(gotowe, rozmiar):
+    """Wiersz i kolumna siatki 60 x 60, od których zaczyna się mniejsza mapa."""
+    duza, mala = polozenie_planu(gotowe, BOK_OTOCZENIA), polozenie_planu(gotowe, rozmiar)
+    return duza[0] - mala[0], duza[1] - mala[1]
+
+
+def _pelny_plan(gotowe):
+    """Siatka 60 x 60 ze znakami ulic: otoczenie i plan na swoim miejscu."""
+    siatka = narysuj(OTOCZENIA[gotowe["id"]]["rysunek"])
+    od_w, od_k = polozenie_planu(gotowe, BOK_OTOCZENIA)
+
+    for w, wiersz in enumerate(gotowe["plan"]):
+        siatka[od_w + w][od_k:od_k + len(wiersz)] = wiersz
 
     return siatka
 
 
-def _wycinek(siatka, rozmiar):
-    od = (BOK_OTOCZENIA - rozmiar) // 2
-    return [wiersz[od:od + rozmiar] for wiersz in siatka[od:od + rozmiar]]
+def _wycinek(gotowe, siatka, rozmiar):
+    od_w, od_k = _poczatek_wycinka(gotowe, rozmiar)
+    return [wiersz[od_k:od_k + rozmiar] for wiersz in siatka[od_w:od_w + rozmiar]]
 
 
 def plan_miasta(gotowe, rozmiar=20):
-    """Plan w danym rozmiarze: środek + wycinek otoczenia, napisy ze znaków
+    """Plan w danym rozmiarze: plan 20 x 20 + wycinek otoczenia, napisy ze znaków
     LEGENDA_PLANU. Pola z ulicą mają już swój typ, liczony na pełnej mapie,
     więc taki sam w każdym rozmiarze."""
     siatka = _pelny_plan(gotowe)
@@ -485,12 +501,12 @@ def plan_miasta(gotowe, rozmiar=20):
         for w, wiersz in enumerate(siatka)
     ]
 
-    return ["".join(wiersz) for wiersz in _wycinek(bez_ulic, rozmiar)]
+    return ["".join(wiersz) for wiersz in _wycinek(gotowe, bez_ulic, rozmiar)]
 
 
 def ulice_planu(gotowe, rozmiar=20):
     """Dla kolejnych pól planu: czy biegnie przez nie ulica."""
-    return [znak == ULICA for wiersz in _wycinek(_pelny_plan(gotowe), rozmiar) for znak in wiersz]
+    return [znak == ULICA for wiersz in _wycinek(gotowe, _pelny_plan(gotowe), rozmiar) for znak in wiersz]
 
 
 def dodaj_ulice(pokrycie, ulica):
@@ -514,26 +530,28 @@ def dzielnice_planu(gotowe, rozmiar=20):
     """Dzielnice i ich pola: [(opis, {indeksy})]. Najpierw otoczenie, potem
     środek; pole należy do ostatniej dzielnicy, która je obejmuje. Dzielnice
     otoczenia, których na mniejszej mapie nie widać, są pomijane."""
-    bok_srodka = len(gotowe["plan"])
-    srodek = (rozmiar - bok_srodka) // 2
-    wycinek = (BOK_OTOCZENIA - rozmiar) // 2
-    otoczenie = OTOCZENIA[gotowe["id"]]["dzielnice"] if rozmiar > bok_srodka else []
+    bok_planu = len(gotowe["plan"])
+    plan_w, plan_k = polozenie_planu(gotowe, rozmiar)
+    wycinek_w, wycinek_k = _poczatek_wycinka(gotowe, rozmiar)
+    otoczenie = OTOCZENIA[gotowe["id"]]["dzielnice"] if rozmiar > bok_planu else []
     wlasciciel = {}
 
-    def przypisz(nr, obszary, przesuniecie, poza_srodkiem):
+    def przypisz(nr, obszary, dw, dk, poza_planem):
         for w0, w1, k0, k1 in obszary:
-            for w in range(w0 + przesuniecie, w1 + przesuniecie + 1):
-                for k in range(k0 + przesuniecie, k1 + przesuniecie + 1):
-                    w_srodku = all(srodek <= x < srodek + bok_srodka for x in (w, k))
+            for w in range(w0 + dw, w1 + dw + 1):
+                for k in range(k0 + dk, k1 + dk + 1):
+                    w_planie = 0 <= w - plan_w < bok_planu and 0 <= k - plan_k < bok_planu
 
-                    if 0 <= w < rozmiar and 0 <= k < rozmiar and not (poza_srodkiem and w_srodku):
+                    if 0 <= w < rozmiar and 0 <= k < rozmiar and not (poza_planem and w_planie):
                         wlasciciel[w * rozmiar + k] = nr
 
     opisy = [*otoczenie, *gotowe["dzielnice"]]
 
     for nr, opis in enumerate(opisy):
-        z_otoczenia = nr < len(otoczenie)
-        przypisz(nr, opis["obszary"], -wycinek if z_otoczenia else srodek, z_otoczenia)
+        if nr < len(otoczenie):
+            przypisz(nr, opis["obszary"], -wycinek_w, -wycinek_k, True)
+        else:
+            przypisz(nr, opis["obszary"], plan_w, plan_k, False)
 
     pola = [(opis, {i for i, wl in wlasciciel.items() if wl == nr}) for nr, opis in enumerate(opisy)]
     return [(opis, indeksy) for opis, indeksy in pola if indeksy]
