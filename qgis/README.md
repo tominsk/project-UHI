@@ -5,6 +5,9 @@ wyniki z powrotem na mapę. Działa w QGIS 3.30+ i QGIS 4 (testowana w 4.2).
 Zastępuje starszą wtyczkę `uhi_osm_importer`, która zapisywała format sprzed v0.1
 (typy `square`, `residential`, `building`), którego symulator już nie czyta.
 
+**Instrukcja obsługi krok po kroku, ze zrzutami ekranu: [docs/wtyczka-qgis.md](../docs/wtyczka-qgis.md).**
+Ten plik jest skróconym opisem technicznym.
+
 ## Instalacja
 
 **Z pliku ZIP** (zalecane). W PowerShell, w folderze repozytorium:
