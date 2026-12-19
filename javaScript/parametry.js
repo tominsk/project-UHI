@@ -42,6 +42,9 @@ const OPISY_PARAMETROW = {
 
     "materialy.wplywAlbedoLato":    { pl: "Ochłodzenie latem przy wzroście albedo o 1", en: "Summer cooling per albedo increase of 1" },
     "materialy.wplywAlbedoZima":    { pl: "Ochłodzenie zimą przy wzroście albedo o 1", en: "Winter cooling per albedo increase of 1" },
+    "materialy.naslonecznienieElewacjiLato": { pl: "Nasłonecznienie elewacji latem (względem poziomu)", en: "Facade insolation in summer (relative to horizontal)", krok: 0.05 },
+    "materialy.naslonecznienieElewacjiZima": { pl: "Nasłonecznienie elewacji zimą (względem poziomu)", en: "Facade insolation in winter (relative to horizontal)", krok: 0.05 },
+    "materialy.ucieczkaOdbitego":  { pl: "Część światła odbitego od elewacji, która wraca do nieba", en: "Share of facade-reflected light escaping to the sky", krok: 0.05 },
     "materialy.*.albedo":           { pl: "albedo", en: "albedo", krok: 0.01 },
     "materialy.*.chlodzenie":       { pl: "chłodzenie parowaniem latem", en: "summer evaporative cooling" },
 
@@ -58,7 +61,10 @@ function tekstObiektu(grupa, obiekt) {
     switch (obiekt && grupa) {
         case "pogoda": return (DANE.zachmurzenie.includes(obiekt) ? "clouds." : "winds.") + obiekt;
         case "anomalie": return "randomAnomalies." + obiekt;
-        case "materialy": return (Object.hasOwn(MATERIALY.dach, obiekt) ? "roofs." : "pavements.") + obiekt;
+        case "materialy": {
+            const rodzaj = Object.keys(MATERIALY).find(r => Object.hasOwn(MATERIALY[r], obiekt));
+            return TEKSTY_MATERIALOW[rodzaj].nazwy + "." + obiekt;
+        }
         default: return undefined;
     }
 }

@@ -21,7 +21,7 @@ const WYMAGANE_ELEMENTY = [
     "rollButton", "nextTurnButton", "langButton", "timeMenu", "seasonButton", "resetTimeButton",
     "terrainSelect", "changeTerrainButton",
     "coverageRows", "coverageSum", "applyCoverage", "coverageMessage",
-    "roofSelect", "pavementSelect", "applyMaterials", "materialsMessage",
+    "roofSelect", "pavementSelect", "facadeSelect", "applyMaterials", "materialsMessage",
     "selectedInfo", "districtSelectedInfo", "result",
     "terrainViewButton", "temperatureViewButton", "districtsViewButton", "weatherEffects",
     "districtTypeSelect", "districtName", "createDistrict",

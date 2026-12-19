@@ -52,16 +52,16 @@ function opisPokrycia(pole) {
 function nazwaMaterialu(rodzaj, id) {
     const { ikona, albedo: typowe } = MATERIALY[rodzaj][id];
     const albedo = typowe === null ? null : wartoscParametru(`materialy.${id}.albedo`);
-    const nazwa = `${ikona} ${t((rodzaj === "dach" ? "roofs." : "pavements.") + id)}`;
+    const nazwa = `${ikona} ${t(TEKSTY_MATERIALOW[rodzaj].nazwy + "." + id)}`;
 
     return albedo === null ? nazwa : `${nazwa} (albedo ${fmtParametr(albedo)})`;
 }
 
-// ["Dach: ...", "Nawierzchnia: ..."] — tylko powierzchnie, które pole ma.
+// ["Dach: ...", "Nawierzchnia: ...", "Elewacja: ..."] — tylko powierzchnie, które pole ma.
 function opisMaterialow(pole) {
     return Object.keys(MATERIALY)
         .filter(rodzaj => maPowierzchnie(pole.pokrycie, rodzaj))
-        .map(rodzaj => `${t(rodzaj === "dach" ? "roofMaterial" : "pavementMaterial")}: ` +
+        .map(rodzaj => `${t(TEKSTY_MATERIALOW[rodzaj].etykieta)}: ` +
             nazwaMaterialu(rodzaj, pole.materialy[rodzaj]));
 }
 
@@ -297,7 +297,7 @@ function renderujListy() {
 
 // Listy materiałów pokazują albedo, które można zmienić w parametrach.
 function renderujListeMaterialow() {
-    for (const [select, rodzaj] of [[el.roofSelect, "dach"], [el.pavementSelect, "nawierzchnia"]]) {
+    for (const [select, rodzaj] of [[el.roofSelect, "dach"], [el.pavementSelect, "nawierzchnia"], [el.facadeSelect, "elewacja"]]) {
         wypelnijSelect(select, [
             { wartosc: "", etykieta: t("materialKeep") },
             ...Object.keys(MATERIALY[rodzaj]).map(id => ({ wartosc: id, etykieta: nazwaMaterialu(rodzaj, id) }))

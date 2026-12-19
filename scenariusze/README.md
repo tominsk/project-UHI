@@ -76,10 +76,11 @@ Każda edycja wskazuje pola i to, co z nimi zrobić:
 { "prostokat": { "wiersze": [0, 19], "kolumny": [0, 19] }, "materialy": { "dach": "coolRoof", "nawierzchnia": "concrete" } }
 ```
 
-`materialy` zmienia dach i / albo nawierzchnię (docs/model.md, p. 4.7); można
+`materialy` zmienia `dach`, `nawierzchnia` i / albo `elewacja` (docs/model.md, p. 4.7); można
 je podać także razem z `teren` albo `pokrycie` (tych dwóch nie da się łączyć). Pola bez takiej powierzchni są
 pomijane. Dachy: `standard`, `darkRoof`, `tileRoof`, `coolRoof`, `greenRoof`.
 Nawierzchnie: `standard`, `asphalt`, `concrete`, `coolPavement`, `grassPaver`.
+Elewacje: `standard`, `darkFacade`, `brickFacade`, `lightPlaster`, `glassFacade`, `greenFacade`.
 Przykład: `przyklad-D-chlodne-dachy.json` (do porównania z A).
 
 Pole o numerze `i` leży w wierszu `i / n` i kolumnie `i % n` (`n` — bok siatki, domyślnie 20;
@@ -112,7 +113,7 @@ są w `uhi/parametry.py`; te same parametry zmienia zakładka
 | `anomalie.<heatWave/coldWave>.szansa`, `.silaMin`, `.silaMax`, `.dniMin`, `.dniMax` | losowe fale upałów / mrozów: szansa na sezon [%], zakres siły [°C] i czasu trwania [dni]; `szansa: 0` wyłącza |
 | `pogoda.trwalosc`, `pogoda.anomaliaLato`, `pogoda.anomaliaZima`, `pogoda.anomaliaAutokorelacja` | trwałość pogody i losowa anomalia temperatury |
 | `progi.przegrzanie`, `progi.wysokoscCienia`, `progi.karaCienia` | próg przegrzania i cień |
-| `materialy.wplywAlbedoLato`, `.wplywAlbedoZima`, `materialy.<materiał>.albedo`, `.chlodzenie` | wpływ materiałów, np. `materialy.coolRoof.albedo` |
+| `materialy.wplywAlbedoLato`, `.wplywAlbedoZima`, `.naslonecznienieElewacjiLato`, `.naslonecznienieElewacjiZima`, `.ucieczkaOdbitego`, `materialy.<materiał>.albedo`, `.chlodzenie` | wpływ materiałów, np. `materialy.coolRoof.albedo` |
 | `teren.<typ>.lato`, `.zima`, `.pojemnosc`, `.minWysokosc`, `.maxWysokosc` | typ terenu, np. `teren.block.lato` |
 
 Model sprawdza zakresy, `min ≤ max` wysokości i stabilność schematu
@@ -139,5 +140,5 @@ i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
 
 - `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, tło (`tlo_C`), temperatura terenu podmiejskiego (`odniesienie_C`), średnia, **ΔT miasto − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane
 - `dzielnice.csv` — tylko gdy miasto ma dzielnice: wiersz na ziarno, turę i dzielnicę — średnia, **ΔT dzielnica − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane, % zieleni, wody i powierzchni uszczelnionej. Porównanie scenariuszy: `python -m uhi.porownaj wyniki/<odniesienie> wyniki/<wariant>`
-- `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa, materiał dachu i nawierzchni oraz ich wpływ (`wplyw_materialow_C`)
+- `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa, materiał dachu, nawierzchni i elewacji oraz ich łączny wpływ (`wplyw_materialow_C`)
 - `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Pythona, czas obliczeń

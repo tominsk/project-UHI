@@ -17,7 +17,7 @@ tests/python/test_miasto.py):
                typ musi w nim zostać dominujący
   ulica      — (opcjonalne) pokrycie pasa ulicy, domyślnie sama droga
   wysokosci  — (opcjonalne) { typ: [min, max] } w metrach zamiast zakresu typu
-  materialy  — (opcjonalne) { typ: { dach, nawierzchnia } } (materialy.py)
+  materialy  — (opcjonalne) { typ: { dach, nawierzchnia, elewacja } } (materialy.py)
   dzielnice  — [{ typ, nazwa: { pl, en }, obszary: [[w0, w1, k0, k1], ...] }]:
                prostokąty (włącznie); przy nakładaniu wygrywa późniejsza dzielnica;
                bez dzielnicy może zostać tylko woda (np. morze)

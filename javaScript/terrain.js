@@ -16,10 +16,17 @@ function znajdzTeren(id) {
     return Object.hasOwn(terenyPoId, id) ? terenyPoId[id] : undefined;
 }
 
-// Rodzaj materiału w polu ("dach", "nawierzchnia") -> lista do wyboru.
+// Rodzaj materiału w polu ("dach", "nawierzchnia", "elewacja") -> lista do wyboru.
 const MATERIALY = DANE.materialy;
 
-// Czy pole o takim pokryciu ma w ogóle dachy albo nawierzchnie (woda nie ma).
+// Klucze tłumaczeń dla rodzajów materiałów (MATERIALY).
+const TEKSTY_MATERIALOW = {
+    dach: { etykieta: "roofMaterial", nazwy: "roofs" },
+    nawierzchnia: { etykieta: "pavementMaterial", nazwy: "pavements" },
+    elewacja: { etykieta: "facadeMaterial", nazwy: "facades" }
+};
+
+// Czy pole o takim pokryciu ma w ogóle dachy, nawierzchnie albo elewacje (woda nie ma).
 function maPowierzchnie(pokrycie, rodzaj) {
     return Object.entries(pokrycie).some(
         ([id, procent]) => procent > 0 && DANE.powierzchnieTerenu[id]?.[rodzaj]

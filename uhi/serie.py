@@ -487,6 +487,7 @@ def _wiersze_pol(m):
             "docelowa_C": pole.skladniki["docelowa"],
             "dach": pole.materialy["dach"],
             "nawierzchnia": pole.materialy["nawierzchnia"],
+            "elewacja": pole.materialy["elewacja"],
             "wplyw_materialow_C": pole.skladniki["materialy"],
         })
 

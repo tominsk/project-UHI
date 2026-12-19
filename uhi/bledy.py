@@ -17,7 +17,7 @@ KOMUNIKATY = {
     "tylkoPokrycie": "„{teren}” nie może być typem całego pola, tylko częścią jego pokrycia",
     "material": "nieznany rodzaj materiału albo materiał",
     "brakZmiany": "nie podano żadnego materiału",
-    "brakPowierzchni": "żadne z pól nie ma dachów ani nawierzchni do zmiany",
+    "brakPowierzchni": "żadne z pól nie ma takiej powierzchni do zmiany",
     "typDzielnicy": "nieznany typ dzielnicy „{typ}”",
     "dzielnica": "nie ma dzielnicy o id {id}",
     "pogoda": "nieznana pogoda: zachmurzenie „{zachmurzenie}”, wiatr „{wiatr}”",

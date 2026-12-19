@@ -18,8 +18,8 @@ LATO = range(152, 244)                            # VI–VIII, dzień roku 1 = 1
 ZIMA = [*range(335, 366), *range(1, 60)]          # XII–II
 
 
-def mat(dach="standard", nawierzchnia="standard"):
-    return {"dach": dach, "nawierzchnia": nawierzchnia}
+def mat(dach="standard", nawierzchnia="standard", elewacja="standard"):
+    return {"dach": dach, "nawierzchnia": nawierzchnia, "elewacja": elewacja}
 
 
 class Dyfuzja(TestModelu):
@@ -151,12 +151,52 @@ class Materialy(TestModelu):
             return m.modyfikator_materialow({"block": 100}, materialy, dzien)
 
         for chlodny in (mat("coolRoof"), mat("greenRoof"), mat("tileRoof"), mat(nawierzchnia="concrete"),
-                        mat(nawierzchnia="coolPavement"), mat(nawierzchnia="grassPaver")):
+                        mat(nawierzchnia="coolPavement"), mat(nawierzchnia="grassPaver"),
+                        mat(elewacja="lightPlaster")):
             self.assertLess(efekt(chlodny, LIPIEC), efekt(chlodny, STYCZEN))
             self.assertLessEqual(efekt(chlodny, STYCZEN), 0)
 
         self.assertGreater(efekt(mat("darkRoof"), LIPIEC), 0)
         self.assertGreater(efekt(mat(nawierzchnia="asphalt"), LIPIEC), 0)
+
+        for elewacja in ("darkFacade", "brickFacade", "glassFacade"):
+            self.assertGreater(efekt(mat(elewacja=elewacja), LIPIEC), 0)
+
+        # Zielona elewacja jest ciemniejsza od typowej: latem chłodzi
+        # parowaniem, zimą (bez parowania) minimalnie grzeje.
+        self.assertLess(efekt(mat(elewacja="greenFacade"), LIPIEC), 0)
+        self.assertTrue(0 < efekt(mat(elewacja="greenFacade"), STYCZEN) < 0.05)
+
+    def test_elewacje_wzor_i_porownanie_z_dachami(self):
+        m = Model()
+        tynk = mat(elewacja="lightPlaster")
+
+        def efekt(typ, materialy, dzien):
+            return m.modyfikator_materialow({typ: 100}, materialy, dzien)
+
+        def sezonowo(lato, zima):
+            return (lato + zima) / 2 + (lato - zima) / 2 / 0.8989 * math.cos(2 * math.pi * (LIPIEC - 197.8) / 365.25)
+
+        # 2 · H/W · (1 − λB) · κ · nasłonecznienie · ucieczka · różnica albedo
+        self.assertAlmostEqual(efekt("block", tynk, LIPIEC),
+                               -2 * 1.4 * 0.45 * sezonowo(3, 0.5) * sezonowo(0.25, 0.5) * 0.5 * (0.60 - 0.30), delta=1e-4)
+
+        def wobec_dachu(dzien):
+            return efekt("block", tynk, dzien) / efekt("block", mat("coolRoof"), dzien)
+
+        self.assertTrue(0.05 < wobec_dachu(LIPIEC) < 0.35)
+        self.assertGreater(wobec_dachu(STYCZEN), wobec_dachu(LIPIEC))      # zimą Słońce jest nisko
+        self.assertLess(efekt("skyscraper", tynk, LIPIEC), efekt("block", tynk, LIPIEC))
+        self.assertLess(efekt("block", tynk, LIPIEC), efekt("house", tynk, LIPIEC))
+        self.assertEqual(efekt("road", tynk, LIPIEC), 0)                   # droga nie ma ścian
+
+    def test_parametry_elewacji(self):
+        m = Model()
+        przed = m.modyfikator_materialow({"block": 100}, mat(elewacja="lightPlaster"), LIPIEC)
+        m.nowa_symulacja(None, 1)
+        m.zastosuj_parametry({"materialy.ucieczkaOdbitego": 1})
+        po = m.modyfikator_materialow({"block": 100}, mat(elewacja="lightPlaster"), LIPIEC)
+        self.assertAlmostEqual(po, 2 * przed)
 
     def test_udzialy_w_zakresach_klasy_lcz(self):
         m = Model()
@@ -241,8 +281,15 @@ class Materialy(TestModelu):
 
     def test_zapis_i_nieznany_material(self):
         a = model(7, {"block": 100})
-        a.zmien_materialy([3], {"dach": "greenRoof", "nawierzchnia": "grassPaver"})
+        a.zmien_materialy([3], {"dach": "greenRoof", "nawierzchnia": "grassPaver", "elewacja": "brickFacade"})
         plik = przez_plik(a)
+        self.assertEqual(plik["wersja"], 8)
+        self.assertEqual(odtworzony(plik).miasto[3].materialy, mat("greenRoof", "grassPaver", "brickFacade"))
+
+        # Wersja 7: jeszcze bez elewacji.
+        plik["wersja"] = 7
+        for pole in plik["miasto"]:
+            del pole["materialy"]["elewacja"]
         self.assertEqual(odtworzony(plik).miasto[3].materialy, mat("greenRoof", "grassPaver"))
 
         plik["wersja"] = 6

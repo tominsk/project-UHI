@@ -3,6 +3,7 @@
 Wzorce (wzorce/wyniki.json) policzył ten model; test wykrywa niezamierzone zmiany.
 Pierwsze wzorce pochodziły z dawnej wersji w JavaScripcie. Przeliczono je, gdy
 droga przestała być osobnym typem pola.
+Numer wersji formatu zapisu nie jest wynikiem modelu, więc go nie porównujemy.
 Po celowej zmianie modelu: sprawdź różnice i przelicz wzorce
 (python tests/python/operacje.py).
 """
@@ -30,6 +31,8 @@ class Wzorce(unittest.TestCase):
         for przypadek, wzorzec in zip(przypadki, wyniki):
             with self.subTest(przypadek["nazwa"]):
                 wynik = json.loads(json.dumps(wykonaj(przypadek)))
+                wynik["zapis"].pop("wersja")
+                wzorzec["zapis"].pop("wersja")
 
                 self.assertEqual(roznice(wynik, wzorzec, TOLERANCJA)[:5], [])
 

@@ -242,7 +242,8 @@ function podlaczZdarzenia() {
             pola: stan.zaznaczone,
             zmiana: {
                 dach: el.roofSelect.value || undefined,
-                nawierzchnia: el.pavementSelect.value || undefined
+                nawierzchnia: el.pavementSelect.value || undefined,
+                elewacja: el.facadeSelect.value || undefined
             }
         });
 
