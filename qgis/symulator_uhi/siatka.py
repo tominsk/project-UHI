@@ -148,17 +148,24 @@ def scal_typy(grupy, zasieg):
     return wynik
 
 
+def _pas_wiersza(prostokaty, geometrie_typow):
+    """{typ: geometria} przycięte do prostokąta otaczającego oczka jednego wiersza."""
+    pas = QgsRectangle(prostokaty[0])
+
+    for prostokat in prostokaty[1:]:
+        pas.combineExtentWith(prostokat)
+
+    ramka = QgsGeometry.fromRect(pas)
+    przyciete = {typ: g.intersection(ramka) for typ, g in geometrie_typow.items() if g.boundingBoxIntersects(pas)}
+    return {typ: g for typ, g in przyciete.items() if not g.isEmpty()}
+
+
 def pokrycie_oczek(oczka, geometrie_typow, feedback=None):
     """Udział [%] każdego typu w każdym oczku: lista {typ: procent}."""
     pole_oczka = BOK_OCZKA_M * BOK_OCZKA_M
-    silniki = {}
-
-    for typ, geometria in geometrie_typow.items():
-        silnik = QgsGeometry.createGeometryEngine(geometria.constGet())
-        silnik.prepareGeometry()
-        silniki[typ] = (geometria, silnik)
-
     wynik = []
+    wiersz = None
+    pasy = {}
 
     for i, oczko in enumerate(oczka):
         if feedback is not None:
@@ -166,11 +173,17 @@ def pokrycie_oczek(oczka, geometrie_typow, feedback=None):
                 break
             feedback.setProgress(40 + 40 * i / len(oczka))
 
+        # Najpierw pas całego wiersza, potem oczka z pasa: przecinanie każdego
+        # oczka z geometrią całego miasta trwa przy 60 × 60 kilka minut.
+        if oczko["wiersz"] != wiersz:
+            wiersz = oczko["wiersz"]
+            pasy = _pas_wiersza([o["prostokat"] for o in oczka if o["wiersz"] == wiersz], geometrie_typow)
+
         prostokat = QgsGeometry.fromRect(oczko["prostokat"])
         udzialy = {}
 
-        for typ, (geometria, silnik) in silniki.items():
-            if not silnik.intersects(prostokat.constGet()):
+        for typ, geometria in pasy.items():
+            if not geometria.boundingBoxIntersects(oczko["prostokat"]):
                 continue
 
             procent = geometria.intersection(prostokat).area() / pole_oczka * 100

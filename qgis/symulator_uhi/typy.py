@@ -23,6 +23,13 @@ ID_TYPOW = [t[0] for t in TYPY_TERENU]
 NAZWY_TYPOW = {t[0]: t[1] for t in TYPY_TERENU}
 LCZ_TYPOW = {t[0]: t[2] for t in TYPY_TERENU}
 
+# Kolory jak w uhi/teren.py.
+KOLORY_TYPOW = {
+    "park": "lightgreen", "forest": "darkgreen", "meadow": "#b5cc3a", "water": "deepskyblue",
+    "road": "gray", "house": "#d9c2a3", "block": "#b0b0b0", "highrise": "#8e8e8e",
+    "skyscraper": "#606060", "industrial": "dimgray", "plaza": "#c9b28a",
+}
+
 # Gdy obiekty różnych typów nakładają się, obszar wspólny dostaje typ
 # wcześniejszy na tej liście. Wąskie, wyraźne obiekty (woda, drogi, place)
 # idą przed szerokimi poligonami zagospodarowania, zabudowa przed zielenią.

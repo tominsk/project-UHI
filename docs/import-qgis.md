@@ -9,7 +9,8 @@ Jedno oczko siatki QGIS = jedno pole symulatora. Z każdego oczka importer bierz
 wygenerowana w symulatorze.
 
 **Najprościej: wtyczka QGIS „Symulator UHI”** (`qgis/`, instrukcja w
-`qgis/README.md`). Robi kroki 2–6 poniżej jednym algorytmem, także z jednej
+`qgis/README.md`). Algorytm „Siatka z OpenStreetMap” sam pobiera dane dla
+zaznaczonego obszaru. Wtyczka robi kroki 2–6 poniżej jednym algorytmem, także z jednej
 warstwy z klasą, np. Urban Atlas 2018. Poniżej jest ręczna droga i opis formatu,
 który wtyczka zapisuje.
 
