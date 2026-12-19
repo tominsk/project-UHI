@@ -299,6 +299,46 @@ GOTOWE_MIASTA = [
         ]
     },
     {
+        "id": "maleMiasto",
+        "ikona": "🏘️",
+        "nazwa": { "pl": "Małe miasto", "en": "Small town" },
+        "opis": {
+            "pl": "Prawie same domy z ogrodami, rynek z kilkoma kamienicami, trzy bloki i mały zakład. Wokół pola, lasy i wsie. Pokazuje, jak słaba jest wyspa ciepła w niskiej, luźnej zabudowie.",
+            "en": "Almost only houses with gardens, a market square with a few taller townhouses, three apartment blocks and a small factory. Fields, forests and villages around. Shows how weak the heat island is in low, open development."
+        },
+        "plan": [
+            "PPPPDDDDDRDDDDDPPPPP",
+            "PPDDDDDDDRDDDDDDDPPP",
+            "PDDDDDDDDRDDDDDDDDPP",
+            "PDDDPDDDDRDDDDDDDDDP",
+            "DDDDDDDDDRDDDDPPDDDD",
+            "DDDDDDDDDRDDDDPPDDDD",
+            "DDDDDDDDDRDDDDDDDDDD",
+            "DDDDDDDDBRBDDDDDDDDD",
+            "DDPDDDDBZZBDDDDDDDDD",
+            "DDDDDDDDZZBDDDDDDDDD",
+            "RRRRRRRRRRRRRRRRRRRR",
+            "DDDDDDDDBRDDDDDDDIID",
+            "DDDPPDDDDRDDDDDDDIID",
+            "DDDPPDDDDRDDDDDDDDDD",
+            "DDDDDDDDDRDDDDDBBDDD",
+            "PDDDDDDDDRDDDDDBDDDP",
+            "PDDDDDDDDRDDDDDDDDPP",
+            "PPDDDDDDDRDDDDDDDPPP",
+            "PPPDDDDDDRDDDDDDPPPP",
+            "PPPPPDDDDRDDDDPPPPPF"
+        ],
+        "pokrycia": { "house": { "house": 55, "park": 35, "road": 10 } },
+        "wysokosci": { "house": [4, 9], "block": [11, 16] },
+        "dzielnice": [
+            { "typ": "residential", "nazwa": { "pl": "Domy północne", "en": "Northern houses" }, "obszary": [[0, 9, 0, 19]] },
+            { "typ": "residential", "nazwa": { "pl": "Domy południowe", "en": "Southern houses" }, "obszary": [[10, 19, 0, 19]] },
+            { "typ": "cityCenter", "nazwa": { "pl": "Rynek", "en": "Market Square" }, "obszary": [[7, 11, 7, 10]] },
+            { "typ": "residential", "nazwa": { "pl": "Małe osiedle", "en": "Small estate" }, "obszary": [[14, 15, 15, 16]] },
+            { "typ": "industrial", "nazwa": { "pl": "Zakład", "en": "Factory" }, "obszary": [[11, 12, 17, 18]] }
+        ]
+    },
+    {
         "id": "betonowe",
         "ikona": "🧱",
         "nazwa": { "pl": "Betonowe śródmieście", "en": "Concrete downtown" },

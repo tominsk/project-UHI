@@ -79,7 +79,7 @@ class Serie(TestModelu):
         for zmiana, tekst in [
             ({"edycje": [{"pola": [400], "teren": "park"}]}, "edycja 1: pole 400"),
             ({"edycje": [{"prostokat": {"wiersze": [5, 2], "kolumny": [0, 1]}, "teren": "park"}]}, "edycja 1: prostokąt"),
-            ({"edycje": [{"teren": "park"}]}, '"pola" albo "prostokat"'),
+            ({"edycje": [{"teren": "park"}]}, '"pola", "prostokat", "dzielnica"'),
             ({"edycje": [{"pola": [1]}]}, '"teren", "pokrycie" albo "materialy"'),
             ({"edycje": [{"pola": [1], "teren": "zoo"}]}, "zoo"),
             ({"edycje": [{"pola": [1], "pokrycie": {"park": 10}}]}, "jest 10"),

@@ -1,0 +1,12 @@
+{
+    "nazwa": "dzielnice-1-zielone-srodmiescie",
+    "opis": "Śródmieście: place zamienione na skwery, w zabudowie zielone podwórka i drzewa.",
+    "ziarna": [1, 2, 3, 4, 5],
+    "miasto": { "gotowe": "miastoPrzemyslowe" },
+    "edycje": [
+        { "dzielnica": "Śródmieście", "zTerenu": "plaza", "pokrycie": { "park": 80, "plaza": 20 } },
+        { "dzielnica": "Śródmieście", "zTerenu": "block", "pokrycie": { "block": 60, "park": 25, "road": 15 } }
+    ],
+    "pogoda": "losowa",
+    "tury": 30
+}

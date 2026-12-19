@@ -463,6 +463,17 @@ class GotoweMiasta(TestModelu):
             self.assertEqual(len(dzielnice_planu(gotowe, 60)),
                              len(OTOCZENIA[gotowe["id"]]["dzielnice"]) + len(gotowe["dzielnice"]))
 
+    def test_male_miasto_jest_niskie_a_morze_nie_dominuje(self):
+        m = self.wczytaj("maleMiasto")
+        wyzsze = [p for p in m.miasto if p.teren["zabudowa"] and p.wysokosc > 10]
+        domy = [p for p in m.miasto if p.teren["id"] == "house"]
+        self.assertTrue(5 <= len(wyzsze) <= 15 and len(domy) > 250)
+        self.assertLessEqual(max(p.wysokosc for p in m.miasto), 16)
+
+        for n in (40, 60):
+            woda = sum(p.teren["id"] == "water" for p in self.wczytaj("miastoNadmorskie", n).miasto)
+            self.assertTrue(0.19 < woda / n ** 2 < 0.23, woda)
+
     def test_ulica_zabiera_czesc_pola_a_nie_cale(self):
         self.assertEqual(dodaj_ulice({"block": 70, "road": 20, "park": 10}, {"road": 100}),
                          {"block": 56, "road": 36, "park": 8})
