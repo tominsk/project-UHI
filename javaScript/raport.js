@@ -1,5 +1,5 @@
 // =====================================================================
-// raport.js — symulacja wybranej liczby tur i raport CSV
+// raport.js — symulacja wybranej liczby tur, z raportem CSV albo bez
 //
 // Tury liczy model (operacja "turyDoRaportu"), porcjami, żeby było widać
 // postęp. W index.html wczytaj ten plik PO main.js.
@@ -66,10 +66,11 @@ function pobierzCsv(nazwa, tekst) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Zawsze tyle wierszy, ile wpisano tur. W nowej symulacji pierwszym jest
-// tura 0 (obecny stan), np. 100 -> tury 0–99. Później: kolejne tury.
+// Bez raportu: symulacja przesuwa się o tyle tur, ile wpisano (100 -> tura 100).
+// Z raportem: zawsze tyle wierszy, ile wpisano tur. W nowej symulacji pierwszym
+// jest tura 0 (obecny stan), np. 100 -> tury 0–99. Później: kolejne tury.
 // Mapa odświeża się dopiero na końcu.
-async function symulujZRaportem(przycisk, pole) {
+async function symulujTury(przycisk, pole, zRaportem) {
     const liczbaTur = Number(pole.value);
 
     if (!Number.isInteger(liczbaTur) || liczbaTur < 1 || liczbaTur > MAKS_LICZBA_TUR) {
@@ -98,7 +99,7 @@ async function symulujZRaportem(przycisk, pole) {
 
             const wynik = await zapytaj("turyDoRaportu", {
                 ile: Math.min(TUR_NARAZ, liczbaTur - tury.length),
-                odObecnej: tury.length === 0 && stan.tura === 0
+                odObecnej: zRaportem && tury.length === 0 && stan.tura === 0
             });
 
             if (!wynik.ok) {
@@ -112,25 +113,28 @@ async function symulujZRaportem(przycisk, pole) {
             return;
         }
 
-        const bok = stan.rozmiar;
-        pobierzCsv(
-            `raport_${bok}x${bok}_tury_${tury[0].ziarno}-${stan.tura}.csv`,
-            zbudujCsv(tury.map(wierszRaportu))
-        );
+        if (zRaportem) {
+            const bok = stan.rozmiar;
+            pobierzCsv(
+                `raport_${bok}x${bok}_tury_${tury[0].ziarno}-${stan.tura}.csv`,
+                zbudujCsv(tury.map(wierszRaportu))
+            );
+        }
 
         renderujWszystko();
 
         const sekundy = ((performance.now() - start) / 1000).toFixed(1);
-        pokazKomunikat(stan.lang === "pl"
-            ? `Raport gotowy (${sekundy} s)`
-            : `Report ready (${sekundy} s)`);
+        const tekst = stan.lang === "pl"
+            ? (zRaportem ? "Raport gotowy" : "Symulacja gotowa")
+            : (zRaportem ? "Report ready" : "Simulation ready");
+        pokazKomunikat(`${tekst} (${sekundy} s)`);
     } finally {
         zaslona.remove();
     }
 }
 
-// Pole z liczbą tur i przycisk obok "Następna tura".
-(function dodajPrzyciskRaportu() {
+// Pole z liczbą tur i przyciski obok "Następna tura".
+(function dodajPrzyciskiSymulacji() {
     const pole = document.createElement("input");
     pole.type = "number";
     pole.min = "1";
@@ -138,27 +142,29 @@ async function symulujZRaportem(przycisk, pole) {
     pole.step = "1";
     pole.value = String(DOMYSLNA_LICZBA_TUR);
 
-    const przycisk = document.createElement("button");
-    przycisk.type = "button";
-    przycisk.className = el.nextTurnButton.className;
+    const [symuluj, raport] = [false, true].map(zRaportem => {
+        const przycisk = document.createElement("button");
+        przycisk.type = "button";
+        przycisk.className = el.nextTurnButton.className;
+        przycisk.addEventListener("click", () => symulujTury(przycisk, pole, zRaportem));
+        return przycisk;
+    });
 
     const podpisz = () => {
         const pl = stan.lang === "pl";
 
-        przycisk.textContent = pl ? "📄 Symuluj + raport" : "📄 Simulate + report";
+        symuluj.textContent = pl ? "⏩ Symuluj" : "⏩ Simulate";
+        raport.textContent = pl ? "📄 Symuluj + raport" : "📄 Simulate + report";
         pole.title = pl ? "Liczba tur do symulacji" : "Number of turns to simulate";
         pole.setAttribute("aria-label", pole.title);
     };
 
-    const uruchomRaport = () => symulujZRaportem(przycisk, pole);
-
     podpisz();
-    przycisk.addEventListener("click", uruchomRaport);
     pole.addEventListener("keydown", (zdarzenie) => {
         if (zdarzenie.key === "Enter") {
-            uruchomRaport();
+            raport.click();
         }
     });
     el.langButton.addEventListener("click", podpisz);
-    el.nextTurnButton.after(pole, przycisk);
+    el.nextTurnButton.after(pole, symuluj, raport);
 })();
