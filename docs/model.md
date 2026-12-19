@@ -261,7 +261,8 @@ Santamourisa (2014): +0,1 albedo miasta ≈ −0,3°C średniej temperatury
 powietrza. Wartość zimowa wynika z ok. 6 razy mniejszego promieniowania
 w Polsce zimą. Albedo to typowe wartości po kilku latach użytkowania,
 a `e_mat` przyjęto umownie. Liczby trzeba sprawdzić w źródłach przed użyciem
-w pracy i skalibrować (v0.4).
+w pracy i skalibrować (v0.4). Lista prac i porównanie
+z założeniami modelu: [literatura-materialy.md](literatura-materialy.md).
 
 Skutek w mieście mieszanym (35% zabudowy średniej, 35% domów, 5%
 przemysłu, 15% parków, 10% wody; ziarno 11, pogoda losowa, start 1 czerwca
