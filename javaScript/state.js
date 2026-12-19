@@ -15,8 +15,8 @@ const stan = {
     ziarno: 0,
 
     // Siatka pól, wiersz po wierszu od północy. Pole:
-    // { teren (wpis z typyTerenu), pokrycie, materialy: { dach, nawierzchnia }, wysokosc,
-    //   district, wCieniu, temperatura, skladniki, historiaTemperatur }
+    // { teren (wpis z typyTerenu), pokrycie, materialy: { dach, nawierzchnia, elewacja },
+    //   wysokosc, district, wCieniu, temperatura, skladniki, historiaTemperatur }
     // skladniki.docelowa — temperatura, do której pole dąży w kolejnych turach;
     // district = id dzielnicy z stan.dzielnice albo null.
     miasto: [],

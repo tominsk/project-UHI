@@ -24,6 +24,7 @@ Wersje zapisu:
              i mrozów wywołane ręcznie (klimat.py). Starsze pliki: brak anomalii.
   7        — jak 6 + pole.materialy: { dach, nawierzchnia } (materialy.py).
              Brak albo nieznany materiał = "standard".
+  8        — jak 7 + pole.materialy.elewacja. Starsze pliki: "standard".
 """
 
 import json

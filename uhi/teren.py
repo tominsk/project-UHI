@@ -14,7 +14,7 @@ Każdy typ terenu opisuje się wyłącznie danymi:
                       terenów lądowych (1,2 — jak teren podmiejski), większa
                       tylko dla wody (2,5)
   przepuszczalnoscWiatru, albedo — zarezerwowane na v0.3 (dziś nieużywane);
-                      albedo dachów i nawierzchni: materialy.py
+                      albedo dachów, nawierzchni i elewacji: materialy.py
 """
 
 import math

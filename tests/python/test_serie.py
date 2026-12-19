@@ -56,6 +56,10 @@ class Serie(TestModelu):
         self.assertTrue(any(p["dach"] == "coolRoof" and p["wplyw_materialow_C"] < 0 for p in d["pola"]))
         self.assertBladScenariusza("coolRoof", {**s, "edycje": [{"pola": [0], "materialy": {"dach": "zloto"}}]})
 
+        sciany = symuluj({**s, "edycje": [{"pola": list(range(400)), "materialy": {"elewacja": "lightPlaster"}}]}, 1)
+        self.assertEqual({p["elewacja"] for p in bez["pola"]}, {"standard"})
+        self.assertTrue(any(p["elewacja"] == "lightPlaster" and p["wplyw_materialow_C"] < 0 for p in sciany["pola"]))
+
     def test_parametry(self):
         s = scenariusz("przyklad-A-bez-parku.json", tury=3)
         a, b = symuluj(s, 1), symuluj({**s, "parametry": {"teren.block.lato": 2.5}}, 1)

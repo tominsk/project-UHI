@@ -51,6 +51,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         self.typy_terenu = deepcopy(teren.TYPY_TERENU)
         self.tereny = {t["id"]: t for t in self.typy_terenu}
         self.wplyw_albedo = deepcopy(materialy.WPLYW_ALBEDO)
+        self.elewacja = deepcopy(materialy.ELEWACJA)
         self.materialy = deepcopy(materialy.MATERIALY)
 
         # Stan symulacji
@@ -341,6 +342,11 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
             # Przebieg sinusoidalny schodzi w styczniu odrobinę poniżej średniej
             # zimowej; max(0, …) pilnuje, żeby chłodzenie nie zmieniło znaku.
             kappa = max(0, self._sezonowo(self.wplyw_albedo["lato"], self.wplyw_albedo["zima"], dzien_roku))
+
+            if rodzaj == "elewacja":
+                kappa *= self.elewacja["ucieczkaOdbitego"] * max(0, self._sezonowo(
+                    self.elewacja["naslonecznienieLato"], self.elewacja["naslonecznienieZima"], dzien_roku))
+
             parowanie = max(0, self._sezonowo(material["chlodzenie"], 0, dzien_roku))
 
             for typ, procent in pokrycie.items():

@@ -45,16 +45,17 @@ const texts = {
         applyCoverage: "Zastosuj pokrycie",
         coverageMustBe100: "Suma pokrycia musi wynosić 100% (jest {suma}%).",
         coverageApplied: "Zastosowano pokrycie do pól: {n}.",
-        // materiały dachów i nawierzchni (uhi/materialy.py)
+        // materiały dachów, nawierzchni i elewacji (uhi/materialy.py)
         materialsTitle: "Materiały pola",
         materialsHint: "Dotyczy zaznaczonych pól. Materiał standardowy to typowy dla danego terenu; inne dodają albo odejmują ułamek stopnia, najwięcej latem przy słońcu i ciszy.",
         roofMaterial: "Dach",
         pavementMaterial: "Nawierzchnia",
+        facadeMaterial: "Elewacja",
         materialKeep: "— bez zmian —",
         applyMaterials: "Zastosuj materiały",
         materialsApplied: "Zmieniono materiały na polach: {n}.",
         materialsSkipped: "Pominięto pola bez takiej powierzchni: {n}.",
-        materialsNothing: "Wybierz materiał dachu albo nawierzchni.",
+        materialsNothing: "Wybierz materiał dachu, nawierzchni albo elewacji.",
         materialsNoSurface: "Zaznaczone pola nie mają takiej powierzchni (np. park nie ma dachów).",
         materialsImpact: "Wpływ materiałów",
         tipMaterials: "Materiały",
@@ -71,6 +72,14 @@ const texts = {
             concrete: "Jasny beton",
             coolPavement: "Powłoka odbijająca",
             grassPaver: "Ażurowa z trawą"
+        },
+        facades: {
+            standard: "Standardowa",
+            darkFacade: "Ciemna elewacja",
+            brickFacade: "Cegła",
+            lightPlaster: "Jasny tynk",
+            glassFacade: "Szkło",
+            greenFacade: "Zielona elewacja"
         },
         // generator (lewy panel)
         generator: "Generator",
@@ -162,7 +171,7 @@ const texts = {
             pogoda: "Pogoda",
             anomalie: "Losowe fale upałów i mrozów",
             progi: "Progi i cień",
-            materialy: "Materiały dachów i nawierzchni",
+            materialy: "Materiały dachów, nawierzchni i elewacji",
             teren: "Typy terenu"
         },
         paramsNone: "Wszystkie parametry mają wartości domyślne.",
@@ -406,16 +415,17 @@ const texts = {
         applyCoverage: "Apply coverage",
         coverageMustBe100: "Coverage must add up to 100% (currently {suma}%).",
         coverageApplied: "Coverage applied to fields: {n}.",
-        // roof and pavement materials (uhi/materialy.py)
+        // roof, pavement and facade materials (uhi/materialy.py)
         materialsTitle: "Field materials",
         materialsHint: "Applies to the selected fields. The standard material is the one typical of the terrain; others add or subtract a fraction of a degree, most in summer with sun and calm air.",
         roofMaterial: "Roof",
         pavementMaterial: "Pavement",
+        facadeMaterial: "Facade",
         materialKeep: "— unchanged —",
         applyMaterials: "Apply materials",
         materialsApplied: "Materials changed on fields: {n}.",
         materialsSkipped: "Skipped fields without such a surface: {n}.",
-        materialsNothing: "Choose a roof or pavement material.",
+        materialsNothing: "Choose a roof, pavement or facade material.",
         materialsNoSurface: "The selected fields have no such surface (e.g. a park has no roofs).",
         materialsImpact: "Material impact",
         tipMaterials: "Materials",
@@ -432,6 +442,14 @@ const texts = {
             concrete: "Light concrete",
             coolPavement: "Reflective coating",
             grassPaver: "Grass pavers"
+        },
+        facades: {
+            standard: "Standard",
+            darkFacade: "Dark facade",
+            brickFacade: "Brick",
+            lightPlaster: "Light plaster",
+            glassFacade: "Glass",
+            greenFacade: "Green facade"
         },
         // generator (left panel)
         generator: "Generator",
@@ -523,7 +541,7 @@ const texts = {
             pogoda: "Weather",
             anomalie: "Random heat and cold waves",
             progi: "Thresholds and shadow",
-            materialy: "Roof and pavement materials",
+            materialy: "Roof, pavement and facade materials",
             teren: "Terrain types"
         },
         paramsNone: "All parameters have their default values.",

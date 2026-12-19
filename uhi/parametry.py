@@ -97,9 +97,12 @@ def _lista_parametrow(m):
         P("progi.wysokoscCienia", m.config, "PROG_WYSOKOSCI_CIENIA", 0, 1000, "m"),
         P("progi.karaCienia", m.config, "KARA_CIENIA", -10, 10, "°C"),
 
-        # materiały dachów i nawierzchni
+        # materiały dachów, nawierzchni i elewacji
         P("materialy.wplywAlbedoLato", m.wplyw_albedo, "lato", 0, 20, "°C"),
         P("materialy.wplywAlbedoZima", m.wplyw_albedo, "zima", 0, 20, "°C"),
+        P("materialy.naslonecznienieElewacjiLato", m.elewacja, "naslonecznienieLato", 0, 2),
+        P("materialy.naslonecznienieElewacjiZima", m.elewacja, "naslonecznienieZima", 0, 2),
+        P("materialy.ucieczkaOdbitego", m.elewacja, "ucieczkaOdbitego", 0, 1),
     ]
 
     for materialy in m.materialy.values():

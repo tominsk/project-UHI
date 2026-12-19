@@ -70,7 +70,7 @@ Modyfikator typu terenu zmienia się w ciągu roku:
 Czynnik 0,899 to średnia cosinusa w 92-dniowej porze wokół maksimum, dzięki
 czemu średnie M_k z lata i zimy są dokładnie równe `L_k` i `Z_k`.
 `M_chm`, `M_wiatr` — modyfikatory pogody (jednakowe dla wszystkich pól);
-`M_cień` = 0 od C2 (p. 6). `M_mat,i` — materiały dachów i nawierzchni, p. 4.7. `f_UHI`, `M_chm(d)`, `M_wiatr(d)` i anomalia `a(t)` — p. 4.6.
+`M_cień` = 0 od C2 (p. 6). `M_mat,i` — materiały dachów, nawierzchni i elewacji, p. 4.7. `f_UHI`, `M_chm(d)`, `M_wiatr(d)` i anomalia `a(t)` — p. 4.6.
 
 ### 4.3. Krok czasu: bezwładność i wymiana ciepła z sąsiadami
 
@@ -199,19 +199,21 @@ Skutek (10 ziaren × 10 lat): serii ≥ 3 dni z anomalią ≥ +4°C jest
 0,96 na lato (bez losowych fal 0,43), serii ≥ 3 dni ≤ −6°C — 0,91 na zimę
 (0,50); dni z anomalią > +6°C latem 2,2% (0,4%), < −9°C zimą 2,7% (0,6%).
 
-### 4.7. Materiały dachów i nawierzchni
+### 4.7. Materiały dachów, nawierzchni i elewacji
 
-Każde pole ma materiał dachu i nawierzchni (`uhi/materialy.py`).
+Każde pole ma materiał dachu, nawierzchni i elewacji (`uhi/materialy.py`).
 Materiał **standardowy** jest typowy dla danego terenu i ma już swój udział
 w zmierzonym modyfikatorze LCZ, więc jego dodatek wynosi dokładnie 0. Inne
 materiały dodają różnicę względem standardowego:
 
-    M_mat(d) = − Σ_k (p_k / 100) · Σ_s u_ks · [ κ(d) · (α_mat − α_ks) + e_mat(d) ]
+    M_mat(d) = − Σ_k (p_k / 100) · Σ_s u_ks · [ κ(d) · g_s(d) · (α_mat − α_ks) + e_mat(d) ]
 
-- `s` — dach albo nawierzchnia; `u_ks` — udział tej powierzchni w typie
-  terenu `k`: środki zakresów λB i λI z tab. 5.2,
+- `s` — dach, nawierzchnia albo elewacja; `u_ks` — m² tej powierzchni na m²
+  terenu typu `k`: dla dachów i nawierzchni środki zakresów λB i λI z tab. 5.2,
+  dla elewacji 2 · (H/W) · (1 − λB) (niżej),
+- `g_s` — 1 dla dachu i nawierzchni; dla elewacji nasłonecznienie · ucieczka,
 - `α_ks` — albedo typowe: dachy 0,20; nawierzchnie w zabudowie 0,12; droga
-  0,08; plac 0,15,
+  0,08; plac 0,15; elewacje 0,30,
 - `κ` — spadek średniej dobowej temperatury powietrza przy wzroście albedo
   o 1,0: **3°C latem**, **0,5°C zimą**, przebieg roczny jak M_k(d) w p. 4.2,
 - `e_mat` — chłodzenie parowaniem latem (zimą 0), gdyby materiał pokrywał
@@ -224,6 +226,36 @@ materiały dodają różnicę względem standardowego:
 | biały (chłodny) | 0,65 | 0 | | powłoka odbijająca | 0,45 | 0 |
 | zielony | 0,20 | 0,8 | | ażurowa z trawą | 0,20 | 0,5 |
 
+| Elewacja (z oknami) | albedo | e [°C] |
+|---|---|---|
+| ciemna | 0,12 | 0 |
+| cegła | 0,25 | 0 |
+| jasny tynk | 0,60 | 0 |
+| szkło | 0,15 | 0 |
+| zielona | 0,20 | 0,2 |
+
+**Elewacje.** Ściana dostaje mniej słońca niż dach i część odbitego przez nią
+światła trafia w ulicę oraz sąsiednie budynki, dlatego
+
+    g_elewacji(d) = nasłonecznienie(d) · ucieczka
+
+- nasłonecznienie: promieniowanie na m² ściany względem m² powierzchni
+  poziomej, średnio dla wszystkich kierunków i z zacienieniem: **0,25 latem**,
+  **0,5 zimą** (niskie Słońce),
+- ucieczka: część odbitego światła, która wraca do nieba: **0,5**.
+
+| teren | H/W | λB | m² ścian na m² terenu |
+|---|---|---|---|
+| dom jednorodzinny (LCZ 6) | 0,5 | 0,30 | 0,70 |
+| zabudowa średnia (LCZ 2) | 1,4 | 0,55 | 1,26 |
+| zabudowa wysoka (LCZ 4) | 1,0 | 0,30 | 1,40 |
+| wieżowiec (LCZ 1) | 2,0 | 0,50 | 2,00 |
+| przemysł (LCZ 8) | 0,2 | 0,40 | 0,24 |
+
+H/W to środki zakresów klas LCZ (LCZ 1: dolna granica). Elewacje zależą od
+klasy terenu, a nie od wysokości wpisanej w polu. Oba czynniki `g` to wartości
+umowne, zmieniane parametrami `materialy.*`.
+
 **Status: szacunek.** `κ` latem odpowiada rzędowi wielkości z przeglądu
 Santamourisa (2014): +0,1 albedo miasta ≈ −0,3°C średniej temperatury
 powietrza. Wartość zimowa wynika z ok. 6 razy mniejszego promieniowania
@@ -232,16 +264,25 @@ a `e_mat` przyjęto umownie. Liczby trzeba sprawdzić w źródłach przed użyci
 w pracy i skalibrować (v0.4).
 
 Skutek w mieście mieszanym (35% zabudowy średniej, 35% domów, 5%
-przemysłu, reszta zieleń i woda; ziarno 11), zmiana **wszystkich** pól, średnia
-miasta w lipcu / styczniu:
+przemysłu, 15% parków, 10% wody; ziarno 11, pogoda losowa, start 1 czerwca
+2026), zmiana **wszystkich** pól, średnia miasta w pierwszym lipcu / styczniu:
 
 | zmiana | lipiec | styczeń |
 |---|---|---|
-| ciemna papa | +0,13°C | +0,01°C |
-| zielone dachy | −0,29°C | 0,00°C |
-| białe dachy | −0,48°C | −0,05°C |
-| powłoka odbijająca na nawierzchniach | −0,59°C | −0,06°C |
-| białe dachy i powłoka odbijająca | −1,08°C | −0,12°C |
+| ciemna papa | +0,10°C | +0,01°C |
+| zielone dachy | −0,22°C | 0,00°C |
+| białe dachy | −0,37°C | −0,05°C |
+| powłoka odbijająca na nawierzchniach | −0,45°C | −0,06°C |
+| białe dachy i powłoka odbijająca | −0,81°C | −0,10°C |
+| ciemne elewacje | +0,04°C | +0,01°C |
+| elewacje z cegły | +0,01°C | 0,00°C |
+| szklane elewacje | +0,03°C | +0,01°C |
+| elewacje z jasnego tynku | −0,06°C | −0,02°C |
+| zielone elewacje | −0,10°C | +0,01°C |
+| białe dachy, powłoka odbijająca i jasny tynk | −0,88°C | −0,12°C |
+
+Zielona elewacja jest ciemniejsza od typowej, więc zimą, bez parowania, wypada
+minimalnie cieplej.
 
 ## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 
@@ -309,7 +350,7 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 |---|---|---|---|
 | tło klimatyczne | 9,02 / 10,69 / 197,8 | **dane** (normy 1991–2020) | wybór miasta w generatorze (v0.2) |
 | modyfikatory terenu | tab. 5.1 | **pomiar** (3 klasy) / szacunek z literatury (7 klas) | kalibracja (v0.4) |
-| materiały dachów i nawierzchni | κ 3 / 0,5°C; albedo i parowanie w p. 4.7 | szacunek | źródła i kalibracja (v0.4), bilans energii (v0.3) |
+| materiały dachów, nawierzchni i elewacji | κ 3 / 0,5°C; albedo, parowanie i geometria ścian w p. 4.7 | szacunek | źródła i kalibracja (v0.4), bilans energii (v0.3) |
 | bezwładność `C` | 1,2 ląd, 2,5 woda | umowna; jednakowa dla lądu z braku danych o różnicach | kalibracja (v0.4) |
 | wymiana z sąsiadami `k` | 0,03 / dzień | umowna, ograniczona stabilnością | kalibracja (v0.4) |
 | modyfikatory pogody | zachmurzenie ±2, wiatr −2…+2°C (latem; zimą znak przeciwny), średnia 0 | umowne; jednakowe dla pól | dane pogodowe z pliku (v0.2) |
@@ -393,7 +434,8 @@ mniej latem niż w tabeli D1, bo w losowaniu pól jest już łąka.
    ciepła w masywnych materiałach i jego nocne oddawanie wymaga kroku
    godzinowego (v0.3). Efekt jasnych nawierzchni w gęstej zabudowie jest
    prawdopodobnie zawyżony: model nie uwzględnia zacienienia ulic ani
-   pochłaniania odbitego światła przez ściany.
+   pochłaniania odbitego światła przez ściany. Szklane elewacje są
+   uproszczone: model nie liczy ciepła oddawanego przez klimatyzację.
 
 ## Bibliografia
 

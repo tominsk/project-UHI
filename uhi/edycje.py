@@ -22,7 +22,7 @@ from .teren import TYPY_DZIELNIC, dominujacy_typ, generuj_pokrycie, losuj_wysoko
 class Pole:
     teren: dict                          # wpis z TYPY_TERENU (dominujący typ pokrycia)
     pokrycie: dict                       # {id terenu: %}, suma 100
-    materialy: dict                      # {"dach", "nawierzchnia"}
+    materialy: dict                      # {"dach", "nawierzchnia", "elewacja"}
     wysokosc: float                      # m
     temperatura: Optional[float]         # °C
     dzielnica: Optional[int] = None      # id z Model.dzielnice
@@ -204,7 +204,8 @@ class EdycjeMixin:
             lambda pole, strumien: self._ustaw_pokrycie(pole, czyste, strumien))
 
     def zmien_materialy(self, indeksy, zmiana):
-        """zmiana = {"dach": id, "nawierzchnia": id}; brak klucza = bez zmian.
+        """zmiana = {"dach": id, "nawierzchnia": id, "elewacja": id}; brak klucza
+        = bez zmian.
 
         Pola, które nie mają danej powierzchni (np. dachów w parku), są
         pomijane. Zwraca {"zmienione", "pominiete"} — liczby pól.

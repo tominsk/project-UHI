@@ -110,7 +110,7 @@ gantt
 ## v0.5 — Scenariusze (IX – XII 2027)
 
 - [ ] Porównanie A/B przy identycznym wymuszeniu pogodowym
-- [ ] Warianty: zamiana X% powierzchni uszczelnionych na zieleń, zielone dachy, chłodne dachy (albedo), drzewa uliczne, zbiornik wodny, zagęszczenie zabudowy — częściowo: materiały dachów i nawierzchni gotowe (docs/model.md p. 4.7)
+- [ ] Warianty: zamiana X% powierzchni uszczelnionych na zieleń, zielone dachy, chłodne dachy (albedo), drzewa uliczne, zbiornik wodny, zagęszczenie zabudowy — częściowo: materiały dachów, nawierzchni i elewacji gotowe (docs/model.md p. 4.7)
 - [ ] Wskaźniki: ΔT, intensywność UHI, % pól przegrzanych, godziny powyżej progu
 - [ ] Stopniogodziny chłodzenia (CDH) w dzielnicach jako przybliżenie zapotrzebowania na chłodzenie
 - [ ] Serie Monte Carlo i przedziały niepewności
