@@ -10,7 +10,7 @@
 
 const ELEMENTY_ANOMALII = [
     "anomalyPreset", "anomalyValue", "anomalyDays", "anomalyStart", "anomalyToday",
-    "anomalyClouds", "anomalyWind", "anomalyAdd", "anomalyMessage", "anomalyNow", "anomaliesList",
+    "anomalyClouds", "anomalyWind", "anomalyAdd", "anomalyMessage", "anomalyNow", "anomaliesListTitle", "anomaliesList",
     "randomChances", "randomApply", "randomMessage", "randomYearTitle", "randomList"
 ];
 
@@ -245,6 +245,8 @@ function renderujAnomalie() {
         wywolana: "anomalyNowManual", brak: "anomalyNowNone", fala: "anomalyNowRandomWave", losowa: "anomalyNowRandom"
     };
     el.anomalyNow.textContent = t(klucze[zrodlo], { v: fmtZnak(wartosc) });
+
+    el.anomaliesListTitle.textContent = t("anomaliesList", { n: stan.anomalie.length });
 
     renderujLosoweFale();
 

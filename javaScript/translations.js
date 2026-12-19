@@ -100,7 +100,7 @@ const texts = {
         seedInvalid: "Ziarno musi być liczbą całkowitą od 0 do {maks}.",
         confirmGenerate: "Wygenerować nowe miasto?\nObecna mapa, dzielnice, historia i Cofnij zostaną zastąpione. Tej operacji nie można cofnąć.",
         // parametry modelu (lewy panel, parametry.js)
-        anomaliesTitle: "Anomalie pogodowe",
+        anomaliesTitle: "Wywołaj anomalię",
         anomaliesIntro: "Wywołaj falę upałów albo mrozów: masa powietrza przesuwa temperaturę całego obszaru (miasta i terenu podmiejskiego) na zadaną liczbę dni. W tym czasie zastępuje losową anomalię. Wyż (bezchmurnie, cisza) dodatkowo wzmacnia wyspę ciepła. Temperatury dochodzą do nowej wartości przez kilka dni (bezwładność).",
         anomalyPreset: "Wzorzec",
         anomalyPresets: {
@@ -118,7 +118,7 @@ const texts = {
         anomalyRandomWeather: "losowa",
         anomalyAdd: "⚡ Wywołaj anomalię",
         anomalyAdded: "Dodano anomalię: {od} – {do}. Przejdź kolejne tury, żeby zobaczyć jej skutki.",
-        anomaliesList: "Wywołane anomalie",
+        anomaliesList: "Wywołane anomalie ({n})",
         anomaliesEmpty: "Brak — działa tylko losowa zmienność pogody.",
         anomalyState: { active: "trwa", planned: "zaplanowana", finished: "zakończona" },
         anomalyEndToday: "Zakończ dziś",
@@ -147,7 +147,7 @@ const texts = {
         anomalyRandomLabel: "losowa",
         loadBadAnomalies: "niepoprawne anomalie w pliku",
         paramsTab: "Parametry",
-        paramsTitle: "Parametry modelu",
+        paramsAbout: "Jak zmieniać parametry",
         paramsIntro: "Każdą liczbę modelu możesz tu zmienić. Wartości domyślne pochodzą z literatury albo są oznaczone w docs/model.md jako umowne; zmienione ręcznie nie mają źródła, więc nadają się do eksperymentów i analizy wrażliwości. Zastosowanie zmian cofa symulację do tury 0. Wysokości działają tylko na nowo tworzone pola.",
         paramsApply: "Zastosuj",
         paramsReset: "Domyślne",
@@ -458,7 +458,7 @@ const texts = {
         seedInvalid: "The seed must be a whole number from 0 to {maks}.",
         confirmGenerate: "Generate a new city?\nThe current map, districts, history and undo stack will be replaced. This cannot be undone.",
         // model parameters (left panel, parametry.js)
-        anomaliesTitle: "Weather anomalies",
+        anomaliesTitle: "Trigger an anomaly",
         anomaliesIntro: "Trigger a heat or cold wave: an air mass shifts the temperature of the whole area (city and suburbs) for the chosen number of days, replacing the random anomaly. A high (clear sky, calm) also strengthens the heat island. Temperatures approach the new value over several days (inertia).",
         anomalyPreset: "Preset",
         anomalyPresets: {
@@ -476,7 +476,7 @@ const texts = {
         anomalyRandomWeather: "random",
         anomalyAdd: "⚡ Trigger anomaly",
         anomalyAdded: "Anomaly added: {od} – {do}. Advance turns to see its effect.",
-        anomaliesList: "Triggered anomalies",
+        anomaliesList: "Triggered anomalies ({n})",
         anomaliesEmpty: "None — only random weather variability.",
         anomalyState: { active: "active", planned: "planned", finished: "finished" },
         anomalyEndToday: "End today",
@@ -505,7 +505,7 @@ const texts = {
         anomalyRandomLabel: "random",
         loadBadAnomalies: "invalid anomalies in the file",
         paramsTab: "Parameters",
-        paramsTitle: "Model parameters",
+        paramsAbout: "How to change parameters",
         paramsIntro: "You can change every number of the model here. Default values come from the literature or are marked as assumptions in docs/model.md; values changed by hand have no source, so use them for experiments and sensitivity analysis. Applying changes resets the simulation to turn 0. Heights only affect newly created fields.",
         paramsApply: "Apply",
         paramsReset: "Defaults",

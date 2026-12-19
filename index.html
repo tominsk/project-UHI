@@ -82,40 +82,43 @@
 
         <div id="editPanel" data-left-panel="edit">
 
-        <p id="selectedInfo" class="selected-info"></p>
+            <p id="selectedInfo" class="selected-info"></p>
 
-        <label for="terrainSelect" data-i18n="terrainType"></label>
-        <select id="terrainSelect"></select>
+            <details open>
+                <summary data-i18n="terrainType"></summary>
 
-        <button id="changeTerrainButton" data-i18n="changeTerrain"></button>
+                <select id="terrainSelect" data-i18n-title="terrainType"></select>
 
-        <details>
-            <summary data-i18n="coverageTitle"></summary>
+                <button id="changeTerrainButton" data-i18n="changeTerrain"></button>
+            </details>
 
-            <div id="coverageRows"></div>
+            <details>
+                <summary data-i18n="coverageTitle"></summary>
 
-            <p id="coverageSum"></p>
+                <div id="coverageRows"></div>
 
-            <button id="applyCoverage" data-i18n="applyCoverage"></button>
+                <p id="coverageSum"></p>
 
-            <p id="coverageMessage" class="message" role="status"></p>
-        </details>
+                <button id="applyCoverage" data-i18n="applyCoverage"></button>
 
-        <details id="materialsSection">
-            <summary data-i18n="materialsTitle"></summary>
+                <p id="coverageMessage" class="message" role="status"></p>
+            </details>
 
-            <p class="hint" data-i18n="materialsHint"></p>
+            <details id="materialsSection">
+                <summary data-i18n="materialsTitle"></summary>
 
-            <label for="roofSelect" data-i18n="roofMaterial"></label>
-            <select id="roofSelect"></select>
+                <p class="hint" data-i18n="materialsHint"></p>
 
-            <label for="pavementSelect" data-i18n="pavementMaterial"></label>
-            <select id="pavementSelect"></select>
+                <label for="roofSelect" data-i18n="roofMaterial"></label>
+                <select id="roofSelect"></select>
 
-            <button id="applyMaterials" data-i18n="applyMaterials"></button>
+                <label for="pavementSelect" data-i18n="pavementMaterial"></label>
+                <select id="pavementSelect"></select>
 
-            <p id="materialsMessage" class="message" role="status"></p>
-        </details>
+                <button id="applyMaterials" data-i18n="applyMaterials"></button>
+
+                <p id="materialsMessage" class="message" role="status"></p>
+            </details>
 
         </div>
 
@@ -123,24 +126,27 @@
 
         <div id="districtsEditPanel" data-left-panel="districts" hidden>
 
-            <h3 data-i18n="districtsTitle"></h3>
-
-            <label for="districtTypeSelect" data-i18n="districtType"></label>
-            <select id="districtTypeSelect"></select>
-
-            <input type="text" id="districtName" autocomplete="off">
-
-            <button id="createDistrict" data-i18n="createDistrict"></button>
-
-            <hr class="soft">
-
             <p id="districtSelectedInfo" class="selected-info"></p>
 
-            <label for="districtSelect" data-i18n="districtAssignLabel"></label>
-            <select id="districtSelect"></select>
+            <details>
+                <summary data-i18n="createDistrict"></summary>
 
-            <button id="assignDistrict" data-i18n="assignDistrict"></button>
-            <button id="deleteDistrict" class="danger" data-i18n="deleteDistrict"></button>
+                <label for="districtTypeSelect" data-i18n="districtType"></label>
+                <select id="districtTypeSelect"></select>
+
+                <input type="text" id="districtName" autocomplete="off">
+
+                <button id="createDistrict" data-i18n="createDistrict"></button>
+            </details>
+
+            <details>
+                <summary data-i18n="districtAssignLabel"></summary>
+
+                <select id="districtSelect" data-i18n-title="districtAssignLabel"></select>
+
+                <button id="assignDistrict" data-i18n="assignDistrict"></button>
+                <button id="deleteDistrict" class="danger" data-i18n="deleteDistrict"></button>
+            </details>
 
         </div>
 
@@ -150,48 +156,50 @@
 
             <!-- GOTOWE MIASTA (uhi/miasta.py) -->
 
-            <h3 data-i18n="cityPresetsTitle"></h3>
+            <details>
+                <summary data-i18n="cityPresetsTitle"></summary>
 
-            <p class="hint" data-i18n="cityPresetsIntro"></p>
+                <p class="hint" data-i18n="cityPresetsIntro"></p>
 
-            <label for="cityPreset" data-i18n="cityPreset"></label>
-            <select id="cityPreset"></select>
+                <label for="cityPreset" data-i18n="cityPreset"></label>
+                <select id="cityPreset"></select>
 
-            <label for="cityPresetSize" data-i18n="mapSize"></label>
-            <select id="cityPresetSize"></select>
+                <label for="cityPresetSize" data-i18n="mapSize"></label>
+                <select id="cityPresetSize"></select>
 
-            <div class="city-preset">
-                <canvas id="cityPresetPreview" width="120" height="120" aria-hidden="true"></canvas>
-                <p id="cityPresetDescription"></p>
-            </div>
+                <div class="city-preset">
+                    <canvas id="cityPresetPreview" width="120" height="120" aria-hidden="true"></canvas>
+                    <p id="cityPresetDescription"></p>
+                </div>
 
-            <button id="loadCityPreset" data-i18n="loadCityPreset"></button>
+                <button id="loadCityPreset" data-i18n="loadCityPreset"></button>
 
-            <p id="cityPresetMessage" class="message" role="status"></p>
+                <p id="cityPresetMessage" class="message" role="status"></p>
+            </details>
 
-            <hr>
+            <details>
+                <summary data-i18n="generatorTitle"></summary>
 
-            <h3 data-i18n="generatorTitle"></h3>
+                <p class="hint" data-i18n="generatorIntro"></p>
 
-            <p class="hint" data-i18n="generatorIntro"></p>
+                <label for="generatorSize" data-i18n="mapSize"></label>
+                <select id="generatorSize"></select>
 
-            <label for="generatorSize" data-i18n="mapSize"></label>
-            <select id="generatorSize"></select>
+                <div id="generatorRows"></div>
 
-            <div id="generatorRows"></div>
+                <p id="generatorSum"></p>
 
-            <p id="generatorSum"></p>
+                <div class="seed-row">
+                    <label for="seedInput" data-i18n="seedLabel"></label>
+                    <input id="seedInput" type="text" inputmode="numeric" autocomplete="off">
+                    <button id="useCurrentSeed" type="button" data-i18n="useCurrentSeed" data-i18n-title="useCurrentSeedTitle"></button>
+                </div>
 
-            <div class="seed-row">
-                <label for="seedInput" data-i18n="seedLabel"></label>
-                <input id="seedInput" type="text" inputmode="numeric" autocomplete="off">
-                <button id="useCurrentSeed" type="button" data-i18n="useCurrentSeed" data-i18n-title="useCurrentSeedTitle"></button>
-            </div>
+                <button id="generatorEqual" data-i18n="generatorEqual" data-i18n-title="generatorEqualTitle"></button>
+                <button id="generateCity" data-i18n="generateCity"></button>
 
-            <button id="generatorEqual" data-i18n="generatorEqual" data-i18n-title="generatorEqualTitle"></button>
-            <button id="generateCity" data-i18n="generateCity"></button>
-
-            <p id="generatorMessage" class="message" role="status"></p>
+                <p id="generatorMessage" class="message" role="status"></p>
+            </details>
 
         </div>
 
@@ -199,61 +207,73 @@
 
         <div id="weatherPanel" data-left-panel="weather" hidden>
 
-            <label for="weatherSelect" data-i18n="weatherSelectLabel"></label>
-            <select id="weatherSelect"></select>
-            <select id="windSelect" data-i18n-title="wind"></select>
+            <p id="anomalyNow" class="anomaly-now"></p>
 
-            <button id="applyClimate" data-i18n="applyClimate" data-i18n-title="applyClimateTitle"></button>
-            <button id="randomClimate" data-i18n="randomClimate" data-i18n-title="randomClimateTitle"></button>
+            <details>
+                <summary data-i18n="weatherSelectLabel"></summary>
+
+                <select id="weatherSelect" data-i18n-title="weather"></select>
+                <select id="windSelect" data-i18n-title="wind"></select>
+
+                <button id="applyClimate" data-i18n="applyClimate" data-i18n-title="applyClimateTitle"></button>
+                <button id="randomClimate" data-i18n="randomClimate" data-i18n-title="randomClimateTitle"></button>
+            </details>
 
             <details>
                 <summary data-i18n="weatherEffects"></summary>
                 <div id="weatherEffects"></div>
             </details>
 
-            <hr>
+            <details>
+                <summary data-i18n="anomaliesTitle"></summary>
 
-            <h3 data-i18n="anomaliesTitle"></h3>
+                <p class="hint" data-i18n="anomaliesIntro"></p>
 
-            <p class="hint" data-i18n="anomaliesIntro"></p>
+                <div class="anomaly-form">
+                    <label for="anomalyPreset" data-i18n="anomalyPreset"></label>
+                    <select id="anomalyPreset"></select>
 
-            <p id="anomalyNow" class="anomaly-now"></p>
+                    <label for="anomalyValue" data-i18n="anomalyValue"></label>
+                    <input type="number" id="anomalyValue" step="0.5">
 
-            <div class="anomaly-form">
-                <label for="anomalyPreset" data-i18n="anomalyPreset"></label>
-                <select id="anomalyPreset"></select>
+                    <label for="anomalyDays" data-i18n="anomalyDays"></label>
+                    <input type="number" id="anomalyDays" min="1" step="1">
 
-                <label for="anomalyValue" data-i18n="anomalyValue"></label>
-                <input type="number" id="anomalyValue" step="0.5">
+                    <label for="anomalyStart" data-i18n="anomalyStart"></label>
+                    <div class="anomaly-start">
+                        <input type="date" id="anomalyStart">
+                        <button id="anomalyToday" data-i18n="anomalyToday" data-i18n-title="anomalyTodayTitle"></button>
+                    </div>
 
-                <label for="anomalyDays" data-i18n="anomalyDays"></label>
-                <input type="number" id="anomalyDays" min="1" step="1">
+                    <label for="anomalyClouds" data-i18n="anomalyWeather"></label>
+                    <select id="anomalyClouds"></select>
+                    <select id="anomalyWind" aria-label="wind"></select>
 
-                <label for="anomalyStart" data-i18n="anomalyStart"></label>
-                <div class="anomaly-start">
-                    <input type="date" id="anomalyStart">
-                    <button id="anomalyToday" data-i18n="anomalyToday" data-i18n-title="anomalyTodayTitle"></button>
+                    <button id="anomalyAdd" data-i18n="anomalyAdd"></button>
+                    <p id="anomalyMessage" class="message" role="status"></p>
                 </div>
+            </details>
 
-                <label for="anomalyClouds" data-i18n="anomalyWeather"></label>
-                <select id="anomalyClouds"></select>
-                <select id="anomalyWind" aria-label="wind"></select>
+            <details>
+                <summary id="anomaliesListTitle"></summary>
 
-                <button id="anomalyAdd" data-i18n="anomalyAdd"></button>
-                <p id="anomalyMessage" class="message" role="status"></p>
-            </div>
+                <div id="anomaliesList"></div>
+            </details>
 
-            <h4 data-i18n="anomaliesList"></h4>
-            <div id="anomaliesList"></div>
+            <details>
+                <summary data-i18n="randomAnomaliesTitle"></summary>
 
-            <h4 data-i18n="randomAnomaliesTitle"></h4>
-            <p class="hint" data-i18n="randomAnomaliesHint"></p>
-            <div id="randomChances" class="anomaly-form"></div>
-            <button id="randomApply" data-i18n="randomApply"></button>
-            <p id="randomMessage" class="message" role="status"></p>
+                <p class="hint" data-i18n="randomAnomaliesHint"></p>
+                <div id="randomChances" class="anomaly-form"></div>
+                <button id="randomApply" data-i18n="randomApply"></button>
+                <p id="randomMessage" class="message" role="status"></p>
+            </details>
 
-            <h4 id="randomYearTitle"></h4>
-            <div id="randomList"></div>
+            <details>
+                <summary id="randomYearTitle"></summary>
+
+                <div id="randomList"></div>
+            </details>
 
         </div>
 
@@ -261,9 +281,11 @@
 
         <div id="paramsPanel" data-left-panel="params" hidden>
 
-            <h3 data-i18n="paramsTitle"></h3>
+            <details>
+                <summary data-i18n="paramsAbout"></summary>
 
-            <p class="hint" data-i18n="paramsIntro"></p>
+                <p class="hint" data-i18n="paramsIntro"></p>
+            </details>
 
             <div id="paramsGroups"></div>
 
