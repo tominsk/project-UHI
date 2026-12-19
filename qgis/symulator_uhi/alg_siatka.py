@@ -24,7 +24,7 @@ from qgis.core import (
 
 from . import siatka
 from .typy import (
-    BOK_OCZKA_M, ID_TYPOW, LCZ_TYPOW, LICZBA_OCZEK, NAZWY_TYPOW, URBAN_ATLAS_2018,
+    BOK_OCZKA_M, ID_TYPOW, LCZ_TYPOW, NAZWY_TYPOW, ROZMIARY_SIATKI, URBAN_ATLAS_2018,
     parsuj_przypisanie, tekst_przypisania,
 )
 from .zgodnosc import LICZBA_DZIESIETNA, WEKTOR_DOWOLNY, pole
@@ -37,6 +37,7 @@ class BazaSiatki(QgsProcessingAlgorithm):
     """Parametry wspólne: zasięg, układ, wypełnienie, wysokość, wynik."""
 
     ZASIEG = "ZASIEG"
+    ROZMIAR = "ROZMIAR"
     UKLAD = "UKLAD"
     SZEROKOSC_LINII = "SZEROKOSC_LINII"
     WYPELNIENIE = "WYPELNIENIE"
@@ -58,22 +59,31 @@ class BazaSiatki(QgsProcessingAlgorithm):
     def dodaj_parametry_poczatkowe(self):
         self.addParameter(QgsProcessingParameterExtent(
             self.ZASIEG,
-            "Obszar badań (środek siatki 2 × 2 km = środek tego zasięgu)",
+            "Obszar badań (środek siatki = środek tego zasięgu)",
+        ))
+        self.addParameter(QgsProcessingParameterEnum(
+            self.ROZMIAR, "Rozmiar siatki",
+            options=[f"{n * BOK_OCZKA_M / 1000:g} × {n * BOK_OCZKA_M / 1000:g} km ({n} × {n} oczek)"
+                     for n in ROZMIARY_SIATKI],
+            defaultValue=0,
         ))
         self.addParameter(QgsProcessingParameterCrs(
             self.UKLAD, "Układ siatki (metryczny)", defaultValue="EPSG:2180",
         ))
 
-    def dodaj_parametry_koncowe(self):
-        self.addParameter(QgsProcessingParameterNumber(
-            self.SZEROKOSC_LINII,
-            "Szerokość obiektów liniowych, np. osi dróg [m] (0 = pomiń linie)",
-            type=LICZBA_DZIESIETNA, minValue=0, defaultValue=8.0,
-        ))
+    def dodaj_parametry_koncowe(self, linie=True, wypelnienie=None):
+        """linie — czy pytać o szerokość linii; wypelnienie — domyślny typ części bez klasy."""
+        if linie:
+            self.addParameter(QgsProcessingParameterNumber(
+                self.SZEROKOSC_LINII,
+                "Szerokość obiektów liniowych, np. osi dróg [m] (0 = pomiń linie)",
+                type=LICZBA_DZIESIETNA, minValue=0, defaultValue=8.0,
+            ))
         self.addParameter(QgsProcessingParameterEnum(
             self.WYPELNIENIE,
             "Część oczka bez żadnej klasy",
-            options=self.OPCJE_WYPELNIENIA, defaultValue=0,
+            options=self.OPCJE_WYPELNIENIA,
+            defaultValue=1 + ID_TYPOW.index(wypelnienie) if wypelnienie else 0,
         ))
         self.addParameter(QgsProcessingParameterRasterLayer(
             self.NDSM, "Wysokość obiektów nad gruntem, nDSM [m] (opcjonalnie)", optional=True,
@@ -113,15 +123,18 @@ class BazaSiatki(QgsProcessingAlgorithm):
         if zasieg_wejsciowy.isNull() or zasieg_wejsciowy.isEmpty():
             raise QgsProcessingException("Podaj obszar badań (zasięg).")
 
-        x0, y0 = siatka.narozniki_siatki(zasieg_wejsciowy)
-        zasieg = siatka.zasieg_siatki(x0, y0)
-        oczka = siatka.oczka_siatki(x0, y0)
+        n = ROZMIARY_SIATKI[self.parameterAsEnum(parameters, self.ROZMIAR, context)]
+        x0, y0 = siatka.narozniki_siatki(zasieg_wejsciowy, n)
+        zasieg = siatka.zasieg_siatki(x0, y0, n)
+        oczka = siatka.oczka_siatki(x0, y0, n)
         feedback.pushInfo(
-            f"Siatka {LICZBA_OCZEK} × {LICZBA_OCZEK} oczek po {BOK_OCZKA_M:g} m, "
+            f"Siatka {n} × {n} oczek po {BOK_OCZKA_M:g} m, "
             f"lewy górny róg ({x0:.0f}, {y0:.0f}), {crs.authid()}"
         )
 
-        szerokosc = self.parameterAsDouble(parameters, self.SZEROKOSC_LINII, context)
+        szerokosc = 0.0
+        if self.parameterDefinition(self.SZEROKOSC_LINII) is not None:
+            szerokosc = self.parameterAsDouble(parameters, self.SZEROKOSC_LINII, context)
         grupy, stat = self.geometrie_zrodlowe(parameters, context, crs, zasieg, szerokosc, feedback)
         feedback.setProgress(30)
 
@@ -131,8 +144,11 @@ class BazaSiatki(QgsProcessingAlgorithm):
         if not grupy:
             raise QgsProcessingException("W obszarze siatki nie ma żadnych obiektów pokrycia terenu.")
 
-        geometrie_typow = siatka.scal_typy(grupy, zasieg)
-        pokrycia = siatka.pokrycie_oczek(oczka, geometrie_typow, feedback)
+        pokrycia = siatka.pokrycie_oczek(oczka, grupy, feedback)
+
+        if feedback.isCanceled():
+            return {}
+
         wysokosci = self.wysokosci(parameters, context, crs, zasieg, feedback)
         feedback.setProgress(90)
 
@@ -146,7 +162,12 @@ class BazaSiatki(QgsProcessingAlgorithm):
         for typ in ID_TYPOW:
             pola.append(pole(f"{typ}_pc", "double"))
         pola.append(pole("bez_klasy_pc", "double"))
-        pola.append(pole("wysokosc_mean", "double"))
+        # Bez danych o wysokości kolumny nie ma wcale: pustą importer czyta jako
+        # 0 m, a przy jej braku symulator losuje wysokości z zakresu typu.
+        if wysokosci is not None:
+            pola.append(pole("wysokosc_mean", "double"))
+        else:
+            feedback.pushInfo("Bez danych o wysokości — symulator wylosuje wysokości z ziarna.")
         pola.append(pole("dominujacy", "string"))
 
         (ujscie, id_wyniku) = self.parameterAsSink(
@@ -176,9 +197,9 @@ class BazaSiatki(QgsProcessingAlgorithm):
                 [i + 1, oczko["wiersz"], oczko["kolumna"],
                  p.xMinimum(), p.yMaximum(), p.xMaximum(), p.yMinimum()]
                 + list(siatka.zaokraglone_pokrycie(udzialy).values())
-                + [round(bez_klasy, 2),
-                   None if wysokosci is None or wysokosci[i] is None else round(wysokosci[i], 2),
-                   max(udzialy, key=udzialy.get) if udzialy else None]
+                + [round(bez_klasy, 2)]
+                + ([] if wysokosci is None else [None if wysokosci[i] is None else round(wysokosci[i], 2)])
+                + [max(udzialy, key=udzialy.get) if udzialy else None]
             )
             ujscie.addFeature(obiekt)
 
@@ -200,7 +221,6 @@ class BazaSiatki(QgsProcessingAlgorithm):
         nmt = self.parameterAsRasterLayer(parameters, self.NMT, context)
 
         if ndsm is None and nmpt is None and nmt is None:
-            feedback.pushInfo("Bez rastra wysokości — symulator wylosuje wysokości z ziarna.")
             return None
 
         if ndsm is not None and (nmpt is not None or nmt is not None):
@@ -217,19 +237,20 @@ class BazaSiatki(QgsProcessingAlgorithm):
                 )
 
         prog = self.parameterAsDouble(parameters, self.PROG, context)
+        n = round(zasieg.width() / BOK_OCZKA_M)
 
         if ndsm is not None:
-            wartosci, piksel = siatka.wczytaj_raster(ndsm, zasieg)
+            wartosci, piksel = siatka.wczytaj_raster(ndsm, zasieg, n)
             roznica = None
         else:
-            wartosci, piksel = siatka.wczytaj_raster(nmpt, zasieg)
-            roznica, _ = siatka.wczytaj_raster(nmt, zasieg, liczba=len(wartosci))
+            wartosci, piksel = siatka.wczytaj_raster(nmpt, zasieg, n)
+            roznica, _ = siatka.wczytaj_raster(nmt, zasieg, n, liczba=len(wartosci))
 
             if len(roznica) != len(wartosci):
                 raise QgsProcessingException("NMPT i NMT mają różną rozdzielczość w obszarze siatki.")
 
         feedback.pushInfo(f"Wysokość z rastra, piksel {piksel:.2f} m, próg {prog:g} m.")
-        return siatka.srednie_wysokosci(wartosci, roznica, prog)
+        return siatka.srednie_wysokosci(wartosci, roznica, prog, n)
 
 
 class SiatkaZWarstw(BazaSiatki):
@@ -243,7 +264,7 @@ class SiatkaZWarstw(BazaSiatki):
 
     def shortHelpString(self):
         return (
-            "Tworzy siatkę 20 × 20 oczek po 100 m dla Symulatora UHI i liczy udział "
+            "Tworzy siatkę oczek po 100 m (2, 4 albo 6 km) dla Symulatora UHI i liczy udział "
             "każdego typu terenu w oczkach.\n\n"
             "Podaj dla każdego typu warstwę poligonów (albo linii — dostaną szerokość "
             "z parametru). Warstwy mogą się nakładać: obszar wspólny dostaje jeden typ "

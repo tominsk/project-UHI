@@ -14,6 +14,7 @@ from .provider import DostawcaSymulatoraUhi
 MENU = "&Symulator UHI"
 
 ALGORYTMY = [
+    ("symulatoruhi:siatka_z_osm", "Siatka z OpenStreetMap…"),
     ("symulatoruhi:siatka_z_warstw", "Siatka z warstw pokrycia…"),
     ("symulatoruhi:siatka_z_klasyfikacji", "Siatka z jednej warstwy z klasą (Urban Atlas)…"),
     ("symulatoruhi:wyniki_na_mape", "Wyniki symulacji na mapę…"),

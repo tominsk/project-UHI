@@ -9,7 +9,8 @@ Jedno oczko siatki QGIS = jedno pole symulatora. Z każdego oczka importer bierz
 wygenerowana w symulatorze.
 
 **Najprościej: wtyczka QGIS „Symulator UHI”** (`qgis/`, instrukcja w
-`qgis/README.md`). Robi kroki 2–6 poniżej jednym algorytmem, także z jednej
+`qgis/README.md`). Algorytm „Siatka z OpenStreetMap” sam pobiera dane dla
+zaznaczonego obszaru. Wtyczka robi kroki 2–6 poniżej jednym algorytmem, także z jednej
 warstwy z klasą, np. Urban Atlas 2018. Poniżej jest ręczna droga i opis formatu,
 który wtyczka zapisuje.
 
@@ -80,7 +81,8 @@ który wtyczka zapisuje.
    - **CSV**: geometria niepotrzebna (położenie jest w `left/top/right/bottom`), albo
    - **GeoJSON**: układ **EPSG:2180**, nie domyślny WGS 84.
 
-7. **W symulatorze:** przycisk **🗺️ Import QGIS** na górnym pasku. Bez interfejsu
+7. **W symulatorze:** przycisk **🗺️ Import QGIS** na górnym pasku
+   (**📂 Wczytaj** też rozpozna taki plik). Bez interfejsu
    użyj scenariusza z polem `"miasto": { "qgis": "ścieżka/siatka.csv" }`, np.
    `scenariusze/przyklad-C-qgis.json`.
 
@@ -135,7 +137,7 @@ Warstwa z pliku tekstowego*, X = `x_uklad`, Y = `y_uklad`, układ EPSG:2180. Pot
 ## Ograniczenia
 
 - Siatka musi mieć 20 × 20, 40 × 40 albo 60 × 60 oczek po 100 m (stałe
-  w `uhi/config.py`). Wtyczka QGIS tworzy na razie tylko siatkę 20 × 20.
+  w `uhi/config.py`). Wtyczka QGIS tworzy wszystkie trzy rozmiary.
 - Typy terenu przypisuje się w QGIS (nazwy warstw). Automatycznej klasyfikacji
   LCZ z parametrów λB, λI, H nie ma (`KLASY_LCZ` w `uhi/teren.py` ma zakresy).
 - Przykład w `dane/przyklad-qgis/` jest **syntetyczny** (rzeka, park, centrum,

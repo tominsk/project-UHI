@@ -594,12 +594,25 @@ async function wczytajPlik(zdarzenie) {
     }
 
     try {
+        const tekst = await plik.text();
+
+        if (/\.csv$/i.test(plik.name)) {
+            await importujSiatke(tekst, plik.name);
+            return;
+        }
+
         let dane;
 
         try {
-            dane = JSON.parse(await plik.text());
+            dane = JSON.parse(tekst);
         } catch (blad) {
             pokazBladWczytania({ klucz: "loadBadJson" });
+            return;
+        }
+
+        // Siatka z QGIS wybrana przyciskiem „Wczytaj” zamiast „Import QGIS”.
+        if (dane?.type === "FeatureCollection") {
+            await importujSiatke(tekst, plik.name);
             return;
         }
 
@@ -635,32 +648,36 @@ async function importujPlikQgis(zdarzenie) {
     }
 
     try {
-        const wynik = await zapytaj("importuj", { tekst: await plik.text(), nazwa: plik.name });
-
-        if (!wynik.ok) {
-            pokazKomunikat(`${t("importErrorPrefix")}: ${opisBledu(wynik)}`, "error");
-            return;
-        }
-
-        const r = wynik.raport;
-        const czesci = [t("importOk", { n: r.liczbaPol, ziarno: r.ziarno })];
-
-        if (r.przeskalowane) {
-            const maks = fmt(r.maksOdchylenie, 1);
-            czesci.push(t("importRescaled", {
-                liczba: r.przeskalowane,
-                maks: stan.lang === "pl" ? maks.replace(".", ",") : maks
-            }));
-        }
-
-        if (!r.kolumnaWysokosci) {
-            czesci.push(t("importNoHeight"));
-        }
-
-        wypelnijFormularzPokrycia();
-        renderujWszystko();
-        pokazKomunikat(czesci.join(" "));
+        await importujSiatke(await plik.text(), plik.name);
     } finally {
         zdarzenie.target.value = "";
     }
+}
+
+async function importujSiatke(tekst, nazwa) {
+    const wynik = await zapytaj("importuj", { tekst, nazwa });
+
+    if (!wynik.ok) {
+        pokazKomunikat(`${t("importErrorPrefix")}: ${opisBledu(wynik)}`, "error");
+        return;
+    }
+
+    const r = wynik.raport;
+    const czesci = [t("importOk", { n: r.liczbaPol, ziarno: r.ziarno })];
+
+    if (r.przeskalowane) {
+        const maks = fmt(r.maksOdchylenie, 1);
+        czesci.push(t("importRescaled", {
+            liczba: r.przeskalowane,
+            maks: stan.lang === "pl" ? maks.replace(".", ",") : maks
+        }));
+    }
+
+    if (!r.kolumnaWysokosci) {
+        czesci.push(t("importNoHeight"));
+    }
+
+    wypelnijFormularzPokrycia();
+    renderujWszystko();
+    pokazKomunikat(czesci.join(" "));
 }

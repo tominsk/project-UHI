@@ -4,7 +4,7 @@ Test wtyczki „Symulator UHI” w prawdziwym QGIS, bez okna programu.
 Uruchom Pythonem z QGIS (Windows, QGIS 4):
     "C:\\Program Files\\QGIS 4.2.3\\bin\\python-qgis.bat" qgis/testy/test_wtyczki.py
 
-Tworzy sztuczne warstwy i rastry w EPSG:2180, uruchamia trzy algorytmy
+Tworzy sztuczne warstwy i rastry w EPSG:2180, uruchamia algorytmy
 wtyczki i sprawdza wyniki. Siatka trafia też do importera symulatora
 (uhi/importer.py) i do serii symulacji (uhi/serie.py), a ich wynik wraca
 algorytmem „Wyniki na mapę”.
@@ -35,6 +35,7 @@ from processing.core.Processing import Processing  # noqa: E402
 
 Processing.initialize()
 
+from symulator_uhi import osm, siatka  # noqa: E402
 from symulator_uhi.alg_wyniki import StylDeltaT  # noqa: E402
 from symulator_uhi.provider import DostawcaSymulatoraUhi  # noqa: E402
 from symulator_uhi.typy import ID_TYPOW  # noqa: E402
@@ -192,6 +193,64 @@ def _():
     assert float(oczko_csv(19, 0)["house_pc"]) == 0
 
 
+@test("pokrycie kaflami = każde oczko liczone wprost, także przy prawie wspólnych krawędziach")
+def _():
+    import random
+
+    from symulator_uhi.typy import KOLEJNOSC_NAKLADANIA
+
+    los = random.Random(7)
+    grupy = {t: [] for t in KOLEJNOSC_NAKLADANIA}
+
+    for i in range(600):
+        # Prostokąty co 50 m (wspólne krawędzie, także na brzegach kafli), część
+        # obrócona o ułamek stopnia: krawędzie prawie się pokrywają, jak w OSM.
+        x, y = X0 + 50 * los.randrange(-2, 40), Y0 - 50 * los.randrange(-2, 40)
+        g = QgsGeometry.fromRect(QgsRectangle(x, y - 50 * los.randrange(1, 6), x + 50 * los.randrange(1, 6), y))
+        if i % 2:
+            g.rotate(los.choice([1e-7, 1e-4, 0.01, 3]), g.boundingBox().center())
+        grupy[los.choice(KOLEJNOSC_NAKLADANIA)].append(g)
+
+    oczka = siatka.oczka_siatki(X0, Y0)
+
+    for oczko_i, udzialy in zip(oczka, siatka.pokrycie_oczek(oczka, grupy)):
+        ramka = QgsGeometry.fromRect(oczko_i["prostokat"])
+        razem, poprzednio = [], 0.0
+
+        for typ in KOLEJNOSC_NAKLADANIA:       # przyrost sumy po dodaniu typu = jego udział
+            razem += [g.intersection(ramka) for g in grupy[typ] if g.intersects(ramka)]
+            pole_sumy = max(0.0, QgsGeometry.unaryUnion(razem, siatka.DOKLADNOSC).area()) if razem else 0.0
+            assert abs(udzialy.get(typ, 0.0) - (pole_sumy - poprzednio) / 100) < 0.01, (oczko_i, typ, udzialy)
+            poprzednio = pole_sumy
+
+
+@test("rozmiary 4 i 6 km: ten sam środek, pokrycie i wysokość we właściwych oczkach, import")
+def _():
+    for nr, n in [(1, 40), (2, 60)]:
+        sciezka = os.path.join(TMP, f"siatka_{n}.csv")
+        uruchom("symulatoruhi:siatka_z_warstw", {
+            "ZASIEG": zasieg, "UKLAD": CRS, "ROZMIAR": nr, "WARSTWA_PARK": park, "WARSTWA_WATER": woda,
+            "WYPELNIENIE": 1 + ID_TYPOW.index("house"), "NDSM": ndsm, "WYNIK": sciezka,
+        })
+        wiersze = czytaj_csv(sciezka)
+        przesuniecie = (n - 20) // 2                        # oczko (0, 0) małej siatki
+        assert len(wiersze) == n * n, len(wiersze)
+        assert float(wiersze[0]["left"]) == X0 - 100 * przesuniecie, wiersze[0]
+
+        def oczko_n(w, k):
+            return wiersze[(w + przesuniecie) * n + k + przesuniecie]
+
+        assert float(oczko_n(0, 0)["park_pc"]) == 100 and float(oczko_n(0, -1)["park_pc"]) == 0
+        assert float(oczko_n(19, 16)["water_pc"]) == 100 and float(oczko_n(20, 16)["water_pc"]) == 0
+        assert abs(float(oczko_n(0, 0)["wysokosc_mean"]) - 31) < 0.01, oczko_n(0, 0)
+        assert oczko_n(0, 1)["wysokosc_mean"] == ""
+
+        m = Model()
+        with open(sciezka, encoding="utf-8") as plik:
+            m.importuj_z_qgis(plik.read(), sciezka, ziarno=1)
+        assert m.n == n, m.n
+
+
 @test("wysokość: średnia z pikseli powyżej progu, puste oczko bez obiektów")
 def _():
     assert abs(float(oczko_csv(0, 0)["wysokosc_mean"]) - 31) < 0.01
@@ -300,6 +359,15 @@ def _():
         assert m.georeferencja["x0"] == X0, m.georeferencja
 
 
+@test("bez danych o wysokości nie ma kolumny, a symulator losuje wysokości z zakresu typu")
+def _():
+    m = Model()
+    with open(siatka_ua, encoding="utf-8") as plik:
+        raport = m.importuj_z_qgis(plik.read(), siatka_ua, ziarno=1)
+    assert raport["kolumna_wysokosci"] is None, raport
+    assert all(10 <= p.wysokosc <= 25 for p in m.miasto if p.teren["id"] == "block")
+
+
 @test("pętla: siatka -> seria symulacji -> wyniki na mapę z kolorami ΔT")
 def _():
     scenariusz = os.path.join(TMP, "scenariusz.json")
@@ -324,6 +392,175 @@ def _():
     assert len(w.renderer().ranges()) == 9
 
 
+# --- OpenStreetMap -----------------------------------------------------------
+
+def plik_osm(nazwa, obiekty):
+    """Plik .osm z obiektów [(tagi, [(x, y) w EPSG:2180 względem X0, Y0], czy poligon)]."""
+    from qgis.core import QgsCoordinateTransform, QgsPointXY
+
+    do_wgs84 = QgsCoordinateTransform(
+        QgsCoordinateReferenceSystem(CRS), QgsCoordinateReferenceSystem("EPSG:4326"), QgsProject.instance(),
+    )
+    wezly, linie, numer = [], [], 0
+
+    for i, (tagi, punkty_obiektu, zamknij) in enumerate(obiekty, 1):
+        numery = []
+        for x, y in punkty_obiektu:
+            numer += 1
+            p = do_wgs84.transform(QgsPointXY(X0 + x, Y0 + y))
+            wezly.append(f'<node id="{numer}" lat="{p.y():.9f}" lon="{p.x():.9f}" version="1"/>')
+            numery.append(numer)
+        if zamknij:
+            numery.append(numery[0])
+        linie.append(
+            f'<way id="{i}" version="1">' + "".join(f'<nd ref="{n}"/>' for n in numery)
+            + "".join(f'<tag k="{k}" v="{w}"/>' for k, w in tagi.items()) + "</way>"
+        )
+
+    sciezka = os.path.join(TMP, f"{nazwa}.osm")
+    with open(sciezka, "w", encoding="utf-8") as plik:
+        plik.write('<?xml version="1.0" encoding="UTF-8"?><osm version="0.6">' + "".join(wezly + linie) + "</osm>")
+    return sciezka
+
+
+def ramka_osm(x1, y1, x2, y2):
+    return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+
+
+def pokrycie_osm(sciezka):
+    crs = QgsCoordinateReferenceSystem(CRS)
+    obszar, oczka = siatka.zasieg_siatki(X0, Y0), siatka.oczka_siatki(X0, Y0)
+    grupy, stat = osm.geometrie_osm(sciezka, crs, obszar, oczka, QgsProcessingContext())
+    pokrycia = siatka.pokrycie_oczek(oczka, grupy)
+    return (lambda w, k: {t: round(p, 1) for t, p in pokrycia[w * 20 + k].items() if p > 0.05}), stat
+
+
+@test("OSM: strefa dostaje typ od budynków w oczku, trawnik należy do osiedla, park nie")
+def _():
+    pole, stat = pokrycie_osm(plik_osm("probka", [
+        # Osiedle w wierszu 0, kolumny 0–4: bloki, domy, puste oczko, park i trawnik.
+        ({"landuse": "residential"}, ramka_osm(0, -100, 500, 0), True),
+        ({"building": "apartments", "building:levels": "11"}, ramka_osm(20, -60, 80, -40), True),
+        ({"building": "garage"}, ramka_osm(5, -95, 15, -85), True),
+        ({"building": "house"}, ramka_osm(120, -60, 130, -50), True),
+        ({"leisure": "park", "name": "Park „A”"}, ramka_osm(300, -100, 400, 0), True),
+        ({"landuse": "grass"}, ramka_osm(0, -30, 100, 0), True),
+        # Wiersz 2: budynek bez strefy (sam obrys), hala w przemyśle.
+        ({"building": "yes", "building:levels": "5"}, ramka_osm(0, -250, 50, -200), True),
+        ({"landuse": "industrial"}, ramka_osm(200, -300, 300, -200), True),
+        ({"building": "office", "building:levels": "5"}, ramka_osm(220, -280, 280, -220), True),
+        # Wiersz 4: ulica 10 m, tunel bez wpływu. Wiersz 6: plac z parkiem i deptak.
+        ({"highway": "secondary", "width": "10"}, [(-50, -450), (2050, -450)], False),
+        ({"highway": "motorway", "tunnel": "yes"}, [(-50, -420), (2050, -420)], False),
+        ({"place": "square"}, ramka_osm(0, -700, 100, -600), True),
+        ({"leisure": "park"}, ramka_osm(0, -650, 100, -600), True),
+        ({"highway": "pedestrian", "area": "yes"}, ramka_osm(200, -700, 300, -600), True),
+    ]))
+    wysokosci = [None if h is None else round(h, 1) for h in stat["wysokosci"]]
+    # 33 m z pięter; dom bez danych 6 m; oczko bez budynków; garaż się nie liczy.
+    assert wysokosci[:3] == [33.0, 6.0, None] and wysokosci[2 * 20] == 15.0, wysokosci[:3]
+    assert pole(0, 0) == {"highrise": 100.0}, pole(0, 0)
+    assert pole(0, 1) == {"house": 100.0}, pole(0, 1)
+    assert pole(0, 2) == {"house": 100.0}, pole(0, 2)         # bez budynków: typ najbliższego
+    assert pole(0, 3) == {"park": 100.0}, pole(0, 3)
+    assert pole(2, 0) == {"block": 25.0}, pole(2, 0)
+    assert pole(2, 2) == {"industrial": 100.0}, pole(2, 2)
+    assert pole(4, 10) == {"road": 10.0}, pole(4, 10)
+    assert pole(6, 0) == {"plaza": 50.0, "park": 50.0}, pole(6, 0)
+    assert pole(6, 2) == {"plaza": 100.0}, pole(6, 2)
+    assert (stat["budynki"], stat["budynki_z_wysokoscia"], stat["morze"]) == (4, 3, False), stat
+
+
+@test("OSM: linia brzegowa jest zgłaszana, pusty plik nie daje pokrycia")
+def _():
+    _, stat = pokrycie_osm(plik_osm("morze", [({"natural": "coastline"}, [(0, -900), (2000, -900)], False)]))
+    assert stat["morze"] is True
+    pole, stat = pokrycie_osm(plik_osm("pusty", []))
+    assert pole(0, 0) == {} and stat["obiekty"] == 0
+
+
+@test("OSM: algorytm robi GeoJSON, który wczytuje symulator; braki = łąka; kolory i podpis źródła")
+def _():
+    from unittest.mock import patch
+
+    from symulator_uhi.alg_osm import StylTerenu
+
+    probka = plik_osm("algorytm", [
+        ({"landuse": "forest"}, ramka_osm(0, -1000, 1000, 0), True),
+        ({"natural": "coastline"}, [(0, -1500), (2000, -1500)], False),
+        # Oczko (12, 0): 1200 m² po 30 m i 400 m² po 10 m = średnio 25 m.
+        ({"building": "yes", "height": "30"}, ramka_osm(0, -1240, 30, -1200), True),
+        ({"building": "yes", "height": "10"}, ramka_osm(50, -1220, 70, -1200), True),
+    ])
+    sciezka = os.path.join(TMP, "siatka_osm.geojson")
+
+    with patch.object(osm, "pobierz", return_value=probka):
+        uruchom("symulatoruhi:siatka_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": sciezka})
+
+    m = Model()
+    with open(sciezka, encoding="utf-8") as plik:
+        m.importuj_z_qgis(plik.read(), sciezka, ziarno=1)
+    assert (m.miasto[0].teren["id"], m.miasto[399].teren["id"]) == ("forest", "meadow")
+    assert (m.miasto[12 * 20].wysokosc, m.miasto[399].wysokosc) == (25, 0), m.miasto[12 * 20].wysokosc
+    assert m.georeferencja["x0"] == X0 and m.georeferencja["uklad"] == CRS, m.georeferencja
+
+    w = QgsVectorLayer(sciezka, "osm", "ogr")
+    StylTerenu().postProcessLayer(w, None, None)
+    assert len(w.renderer().categories()) == len(ID_TYPOW)
+    assert w.metadata().rights() == [osm.ATRYBUCJA]
+
+    # Podany raster ma pierwszeństwo przed wysokościami z OSM.
+    z_rastrem = os.path.join(TMP, "siatka_osm_raster.csv")
+    with patch.object(osm, "pobierz", return_value=probka):
+        uruchom("symulatoruhi:siatka_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "NDSM": ndsm, "WYNIK": z_rastrem})
+    wiersze = czytaj_csv(z_rastrem)
+    assert (wiersze[0]["wysokosc_mean"], wiersze[12 * 20]["wysokosc_mean"]) == ("31", ""), wiersze[0]
+
+    with patch.object(osm, "pobierz", side_effect=osm.BladOsm("serwer zajęty")):
+        try:
+            uruchom("symulatoruhi:siatka_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": sciezka})
+        except Exception as blad:  # noqa: BLE001
+            assert "serwer zajęty" in str(blad), blad
+        else:
+            raise AssertionError("brak błędu")
+
+
+@test("OSM: pobieranie — drugi serwer po błędzie, plik z pamięci, czytelny błąd")
+def _():
+    from unittest.mock import patch
+
+    argumenty = (siatka.zasieg_siatki(X0, Y0), QgsCoordinateReferenceSystem(CRS), QgsProcessingContext())
+    katalog = os.path.join(TMP, "pobrane")
+    dobra = b'<?xml version="1.0"?><osm version="0.6"></osm>'
+
+    with patch.object(osm, "_zapytaj", side_effect=[osm.BladOsm("429"), dobra]) as zapytaj:
+        sciezka = osm.pobierz(*argumenty, katalog=katalog)
+        assert osm.pobierz(*argumenty, katalog=katalog) == sciezka
+        assert zapytaj.call_count == 2, zapytaj.call_count
+
+    with patch.object(osm, "_zapytaj", side_effect=osm.BladOsm("429")) as zapytaj, patch.object(osm, "PRZERWA_S", 0):
+        try:
+            osm.pobierz(*argumenty, katalog=os.path.join(TMP, "inny"))
+        except osm.BladOsm as blad:
+            assert "overpass-api.de: 429" in str(blad), blad
+            assert zapytaj.call_count == osm.RUNDY * len(osm.SERWERY), zapytaj.call_count
+        else:
+            raise AssertionError("brak błędu")
+
+    for zla in (b"<html>Too many requests</html>", dobra[:-3],
+                b"<osm><remark> runtime error: Query timed out </remark></osm>"):
+        try:
+            osm._sprawdz_odpowiedz(zla)
+        except osm.BladOsm:
+            continue
+        raise AssertionError(zla)
+
+    try:
+        osm._sprawdz_odpowiedz(b'<html><p><strong>Error</strong>: runtime error: brak &quot;bazy&quot; </p></html>')
+    except osm.BladOsm as blad:
+        assert str(blad) == 'runtime error: brak "bazy"', blad
+
+
 @test("wtyczka ładuje się jak w QGIS: classFactory -> initGui -> unload")
 def _():
     from unittest.mock import MagicMock
@@ -341,10 +578,10 @@ def _():
     wtyczka.initGui()
 
     assert rejestr.algorithmById("symulatoruhi:siatka_z_warstw") is not None
-    assert iface.addPluginToMenu.call_count == 3
+    assert iface.addPluginToMenu.call_count == 4
 
     wtyczka.unload()
-    assert iface.removePluginMenu.call_count == 3
+    assert iface.removePluginMenu.call_count == 4
     assert rejestr.algorithmById("symulatoruhi:siatka_z_warstw") is None
 
 

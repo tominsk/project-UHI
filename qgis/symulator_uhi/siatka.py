@@ -9,12 +9,23 @@ import math
 from qgis.core import (
     Qgis,
     QgsCoordinateTransform,
+    QgsFeature,
     QgsFeatureRequest,
     QgsGeometry,
+    QgsGeometryParameters,
     QgsRectangle,
+    QgsSpatialIndex,
 )
 
 from .typy import BOK_OCZKA_M, ID_TYPOW, KOLEJNOSC_NAKLADANIA, LICZBA_OCZEK
+
+OCZEK_W_KAFLU = 4
+
+# Współrzędne w działaniach na geometriach zaokrąglane do 1 mm. Bez tego GEOS
+# przy prawie pokrywających się krawędziach (częste w OSM) potrafi po cichu
+# zgubić kawałek sumy i policzyć ten sam obszar dwa razy.
+DOKLADNOSC = QgsGeometryParameters()
+DOKLADNOSC.setGridSize(0.001)
 
 try:
     import numpy as np
@@ -26,23 +37,23 @@ except ImportError:          # bez numpy wysokość liczy się wolniej
 # Oczka
 # ---------------------------------------------------------------------
 
-def narozniki_siatki(zasieg):
+def narozniki_siatki(zasieg, n=LICZBA_OCZEK):
     """
-    Lewy górny róg siatki 20 × 20 oczek po 100 m, której środek jest
+    Lewy górny róg siatki n × n oczek po 100 m, której środek jest
     najbliżej środka zasięgu, wyrównany do pełnych 100 m.
     """
-    bok = LICZBA_OCZEK * BOK_OCZKA_M
+    bok = n * BOK_OCZKA_M
     x0 = round((zasieg.center().x() - bok / 2) / BOK_OCZKA_M) * BOK_OCZKA_M
     y0 = round((zasieg.center().y() + bok / 2) / BOK_OCZKA_M) * BOK_OCZKA_M
     return x0, y0
 
 
-def oczka_siatki(x0, y0):
+def oczka_siatki(x0, y0, n=LICZBA_OCZEK):
     """Lista oczek {wiersz, kolumna, prostokat}; wiersz 0 = północ."""
     oczka = []
 
-    for w in range(LICZBA_OCZEK):
-        for k in range(LICZBA_OCZEK):
+    for w in range(n):
+        for k in range(n):
             left = x0 + k * BOK_OCZKA_M
             top = y0 - w * BOK_OCZKA_M
             oczka.append({
@@ -54,8 +65,8 @@ def oczka_siatki(x0, y0):
     return oczka
 
 
-def zasieg_siatki(x0, y0):
-    bok = LICZBA_OCZEK * BOK_OCZKA_M
+def zasieg_siatki(x0, y0, n=LICZBA_OCZEK):
+    bok = n * BOK_OCZKA_M
     return QgsRectangle(x0, y0 - bok, x0 + bok, y0)
 
 
@@ -120,6 +131,19 @@ def zbierz_geometrie(zrodlo, crs_siatki, zasieg, kontekst, przypisz, szerokosc_l
     return grupy, stat
 
 
+def tylko_powierzchnie(geometria):
+    """
+    Same poligony z wyniku przecięcia albo sumy. Kształty stykające się
+    krawędzią zostawiają w nim linie i punkty, a działania z DOKLADNOSC
+    na takiej mieszance dają błędne powierzchnie.
+    """
+    if geometria.isEmpty() or geometria.type() == Qgis.GeometryType.Polygon:
+        return geometria
+
+    poligony = [g for g in geometria.asGeometryCollection() if g.type() == Qgis.GeometryType.Polygon]
+    return QgsGeometry.unaryUnion(poligony) if poligony else QgsGeometry()
+
+
 def scal_typy(grupy, zasieg):
     """
     {typ: [geometrie]} -> {typ: jedna geometria w zasięgu siatki}, bez
@@ -134,43 +158,31 @@ def scal_typy(grupy, zasieg):
         if not grupy.get(typ):
             continue
 
-        geometria = QgsGeometry.unaryUnion(grupy[typ]).intersection(ramka)
+        geometria = tylko_powierzchnie(QgsGeometry.unaryUnion(grupy[typ], DOKLADNOSC).intersection(ramka, DOKLADNOSC))
 
         if zajete is not None and not geometria.isEmpty():
-            geometria = geometria.difference(zajete)
+            geometria = tylko_powierzchnie(geometria.difference(zajete, DOKLADNOSC))
 
         if geometria.isEmpty():
             continue
 
         wynik[typ] = geometria
-        zajete = geometria if zajete is None else QgsGeometry.unaryUnion([zajete, geometria])
+        zajete = geometria if zajete is None else QgsGeometry.unaryUnion([zajete, geometria], DOKLADNOSC)
 
     return wynik
 
 
-def pokrycie_oczek(oczka, geometrie_typow, feedback=None):
-    """Udział [%] każdego typu w każdym oczku: lista {typ: procent}."""
+def _pokrycie_kafla(oczka, geometrie_typow):
+    """Udział [%] każdego typu w każdym z podanych oczek: lista {typ: procent}."""
     pole_oczka = BOK_OCZKA_M * BOK_OCZKA_M
-    silniki = {}
-
-    for typ, geometria in geometrie_typow.items():
-        silnik = QgsGeometry.createGeometryEngine(geometria.constGet())
-        silnik.prepareGeometry()
-        silniki[typ] = (geometria, silnik)
-
     wynik = []
 
-    for i, oczko in enumerate(oczka):
-        if feedback is not None:
-            if feedback.isCanceled():
-                break
-            feedback.setProgress(40 + 40 * i / len(oczka))
-
+    for oczko in oczka:
         prostokat = QgsGeometry.fromRect(oczko["prostokat"])
         udzialy = {}
 
-        for typ, (geometria, silnik) in silniki.items():
-            if not silnik.intersects(prostokat.constGet()):
+        for typ, geometria in geometrie_typow.items():
+            if not geometria.boundingBoxIntersects(oczko["prostokat"]):
                 continue
 
             procent = geometria.intersection(prostokat).area() / pole_oczka * 100
@@ -179,6 +191,57 @@ def pokrycie_oczek(oczka, geometrie_typow, feedback=None):
                 udzialy[typ] = procent
 
         wynik.append(udzialy)
+
+    return wynik
+
+
+def pokrycie_oczek(oczka, grupy, feedback=None):
+    """
+    {typ: [geometrie]} -> udział [%] każdego typu w każdym oczku: lista
+    {typ: procent}, bez podwójnego liczenia nakładających się typów.
+
+    Liczone kaflami po OCZEK_W_KAFLU × OCZEK_W_KAFLU oczek: scalanie geometrii
+    całego miasta naraz trwa przy siatce 60 × 60 kilka minut.
+    """
+    indeks = QgsSpatialIndex()
+    czesci = []             # [(typ, geometria)]; wieloczęściowe rozbite, żeby kafel brał tylko bliskie
+
+    for typ, geometrie in grupy.items():
+        for geometria in geometrie:
+            for czesc in geometria.asGeometryCollection():
+                obiekt = QgsFeature(len(czesci))
+                obiekt.setGeometry(czesc)
+                indeks.addFeature(obiekt)
+                czesci.append((typ, czesc))
+
+    kafle = {}
+    for i, oczko in enumerate(oczka):
+        kafle.setdefault((oczko["wiersz"] // OCZEK_W_KAFLU, oczko["kolumna"] // OCZEK_W_KAFLU), []).append(i)
+
+    wynik = [{} for _ in oczka]
+
+    for nr, numery in enumerate(kafle.values()):
+        if feedback is not None:
+            if feedback.isCanceled():
+                break
+            feedback.setProgress(30 + 50 * nr / len(kafle))
+
+        oczka_kafla = [oczka[i] for i in numery]
+        zasieg = QgsRectangle(oczka_kafla[0]["prostokat"])
+        for oczko in oczka_kafla[1:]:
+            zasieg.combineExtentWith(oczko["prostokat"])
+
+        ramka = QgsGeometry.fromRect(zasieg)
+        lokalne = {}
+        for j in indeks.intersects(zasieg):
+            typ, czesc = czesci[j]
+            przycieta = tylko_powierzchnie(czesc.intersection(ramka))
+
+            if not przycieta.isEmpty():
+                lokalne.setdefault(typ, []).append(przycieta)
+
+        for i, udzialy in zip(numery, _pokrycie_kafla(oczka_kafla, scal_typy(lokalne, zasieg))):
+            wynik[i] = udzialy
 
     return wynik
 
@@ -209,7 +272,7 @@ def _blok_jako_tablica(blok):
     return tablica
 
 
-def wczytaj_raster(warstwa, zasieg, liczba=None, maks_pikseli=8000):
+def wczytaj_raster(warstwa, zasieg, n=LICZBA_OCZEK, liczba=None, maks_pikseli=8000):
     """
     Wartości pasma 1 w zasięgu siatki: (tablica, rozdzielczość_m). Raster
     musi być w układzie siatki (sprawdza wywołujący). Bez `liczba`
@@ -221,7 +284,7 @@ def wczytaj_raster(warstwa, zasieg, liczba=None, maks_pikseli=8000):
     if liczba is None:
         piksel = max(warstwa.rasterUnitsPerPixelX(), zasieg.width() / maks_pikseli)
         # Wielokrotność liczby oczek, żeby każde oczko miało tyle samo pikseli.
-        liczba = max(LICZBA_OCZEK, int(round(zasieg.width() / piksel / LICZBA_OCZEK)) * LICZBA_OCZEK)
+        liczba = max(n, int(round(zasieg.width() / piksel / n)) * n)
 
     blok = dostawca.block(1, zasieg, liczba, liczba)
 
@@ -237,14 +300,12 @@ def wczytaj_raster(warstwa, zasieg, liczba=None, maks_pikseli=8000):
     return wiersze, zasieg.width() / liczba
 
 
-def srednie_wysokosci(nmpt, nmt, prog):
+def srednie_wysokosci(nmpt, nmt, prog, n=LICZBA_OCZEK):
     """
     Średnia wysokość obiektów w każdym oczku: z pikseli, w których
     nDSM = NMPT − NMT (albo sam nDSM, gdy nmt is None) przekracza próg.
-    Zwraca listę 400 wartości (None = brak obiektów wyższych od progu).
+    Zwraca listę n × n wartości (None = brak obiektów wyższych od progu).
     """
-    n = LICZBA_OCZEK
-
     if np is not None:
         ndsm = nmpt if nmt is None else nmpt - nmt
         na_oczko = ndsm.shape[0] // n
