@@ -470,6 +470,8 @@ function podlaczZdarzenia() {
     }));
 
     el.randomClimate.addEventListener("click", () => wykonajIOdswiez("pogodaLosowa"));
+
+    podlaczZdarzeniaWariantow();        // warianty.js
 }
 
 // --- zaznaczanie pól ---

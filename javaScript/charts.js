@@ -1,5 +1,5 @@
 // =====================================================================
-// charts.js — jeden wykres liniowy dla historii temperatur
+// charts.js — wykres liniowy: historia temperatur i porównanie wariantów
 //
 // Zastępuje rysujWykresTemperatur() i rysujWykresMiasta() — dwie niemal
 // identyczne funkcje po ~250 linii, w których podziałka osi Y i podpisy
@@ -16,9 +16,16 @@ const WYKRES = {
     liczbaPodzialek: 4
 };
 
-// punkty: [{ tura, temperatura }]. Rysuje na canvasie dopasowanym do jego
-// szerokości w CSS i do gęstości pikseli ekranu (ostry obraz na Retina).
+// punkty: [{ tura, temperatura }] — jedna linia (historia pola albo miasta).
 function rysujWykres(canvas, punkty) {
+    rysujWykresSerii(canvas, [{ kolor: WYKRES.kolorLinii, punkty: punkty.map(p => ({ tura: p.tura, wartosc: p.temperatura })) }]);
+}
+
+// serie: [{ kolor, punkty: [{ tura, wartosc }] }] — wszystkie z tymi samymi
+// turami (oś X z pierwszej serii). Rysuje na canvasie dopasowanym do jego
+// szerokości w CSS i do gęstości pikseli ekranu (ostry obraz na Retina).
+// znak: podpisy osi Y ze znakiem (+0,5°C), np. dla ΔT.
+function rysujWykresSerii(canvas, serie, znak = false) {
     const dpr = window.devicePixelRatio || 1;
     const szer = canvas.clientWidth || 250;
     const wys = WYKRES.wysokosc;
@@ -28,6 +35,8 @@ function rysujWykres(canvas, punkty) {
 
     const ctx = canvas.getContext("2d");
     ctx.scale(dpr, dpr);
+
+    const punkty = serie.length ? serie[0].punkty : [];
 
     if (punkty.length < 2) {
         ctx.fillStyle = "#94a3b8";
@@ -43,9 +52,9 @@ function rysujWykres(canvas, punkty) {
     const gora = m.gora;
     const dol = wys - m.dol;
 
-    const wartosci = punkty.map(p => p.temperatura);
-    let min = Math.min(...wartosci);
-    let max = Math.max(...wartosci);
+    const wszystkie = serie.flatMap(s => s.punkty.map(p => p.wartosc));
+    let min = Math.min(...wszystkie);
+    let max = Math.max(...wszystkie);
 
     if (max - min < 1) {            // płaska linia: wyśrodkuj zamiast kleić do dołu
         const srodek = (max + min) / 2;
@@ -74,7 +83,7 @@ function rysujWykres(canvas, punkty) {
         ctx.stroke();
 
         ctx.fillStyle = WYKRES.kolorTekstu;
-        ctx.fillText(fmt(wartosc) + "°C", lewo - 6, py);
+        ctx.fillText((znak ? fmtZnak(wartosc) : fmt(wartosc)) + "°C", lewo - 6, py);
     }
 
     // --- osie ---
@@ -110,28 +119,30 @@ function rysujWykres(canvas, punkty) {
         ctx.fillText(String(punkty[indeks].tura), px, dol + 6);
     }
 
-    // --- linia i punkty pomiarowe ---
+    // --- linie i punkty pomiarowe ---
 
-    ctx.strokeStyle = WYKRES.kolorLinii;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-
-    wartosci.forEach((wartosc, indeks) => {
-        if (indeks === 0) {
-            ctx.moveTo(x(indeks), y(wartosc));
-        } else {
-            ctx.lineTo(x(indeks), y(wartosc));
-        }
-    });
-
-    ctx.stroke();
-
-    ctx.fillStyle = WYKRES.kolorLinii;
     const promien = punkty.length > 30 ? 2 : 3;
 
-    wartosci.forEach((wartosc, indeks) => {
+    for (const seria of serie) {
+        ctx.strokeStyle = seria.kolor;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(x(indeks), y(wartosc), promien, 0, Math.PI * 2);
-        ctx.fill();
-    });
+
+        seria.punkty.forEach((p, indeks) => {
+            if (indeks === 0) {
+                ctx.moveTo(x(indeks), y(p.wartosc));
+            } else {
+                ctx.lineTo(x(indeks), y(p.wartosc));
+            }
+        });
+
+        ctx.stroke();
+        ctx.fillStyle = seria.kolor;
+
+        seria.punkty.forEach((p, indeks) => {
+            ctx.beginPath();
+            ctx.arc(x(indeks), y(p.wartosc), promien, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
 }

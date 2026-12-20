@@ -12,6 +12,7 @@ from .bledy import BladModelu
 from .liczby import jest_calkowita
 from .losowanie import MAKS_ZIARNO
 from .model import Model
+from .warianty import MAKS_TUR as MAKS_TUR_WARIANTOW, MAKS_WARIANTOW, MAKS_ZIAREN, uruchom_warianty
 
 # Najwięcej tur w jednej operacji turyDoRaportu. Dłuższe raporty strona liczy
 # porcjami, dzięki czemu może pokazywać postęp.
@@ -62,6 +63,7 @@ def dane_stale():
         "wzorceAnomalii": config.WZORCE_ANOMALII,
         "losoweAnomalie": list(config.LOSOWE_ANOMALIE),
         "limityAnomalii": config.LIMITY_ANOMALII,
+        "limityWariantow": {"tury": MAKS_TUR_WARIANTOW, "ziarna": MAKS_ZIAREN, "warianty": MAKS_WARIANTOW},
         "udzialyPoRowno": udzialy_po_rowno([t["id"] for t in m.typy_terenu if teren.moze_byc_polem(t)]),
         "legendaPlanu": miasta.LEGENDA_PLANU,
         "gotoweMiasta": [
@@ -221,6 +223,20 @@ def _tury_do_raportu(m, ile, od_obecnej=False):
     return {"wiersze": wiersze}
 
 
+def _warianty(m, obszar, warianty, ziarna, tury):
+    """Warianty obszaru (warianty.py) liczone od miasta takiego, jak jest teraz.
+    Model strony się nie zmienia. Oprócz tabel: średnia ΔT obszaru z ziaren
+    w każdej turze, dla wykresu ({wariant: [ΔT tury 0, 1, ...]})."""
+    wynik = uruchom_warianty(m.serializuj_stan(), obszar, warianty, ziarna, tury)
+    srednie = {}
+
+    for w in wynik["przebieg"]:
+        srednie.setdefault(w["wariant"], [[] for _ in range(tury + 1)])[w["tura"]].append(w["deltaT_obszaru_C"])
+
+    wynik["srednie"] = {nazwa: [sum(t) / len(t) for t in tury_wariantu] for nazwa, tury_wariantu in srednie.items()}
+    return wynik
+
+
 def _podglad_udzialow(m, udzialy, rozmiar=None):
     m.sprawdz_udzialy(udzialy)
     return {"liczby": m.rozdziel_pola(udzialy, m._sprawdz_rozmiar(rozmiar) ** 2)}
@@ -261,6 +277,7 @@ OPERACJE_BEZ_STANU = {
     "podgladUdzialow": _podglad_udzialow,
     "sprawdzParametry": lambda m, zmiany: m.sprawdz_parametry(zmiany) and None,
     "turyDoRaportu": lambda m, ile, odObecnej=False: _tury_do_raportu(m, ile, odObecnej),
+    "warianty": _warianty,
 }
 
 

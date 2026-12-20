@@ -27,6 +27,7 @@ from .model import Model
 
 MAKS_WARIANTOW = 10
 MAKS_ZIAREN = 20
+MAKS_TUR = 366                 # rok; jeden przebieg 365 tur to ok. 2 s
 NAZWA_ODNIESIENIA = "odniesienie"
 POLA_EDYCJI = ("pola", "pokrycie", "wysokosc", "materialy")
 
@@ -73,8 +74,8 @@ def _sprawdz(stan, obszar, warianty, ziarna, tury):
         if not poprawne_ziarno(ziarno):
             raise BladModelu("ziarno", ziarno=ziarno)
 
-    if not jest_calkowita(tury) or tury < 0 or not w_kalendarzu(m.data_startowa, tury):
-        raise BladModelu("wariantTury", data=m.data_startowa, tury=tury)
+    if not jest_calkowita(tury) or not 0 <= tury <= MAKS_TUR or not w_kalendarzu(m.data_startowa, tury):
+        raise BladModelu("wariantTury", data=m.data_startowa, tury=tury, maks=MAKS_TUR)
 
     nazwy = [NAZWA_ODNIESIENIA]
 

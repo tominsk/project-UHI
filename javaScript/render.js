@@ -679,6 +679,7 @@ function renderujMape() {
     ustawRozmiarKomorki();
 
     const zaznaczone = new Set(stan.zaznaczone);
+    const obszar = new Set(stan.obszarBadany);
     const koloryDzielnic = new Map(stan.dzielnice.map(d => [d.id, d.kolor]));
     const komorki = el.board.children;
 
@@ -688,6 +689,7 @@ function renderujMape() {
         komorka.style.backgroundColor = kolorKomorki(pole, koloryDzielnic);
         komorka.textContent = fmt(pole.temperatura);
         komorka.classList.toggle("selected", zaznaczone.has(index));
+        komorka.classList.toggle("study-area", obszar.has(index));
         komorka.classList.toggle("shaded", pole.wCieniu);
     });
 
@@ -1022,6 +1024,7 @@ function renderujPanele() {
     renderujPole();
     renderujEksperta();
     renderujDzielnice();
+    renderujWynikiWariantow();
 
     if (stan.panel === "charts") {
         rysujWykres(el.cityTemperatureChart, stan.historiaMiasta);
@@ -1048,6 +1051,7 @@ function renderujWszystko() {
     renderujStatus();
     renderujAnomalie();
     renderujListeDzielnic();
+    renderujPanelWariantow();
     renderujMape();
     renderujPanele();
 }

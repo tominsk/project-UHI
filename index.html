@@ -76,6 +76,7 @@
             <button id="weatherTab" data-left-panel="weather" data-i18n="weather"></button>
             <button id="generatorTab" data-left-panel="generator" data-i18n="generator"></button>
             <button id="paramsTab" data-left-panel="params" data-i18n="paramsTab"></button>
+            <button id="variantsTab" data-left-panel="variants" data-i18n="variantsTab"></button>
         </div>
 
         <!-- EDYCJA wszystkich zaznaczonych pól naraz (jedno pole: zakładka „Pole”): teren, pokrycie, materiały -->
@@ -320,6 +321,74 @@
 
         </div>
 
+        <!-- WARIANTY: kilka symulacji tego samego obszaru z tymi samymi ziarnami (warianty.js, uhi/warianty.py) -->
+
+        <div id="variantsPanel" data-left-panel="variants" hidden>
+
+            <p class="hint" data-i18n="variantsIntro"></p>
+
+            <details open>
+                <summary data-i18n="variantsAreaTitle"></summary>
+
+                <p id="variantsAreaInfo" class="hint"></p>
+                <div class="variants-buttons">
+                    <button id="variantsSetArea" data-i18n="variantsSetArea"></button>
+                    <button id="variantsClearArea" data-i18n="variantsClearArea"></button>
+                </div>
+            </details>
+
+            <details>
+                <summary data-i18n="variantsNewTitle"></summary>
+
+                <p class="hint" data-i18n="variantsNewHint"></p>
+
+                <label for="variantName" data-i18n="variantName"></label>
+                <input id="variantName" type="text" autocomplete="off">
+
+                <h4 data-i18n="coverageTitle"></h4>
+                <div id="variantCoverageRows"></div>
+                <p id="variantCoverageSum" class="coverage-sum"></p>
+
+                <h4 data-i18n="materialsTitle"></h4>
+                <label for="variantRoof" data-i18n="roofMaterial"></label>
+                <select id="variantRoof"></select>
+                <label for="variantPavement" data-i18n="pavementMaterial"></label>
+                <select id="variantPavement"></select>
+                <label for="variantFacade" data-i18n="facadeMaterial"></label>
+                <select id="variantFacade"></select>
+
+                <label for="variantHeight" data-i18n="variantHeight"></label>
+                <input id="variantHeight" type="number" min="0" step="any">
+
+                <button id="variantAdd" data-i18n="variantAdd"></button>
+                <p id="variantMessage" class="message" role="status"></p>
+            </details>
+
+            <details open>
+                <summary id="variantsListTitle"></summary>
+
+                <div id="variantsList"></div>
+            </details>
+
+            <details open>
+                <summary data-i18n="variantsRunTitle"></summary>
+
+                <div class="seed-row">
+                    <label for="variantsSeeds" data-i18n="variantsSeeds"></label>
+                    <input id="variantsSeeds" type="text" autocomplete="off">
+                    <button id="variantsCurrentSeed" type="button" data-i18n="variantsCurrentSeed"></button>
+                </div>
+
+                <label for="variantsTurns" data-i18n="variantsTurns"></label>
+                <input id="variantsTurns" type="number" min="0" step="1" value="30">
+
+                <p id="variantsEstimate" class="hint"></p>
+                <button id="variantsRun" data-i18n="variantsRun"></button>
+                <p id="variantsRunMessage" class="message" role="status"></p>
+            </details>
+
+        </div>
+
     </aside>
 
     <!-- ===================================== -->
@@ -367,6 +436,7 @@
             <button id="chartsTab" data-panel="charts" data-i18n="tabCharts"></button>
             <button id="expertTab" data-panel="expert" data-i18n="tabExpert"></button>
             <button id="districtsTab" data-panel="districts" data-i18n="tabDistricts"></button>
+            <button id="variantsResultsTab" data-panel="variants" data-i18n="variantsTab"></button>
         </div>
 
         <!-- ANALIZA -->
@@ -528,6 +598,28 @@
 
         </div>
 
+        <!-- WARIANTY (wyniki porównania) -->
+
+        <div id="variantsResultsPanel" data-panel="variants" hidden>
+
+            <h2 data-i18n="variantsResultsTitle"></h2>
+
+            <p id="variantsResultsInfo" class="districts-summary"></p>
+
+            <div id="variantsTable"></div>
+
+            <h3 data-i18n="variantsChartTitle"></h3>
+            <canvas id="variantsChart"></canvas>
+            <div id="variantsChartLegend" class="variants-legend"></div>
+
+            <p class="hint" data-i18n="variantsResultsHint"></p>
+            <div class="variants-buttons">
+                <button id="variantsCsvSummary" data-i18n="variantsCsvSummary"></button>
+                <button id="variantsCsv" data-i18n="variantsCsv"></button>
+            </div>
+
+        </div>
+
         
 
     </aside>
@@ -561,6 +653,7 @@
 <script src="javaScript/charts.js"></script>
 <script src="javaScript/render.js"></script>
 <script src="javaScript/anomalie.js"></script>
+<script src="javaScript/warianty.js"></script>
 <script src="javaScript/ui.js"></script>
 <script src="javaScript/main.js"></script>
 <script src="javaScript/raport.js"></script>

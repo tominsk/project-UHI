@@ -36,7 +36,12 @@ const WYMAGANE_ELEMENTY = [
     "fieldDistrict", "fieldDistrictApply", "fieldHeight", "fieldHeightHint", "fieldHeightApply",
     "fieldDetails", "temperatureHistory", "temperatureChart",
     "cityTemperatureChart", "expertContent", "districtsSummary", "districtsStats",
-    "weatherSelect", "windSelect", "applyClimate", "randomClimate"
+    "weatherSelect", "windSelect", "applyClimate", "randomClimate",
+    "variantsAreaInfo", "variantsSetArea", "variantsClearArea", "variantName", "variantCoverageRows", "variantCoverageSum",
+    "variantRoof", "variantPavement", "variantFacade", "variantHeight", "variantAdd", "variantMessage",
+    "variantsListTitle", "variantsList", "variantsSeeds", "variantsCurrentSeed", "variantsTurns", "variantsEstimate",
+    "variantsRun", "variantsRunMessage", "variantsResultsInfo", "variantsTable", "variantsChart", "variantsChartLegend",
+    "variantsCsv", "variantsCsvSummary"
 ];
 
 function zbudujDom() {
@@ -63,6 +68,7 @@ function zbudujDom() {
 
     el.pokrycieWejscia = zbudujFormularzPokrycia(el.coverageRows, "coverage-");
     el.poleWejscia = zbudujFormularzPokrycia(el.fieldCoverageRows, "field-coverage-");
+    el.wariantWejscia = zbudujFormularzPokrycia(el.variantCoverageRows, "variant-coverage-");
     zbudujFormularzGeneratora();
     zbudujFormularzParametrow();
     zbudujSiatke();

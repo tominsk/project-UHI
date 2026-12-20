@@ -58,6 +58,8 @@ async function wyslij(operacja, tresc) {
         if (OPERACJE_NOWEGO_MIASTA.includes(operacja)) {
             stan.zaznaczone = [];
             stan.aktywnePole = null;
+            stan.obszarBadany = [];          // warianty dotyczyły poprzedniego miasta
+            stan.wynikWariantow = null;
         }
     }
 
