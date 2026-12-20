@@ -108,6 +108,11 @@ const texts = {
         useCurrentSeed: "Obecne",
         useCurrentSeedTitle: "Wpisz ziarno obecnej symulacji, żeby ją powtórzyć",
         seedInvalid: "Ziarno musi być liczbą całkowitą od 0 do {maks}.",
+        mapSeedTitle: "Ziarno dla obecnej mapy",
+        mapSeedIntro: "Powtarza pogodę z wybranego ziarna (np. z raportu) na tej mapie, także wczytanej z QGIS. Mapa zostaje, a symulacja wraca do tury 0.",
+        applyMapSeed: "Ustaw",
+        mapSeedDone: "Ziarno {ziarno} ustawione, tura 0. Mapa bez zmian.",
+        confirmMapSeed: "Zmienić ziarno i wrócić do tury 0?\nMapa i dzielnice zostaną bez zmian, ale historia temperatur i wykresy zostaną wyczyszczone.",
         confirmGenerate: "Wygenerować nowe miasto?\nObecna mapa, dzielnice, historia i Cofnij zostaną zastąpione. Tej operacji nie można cofnąć.",
         // parametry modelu (lewy panel, parametry.js)
         anomaliesTitle: "Wywołaj anomalię",
@@ -489,6 +494,11 @@ const texts = {
         useCurrentSeed: "Current",
         useCurrentSeedTitle: "Fill in the current simulation's seed to repeat it",
         seedInvalid: "The seed must be a whole number from 0 to {maks}.",
+        mapSeedTitle: "Seed for the current map",
+        mapSeedIntro: "Repeats the weather of a given seed (e.g. from a report) on this map, including one loaded from QGIS. The map stays, and the simulation returns to turn 0.",
+        applyMapSeed: "Set",
+        mapSeedDone: "Seed {ziarno} set, turn 0. The map is unchanged.",
+        confirmMapSeed: "Change the seed and go back to turn 0?\nThe map and districts stay unchanged, but temperature history and charts will be cleared.",
         confirmGenerate: "Generate a new city?\nThe current map, districts, history and undo stack will be replaced. This cannot be undone.",
         // model parameters (left panel, parametry.js)
         anomaliesTitle: "Trigger an anomaly",

@@ -187,6 +187,12 @@ def _zmien_anomalie(m, id, zmiany):
     m.zmien_anomalie(id, **zmiany)
 
 
+def _ziarno(m, ziarno):
+    # Ta sama mapa z inną pogodą, od tury 0 (np. siatka z QGIS z ziarnem z raportu).
+    m.ustaw_ziarno(ziarno)
+    m.resetuj_do_tury_zero()
+
+
 def _parametry(m, zmiany):
     # Nowe parametry działają od stanu ustalonego, jak po wygenerowaniu miasta.
     m.zastosuj_parametry(zmiany)
@@ -229,6 +235,7 @@ OPERACJE = {
     "nastepnaTura": Model.nastepna_tura,
     "nastepnaPora": Model.zmien_pore_roku,
     "resetuj": Model.resetuj_do_tury_zero,
+    "ziarno": _ziarno,
     "teren": lambda m, pola, typ: m.zmien_teren(pola, typ),
     "pokrycie": lambda m, pola, pokrycie: m.zastosuj_pokrycie(pola, pokrycie),
     "materialy": lambda m, pola, zmiana: m.zmien_materialy(pola, zmiana),

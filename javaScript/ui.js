@@ -158,6 +158,15 @@ function podlaczZdarzenia() {
         el.seedInput.value = String(stan.ziarno);
     });
 
+    // --- ziarno obecnej mapy (zakładka "Pogoda") ---
+
+    el.applyMapSeed.addEventListener("click", ustawZiarnoMapy);
+    el.mapSeedInput.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Enter") {
+            ustawZiarnoMapy();
+        }
+    });
+
     // --- parametry modelu ---
 
     el.paramsGroups.addEventListener("input", () => renderujStanParametrow());
@@ -517,6 +526,40 @@ async function wczytajWybraneMiasto() {
     el.cityPresetMessage.className = "message ok";
 }
 
+// Wpisane ziarno jako liczba albo null, gdy jest błędne.
+function odczytajZiarno(tekst) {
+    const ziarno = /^\d+$/.test(tekst) ? Number(tekst) : NaN;
+    return ziarno <= DANE.maksZiarno ? ziarno : null;
+}
+
+// Ta sama mapa, pogoda z wpisanego ziarna, od tury 0.
+async function ustawZiarnoMapy() {
+    const pokaz = (tekst, rodzaj) => {
+        el.mapSeedMessage.textContent = tekst;
+        el.mapSeedMessage.className = `message ${rodzaj}`;
+    };
+    const ziarno = odczytajZiarno(el.mapSeedInput.value.trim());
+
+    if (ziarno === null) {
+        pokaz(t("seedInvalid", { maks: DANE.maksZiarno }), "error");
+        return;
+    }
+
+    if (stan.tura > 0 && !window.confirm(t("confirmMapSeed"))) {
+        return;
+    }
+
+    const wynik = await zapytaj("ziarno", { ziarno });
+
+    if (!wynik.ok) {
+        pokaz(opisBledu(wynik), "error");
+        return;
+    }
+
+    renderujWszystko();
+    pokaz(t("mapSeedDone", { ziarno: stan.ziarno }), "ok");
+}
+
 async function generujNoweMiasto() {
     const udzialy = odczytajUdzialyZFormularza();
     const kontrola = await zapytaj("podgladUdzialow", { udzialy });
@@ -537,9 +580,9 @@ async function generujNoweMiasto() {
     let ziarno;
 
     if (tekstZiarna !== "") {
-        ziarno = /^\d+$/.test(tekstZiarna) ? Number(tekstZiarna) : NaN;
+        ziarno = odczytajZiarno(tekstZiarna);
 
-        if (!(ziarno <= DANE.maksZiarno)) {
+        if (ziarno === null) {
             pokazKomunikatGeneratora(t("seedInvalid", { maks: DANE.maksZiarno }), "error");
             return;
         }

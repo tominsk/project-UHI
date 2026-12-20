@@ -14,7 +14,7 @@ const el = {};
 const WYMAGANE_ELEMENTY = [
     "cityPreset", "cityPresetSize", "cityPresetPreview", "cityPresetDescription", "loadCityPreset", "cityPresetMessage",
     "generatorSize", "generatorRows", "generatorSum", "generatorEqual", "generateCity", "generatorMessage",
-    "seedInput", "useCurrentSeed",
+    "seedInput", "useCurrentSeed", "mapSeedInput", "applyMapSeed", "mapSeedMessage",
     "paramsGroups", "paramsInfo", "paramsApply", "paramsReset", "paramsSave", "paramsLoad", "paramsInput", "paramsStatus",
     "appTitle", "yearInfo", "turnInfo", "seasonInfo", "weatherInfo", "windInfo", "seedInfo",
     "undoButton", "redoButton", "saveButton", "loadButton", "loadInput", "importButton", "importInput",

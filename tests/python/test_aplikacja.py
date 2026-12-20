@@ -47,6 +47,7 @@ class Operacje(TestModelu):
             ("dodajAnomalie", {"dni": 3, "wartosc": None}, "anomalyBadValue"),
             ("wysokosc", {"pola": [0], "wysokosc": None}, "fieldHeight"),
             ("wczytaj", {"dane": {"format": "inny"}}, "loadBadFormat"),
+            ("ziarno", {"ziarno": -1}, "ziarno"),
         ]:
             wynik = wykonaj(m, nazwa, argumenty)
             self.assertEqual((wynik["ok"], wynik["klucz"]), (False, klucz), nazwa)
@@ -72,6 +73,21 @@ class Operacje(TestModelu):
         self.assertEqual([w["tura"] for w in wiersze], list(range(10)))
         self.assertEqual(wiersze[-1]["srednia"], b.statystyki["srednia"])
         self.assertEqual(a.serializuj_stan(), b.serializuj_stan())
+
+    def test_ziarno_zmienia_pogode_a_nie_mape_z_qgis(self):
+        siatka = (PROJEKT / "dane" / "przyklad-qgis" / "siatka.geojson").read_text(encoding="utf-8")
+        a, b = Model(), Model()
+        a.importuj_z_qgis(siatka, "siatka.geojson", ziarno=3041764025)
+        b.importuj_z_qgis(siatka, "siatka.geojson", ziarno=7)
+        tury(b, 3)
+        mapa = [(p.teren["id"], dict(p.pokrycie), p.wysokosc) for p in b.miasto]
+
+        self.assertTrue(wykonaj(b, "ziarno", {"ziarno": 3041764025})["ok"])
+        self.assertEqual([(p.teren["id"], p.pokrycie, p.wysokosc) for p in b.miasto], mapa)
+        self.assertIsNotNone(b.georeferencja)
+
+        raporty = [wykonaj(m, "turyDoRaportu", {"ile": 20, "odObecnej": True})["wiersze"] for m in (a, b)]
+        self.assertEqual(raporty[0], raporty[1])
 
     def test_zapis_i_odczyt(self):
         a, b = model(8), Model()

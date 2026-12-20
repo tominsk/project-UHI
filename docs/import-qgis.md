@@ -86,6 +86,10 @@ który wtyczka zapisuje.
    użyj scenariusza z polem `"miasto": { "qgis": "ścieżka/siatka.csv" }`, np.
    `scenariusze/przyklad-C-qgis.json`.
 
+   Każdy import losuje nowe ziarno. Żeby powtórzyć pogodę z wcześniejszego
+   raportu, po imporcie wpisz jego ziarno w zakładce **Pogoda → Ziarno dla
+   obecnej mapy**: mapa zostaje, a symulacja wraca do tury 0.
+
 ## Format pliku
 
 | kolumna | wymagana | znaczenie |
