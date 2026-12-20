@@ -180,9 +180,27 @@ class KlimatMixin:
         return cos_roczny(dzien_roku, self.klimat_tla["dzienMaksimum"])
 
     def tlo_klimatyczne(self, tura=None):
-        """Temperatura tła (°C) w dniu tury — krzywa dopasowana do norm 1991–2020."""
+        """Temperatura tła (°C) w dniu tury: sinusoida z poprawką, której średnie
+        miesięczne są równe normom 1991–2020."""
         k = self.klimat_tla
-        return k["srednia"] + k["amplituda"] * self._cos_roczny(self.kalendarz(tura).dzien_roku)
+        dzien_roku = self.kalendarz(tura).dzien_roku
+        return k["srednia"] + k["amplituda"] * self._cos_roczny(dzien_roku) + self.poprawka_tla(dzien_roku)
+
+    def poprawka_tla(self, dzien_roku):
+        """Poprawka sinusoidy tła (°C): interpolacja liniowa między środkami miesięcy."""
+        srodki, poprawki = self.klimat_tla["srodkiMiesiecy"], self.klimat_tla["poprawki"]
+
+        # Początek stycznia leży między środkiem grudnia a środkiem stycznia,
+        # więc liczymy go jako dalszy ciąg poprzedniego roku.
+        dzien = dzien_roku if dzien_roku >= srodki[0] else dzien_roku + 365
+
+        # Ostatni miesiąc, którego środek już minął
+        i = max(i for i, srodek in enumerate(srodki) if srodek <= dzien)
+        nastepny = (i + 1) % 12
+        koniec = srodki[nastepny] + (365 if nastepny == 0 else 0)
+        udzial = (dzien - srodki[i]) / (koniec - srodki[i])
+
+        return poprawki[i] + (poprawki[nastepny] - poprawki[i]) * udzial
 
     def modyfikator_zachmurzenia(self, klucz, dzien_roku):
         """Wpływ zachmurzenia na temperaturę obszaru (°C). Wartość z tabeli jest

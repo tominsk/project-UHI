@@ -1,6 +1,6 @@
 # Opis modelu — stan po v0.1 (bloki A, B, C)
 
-_Ostatnia aktualizacja: 2026-12-15. Dokument opisuje model w obecnej postaci;
+_Ostatnia aktualizacja: 2026-12-20. Dokument opisuje model w obecnej postaci;
 zmienia się razem z kodem. Numery kroków odnoszą się do `ROADMAP.pl.md`._
 
 ## 1. Charakter modelu
@@ -49,11 +49,25 @@ kolejność klas (Geletič i in. 2016)._
 
 ### 4.1. Tło klimatyczne
 
-    T_tło(d) = 9,02 + 10,69 · cos(2π · (d − 197,8) / 365,25)   [°C]
+    T_tło(d) = 9,02 + 10,69 · cos(2π · (d − 197,8) / 365,25) + p(d)   [°C]
 
-`d` — dzień roku. Krzywa dopasowana metodą najmniejszych kwadratów do 12 norm
+`d` — dzień roku. Sinusoida dopasowana metodą najmniejszych kwadratów do 12 norm
 średniej miesięcznej temperatury powietrza 1991–2020 dla stacji
-Warszawa-Okęcie (WMO 12375); RMSE 0,36°C, największa różnica 0,80°C (sierpień).
+Warszawa-Okęcie (WMO 12375).
+
+`p(d)` — poprawka (od 2026-12-20). Sama sinusoida zaniżała średnią sierpnia
+o 0,9°C i zawyżała średnią czerwca o 0,4°C. `p(d)` to interpolacja liniowa
+między środkami miesięcy, z wartościami [°C]:
+
+| I | II | III | IV | V | VI | VII | VIII | IX | X | XI | XII |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0,11 | −0,25 | −0,55 | 0,53 | 0,20 | −0,56 | 0,03 | 1,31 | −0,57 | −0,55 | 0,30 | −0,03 |
+
+Wartości dobrano iteracyjnie tak, żeby średnia tła z dni każdego miesiąca była
+równa normie (błąd < 0,01°C; w roku przestępnym do 0,2°C, bo po 29 lutego
+numer dnia roku przesuwa się o jeden). Najcieplejszy dzień tła wypada ok. 30 lipca.
+Pozostałe przebiegi roczne (p. 4.2 i 4.6) to nadal czyste sinusoidy z maksimum
+ok. 17 lipca. Zmiana parametrów `tlo.*` zmienia sinusoidę, a `p(d)` zostaje.
 
 ### 4.2. Temperatura równowagowa pola
 
@@ -348,7 +362,7 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 
 | Parametr | Wartość | Status | Do zastąpienia / weryfikacji |
 |---|---|---|---|
-| tło klimatyczne | 9,02 / 10,69 / 197,8 | **dane** (normy 1991–2020) | wybór miasta w generatorze (v0.2) |
+| tło klimatyczne | 9,02 / 10,69 / 197,8 + poprawka miesięczna (p. 4.1) | **dane** (normy 1991–2020) | wybór miasta w generatorze (v0.2) |
 | modyfikatory terenu | tab. 5.1 | **pomiar** (3 klasy) / szacunek z literatury (7 klas) | kalibracja (v0.4) |
 | materiały dachów, nawierzchni i elewacji | κ 3 / 0,5°C; albedo, parowanie i geometria ścian w p. 4.7 | szacunek | źródła i kalibracja (v0.4), bilans energii (v0.3) |
 | bezwładność `C` | 1,2 ląd, 2,5 woda | umowna; jednakowa dla lądu z braku danych o różnicach | kalibracja (v0.4) |

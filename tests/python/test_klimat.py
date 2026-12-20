@@ -92,6 +92,25 @@ class Tlo(TestModelu):
 
         self.assertLess(math.sqrt(srednia(b * b for b in bledy)), 0.5)
 
+    def test_srednie_miesieczne_tla_rowne_normom(self):
+        # W roku przestępnym od 29 lutego numer dnia roku jest o 1 większy, więc
+        # tło wyprzedza kalendarz o dzień (wiosną i jesienią ok. 0,2°C).
+        for rok, dni, tolerancja in ((2026, 365, 0.01), (2028, 366, 0.2)):
+            m = model(data=f"{rok}-01-01")
+            tla = {miesiac: [] for miesiac in range(1, 13)}
+
+            for t in range(dni):
+                tla[m.kalendarz(t).miesiac].append(m.tlo_klimatyczne(t))
+
+            for miesiac, norma in enumerate(m.klimat_tla["normyMiesieczne"], 1):
+                with self.subTest(rok=rok, miesiac=miesiac):
+                    self.assertLess(abs(srednia(tla[miesiac]) - norma), tolerancja)
+
+    def test_tlo_bez_skokow_takze_na_przelomie_roku(self):
+        m = model(data="2027-07-01")       # obejmuje przełom roku i 29 lutego 2028
+        tla = [m.tlo_klimatyczne(t) for t in range(800)]
+        self.assertLess(max(abs(b - a) for a, b in zip(tla, tla[1:])), 0.25)
+
     def test_najcieplej_w_lipcu_najzimniej_w_styczniu(self):
         m = model(data="2026-01-01")
         tla = [m.tlo_klimatyczne(t) for t in range(365)]

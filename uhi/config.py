@@ -57,12 +57,18 @@ CONFIG = {
 # --- Tło klimatyczne ------------------------------------------------------------
 # Temperatura tła w dniu roku d (1 = 1 stycznia):
 #
-#   T_tło(d) = srednia + amplituda · cos(2π · (d − dzienMaksimum) / 365,25)
+#   T_tło(d) = srednia + amplituda · cos(2π · (d − dzienMaksimum) / 365,25) + p(d)
 #
-# Parametry dopasowane metodą najmniejszych kwadratów do 12 norm średniej
+# Parametry sinusoidy dopasowane metodą najmniejszych kwadratów do 12 norm średniej
 # miesięcznej temperatury powietrza (normyMiesieczne, wartości w środkach
-# miesięcy). Błąd dopasowania: RMSE 0,36°C, największy 0,80°C (sierpień).
-# Druga harmoniczna nie zmniejsza błędu, więc wystarcza jedna sinusoida.
+# miesięcy). Sama sinusoida zaniża sierpień o 0,9°C i zawyża czerwiec o 0,4°C
+# (średnie miesięczne), a druga harmoniczna tego nie poprawia. Dlatego dochodzi
+# p(d): interpolacja liniowa wartości "poprawki" między środkami miesięcy
+# (poprawka_tla w klimat.py). Poprawki dobrano iteracyjnie tak, żeby średnia
+# tła z dni każdego miesiąca była równa normie (błąd < 0,01°C). Nie są to więc
+# same różnice norma − sinusoida: interpolacja ścina szczyty, stąd sierpień
+# 1,31, a nie 0,91. Po zmianie norm trzeba je dobrać od nowa; zmiana samej
+# średniej lub amplitudy (zakładka „Parametry”) przesuwa tło jak dotąd.
 #
 # UWAGA: to średnia DOBOWA temperatura POWIETRZA na stacji poza zwartą
 # zabudową — ta sama zmienna, którą liczy model (docs/model.md, rozdz. 2).
@@ -76,7 +82,11 @@ KLIMAT_TLA = {
 
     "srednia": 9.02,           # °C — średnia roczna
     "amplituda": 10.69,        # °C — połowa różnicy między najcieplejszym a najzimniejszym dniem
-    "dzienMaksimum": 197.8     # dzień roku z najwyższą temperaturą tła (ok. 17 lipca)
+    "dzienMaksimum": 197.8,    # dzień roku z maksimum sinusoidy (ok. 17 lipca)
+
+    # Poprawka sinusoidy w środkach miesięcy I–XII: dzień roku i °C
+    "srodkiMiesiecy": [16, 45.5, 75, 105.5, 136, 166.5, 197, 228, 258.5, 289, 319.5, 350],
+    "poprawki": [0.11, -0.25, -0.55, 0.53, 0.20, -0.56, 0.03, 1.31, -0.57, -0.55, 0.30, -0.03]
 }
 
 # --- Wymiana ciepła z sąsiadami (dyfuzja) -----------------------------------
