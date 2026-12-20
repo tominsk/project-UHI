@@ -1026,9 +1026,7 @@ function renderujPanele() {
     renderujDzielnice();
     renderujWynikiWariantow();
 
-    if (stan.panel === "charts") {
-        rysujWykres(el.cityTemperatureChart, stan.historiaMiasta);
-    }
+    renderujWykresyMiasta();
 }
 
 

@@ -420,6 +420,18 @@ function podlaczZdarzenia() {
         });
     });
 
+    // --- zakładka "Wykresy": osobno / nałożone, wybór serii ---
+
+    el.chartsOverlay.addEventListener("change", () => {
+        stan.wykresyNalozone = el.chartsOverlay.checked;
+        renderujWykresyMiasta();
+    });
+
+    el.cityOverlaySeries.addEventListener("change", () => {
+        stan.wykresyWidoczne = [...el.cityOverlaySeries.querySelectorAll("input:checked")].map(p => p.value);
+        renderujWykresyMiasta();
+    });
+
     // --- mapa: jeden nasłuch na całą planszę zamiast po dwa na każde pole ---
 
     el.board.addEventListener("click", (zdarzenie) => {

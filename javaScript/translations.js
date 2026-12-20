@@ -342,6 +342,15 @@ const texts = {
 
         chartsTitle: "Wykresy",
         cityTempChart: "Średnia temperatura miasta",
+        cityMinChart: "Najzimniejsze pole miasta",
+        cityMaxChart: "Najcieplejsze pole miasta",
+        cityBackgroundChart: "Tło (teren podmiejski)",
+        cityOverlayChart: "Temperatury miasta",
+        chartsOverlay: "Nałóż wykresy na siebie",
+        seriesMin: "min",
+        seriesAvg: "średnia",
+        seriesMax: "max",
+        seriesBackground: "tło",
         chartNeedData: "Za mało danych — min. 2 punkty",
 
         expertTitle: "Panel ekspercki",
@@ -784,6 +793,15 @@ const texts = {
 
         chartsTitle: "Charts",
         cityTempChart: "Average city temperature",
+        cityMinChart: "Coolest field in the city",
+        cityMaxChart: "Warmest field in the city",
+        cityBackgroundChart: "Background (rural reference)",
+        cityOverlayChart: "City temperatures",
+        chartsOverlay: "Overlay the charts",
+        seriesMin: "min",
+        seriesAvg: "average",
+        seriesMax: "max",
+        seriesBackground: "background",
         chartNeedData: "Not enough data — need 2+ points",
 
         expertTitle: "Expert panel",

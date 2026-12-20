@@ -154,6 +154,21 @@ class Czas(TestModelu):
         self.assertEqual([w["tura"] for w in m.historia_miasta], list(range(11, 111)))
         self.assertEqual([w["tura"] for w in m.miasto[0].historia], list(range(91, 111)))
 
+    def test_historia_miasta_ma_min_srednia_max_i_tlo(self):
+        m = model(314)
+        tury(m, 3)
+        s, wpis = m.statystyki, m.historia_miasta[-1]
+
+        self.assertEqual(wpis, {"tura": 3, "temperatura": zaokraglij(s["srednia"], 2),
+                                "min": zaokraglij(s["min"], 2), "max": zaokraglij(s["max"], 2),
+                                "tlo": zaokraglij(s["odniesienie"], 2)})
+        self.assertEqual(odtworzony(przez_plik(m)).historia_miasta, m.historia_miasta)
+
+        # Starszy zapis: tylko tura i temperatura — wczytuje się bez min/max/tła.
+        plik = przez_plik(m)
+        plik["historiaMiasta"] = [{"tura": w["tura"], "temperatura": w["temperatura"]} for w in plik["historiaMiasta"]]
+        self.assertEqual(odtworzony(plik).historia_miasta, plik["historiaMiasta"])
+
     def test_reczna_pogoda_zostaje_do_odblokowania(self):
         m, wzorzec = model(77), model(77)
         m.ustaw_klimat("lowClouds", "noWind")

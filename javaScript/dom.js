@@ -35,7 +35,7 @@ const WYMAGANE_ELEMENTY = [
     "fieldNoSurface", "fieldRoof", "fieldPavement", "fieldFacade", "fieldMaterialsApply",
     "fieldDistrict", "fieldDistrictApply", "fieldHeight", "fieldHeightHint", "fieldHeightApply",
     "fieldDetails", "temperatureHistory", "temperatureChart",
-    "cityTemperatureChart", "expertContent", "districtsSummary", "districtsStats",
+    "chartsOverlay", "cityCharts", "cityOverlay", "cityOverlayChart", "cityOverlaySeries", "expertContent", "districtsSummary", "districtsStats",
     "weatherSelect", "windSelect", "applyClimate", "randomClimate",
     "variantsAreaInfo", "variantsSetArea", "variantsClearArea", "variantName", "variantCoverageRows", "variantCoverageSum",
     "variantRoof", "variantPavement", "variantFacade", "variantHeight", "variantAdd", "variantMessage",

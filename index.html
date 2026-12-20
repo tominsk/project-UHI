@@ -571,9 +571,19 @@
 
             <h2 data-i18n="chartsTitle"></h2>
 
-            <h3 data-i18n="cityTempChart"></h3>
+            <label class="chart-toggle">
+                <input type="checkbox" id="chartsOverlay">
+                <span data-i18n="chartsOverlay"></span>
+            </label>
 
-            <canvas id="cityTemperatureChart"></canvas>
+            <!-- min / średnia / max / tło: osobno albo nałożone (charts.js) -->
+            <div id="cityCharts"></div>
+
+            <div id="cityOverlay" hidden>
+                <h3 data-i18n="cityOverlayChart"></h3>
+                <canvas id="cityOverlayChart"></canvas>
+                <div id="cityOverlaySeries" class="chart-series"></div>
+            </div>
 
         </div>
 

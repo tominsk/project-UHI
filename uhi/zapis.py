@@ -64,12 +64,15 @@ def _slownik(x):
     return x if isinstance(x, dict) else {}
 
 
-def _poprawna_historia(historia):
+def _poprawna_historia(historia, dodatkowe=()):
+    """Wpisy z liczbowymi "tura" i "temperatura". Klucze z dodatkowe (np. "min")
+    zostają, gdy są liczbami; starsze pliki ich nie mają."""
     if not isinstance(historia, list):
         return []
 
     return [
-        {"tura": w["tura"], "temperatura": w["temperatura"]}
+        {"tura": w["tura"], "temperatura": w["temperatura"],
+         **{k: w[k] for k in dodatkowe if jest_liczba(w.get(k))}}
         for w in historia
         if isinstance(w, dict) and jest_liczba(w.get("tura")) and jest_liczba(w.get("temperatura"))
     ]
@@ -312,7 +315,7 @@ class ZapisMixin:
         )
         self.anomalie = anomalie
         self._nastepny_id_anomalii = len(anomalie) + 1
-        self.historia_miasta = _poprawna_historia(dane.get("historiaMiasta"))
+        self.historia_miasta = _poprawna_historia(dane.get("historiaMiasta"), ("min", "max", "tlo"))
         self._stos_cofnij = []
         self._stos_ponow = []
 

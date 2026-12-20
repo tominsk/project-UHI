@@ -1125,6 +1125,33 @@ label[for="districtTypeSelect"] {
     width: 100%;
 }
 
+/* zakładka "Wykresy" */
+.chart-toggle,
+.chart-series-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.chart-toggle {
+    margin: 4px 0 8px;
+}
+
+.chart-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chart-series {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 6px 0 12px;
+}
+
 .variants-legend {
     margin: 6px 0 12px;
     font-size: 12px;

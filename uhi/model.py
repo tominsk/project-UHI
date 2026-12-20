@@ -66,7 +66,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         self.anomalie = []                   # anomalie wywołane ręcznie
         self.temperatura_podmiejska = None   # °C; None = jeszcze nie policzona
         self.georeferencja = None            # tylko mapa z QGIS: {uklad, x0, y0, rozmiarPola}
-        self.historia_miasta = []            # [{"tura", "temperatura"}] — średnia miasta
+        self.historia_miasta = []            # [{"tura", "temperatura", "min", "max", "tlo"}]; temperatura = średnia
         self.statystyki = None
         self.statystyki_dzielnic = None
         self.iteracje_rozruchu = 0
@@ -507,19 +507,26 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
     # Historia temperatur: jeden wpis na turę
     # ---------------------------------------------------------------------
 
-    def _dodaj_do_historii(self, historia, temperatura, maks):
-        temperatura = zaokraglij(temperatura, 2)
+    def _dodaj_do_historii(self, historia, wartosci, maks):
+        """wartosci: {"temperatura": ..., ...} — wpis tury bez klucza "tura"."""
+        wpis = {"tura": self.tura, **{k: zaokraglij(v, 2) for k, v in wartosci.items()}}
 
         if historia and historia[-1]["tura"] == self.tura:
-            historia[-1]["temperatura"] = temperatura
+            historia[-1] = wpis
         else:
-            historia.append({"tura": self.tura, "temperatura": temperatura})
+            historia.append(wpis)
 
         del historia[:-maks]
 
     def _zapisz_historie(self):
         for pole in self.miasto:
-            self._dodaj_do_historii(pole.historia, pole.temperatura, self.config["MAKS_HISTORIA_POLA"])
+            self._dodaj_do_historii(
+                pole.historia, {"temperatura": pole.temperatura}, self.config["MAKS_HISTORIA_POLA"])
 
+        # Miasto: średnia (temperatura), najzimniejsze i najcieplejsze pole,
+        # tło = teren podmiejski (temperatura odniesienia).
+        s = self.statystyki
         self._dodaj_do_historii(
-            self.historia_miasta, self.statystyki["srednia"], self.config["MAKS_HISTORIA_MIASTA"])
+            self.historia_miasta,
+            {"temperatura": s["srednia"], "min": s["min"], "max": s["max"], "tlo": s["odniesienie"]},
+            self.config["MAKS_HISTORIA_MIASTA"])

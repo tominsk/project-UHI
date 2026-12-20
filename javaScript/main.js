@@ -14,6 +14,7 @@ async function uruchom() {
 
     zbudujDom();
     zbudujZakladkeAnomalii();
+    zbudujWykresyMiasta();
     podlaczZdarzenia();
 
     const wynik = await zapytaj("nowaSymulacja");
