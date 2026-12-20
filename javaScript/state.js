@@ -45,6 +45,9 @@ const stan = {
 
     lang: "pl",
     zaznaczone: [],          // indeksy zaznaczonych pól (cel operacji edycji)
+    obszarBadany: [],        // pola obszaru wariantów (warianty.js); zostaje po edycjach
+    warianty: [],            // [{ nazwa, edycje }] — jak w uhi/warianty.py
+    wynikWariantow: null,    // odpowiedź operacji "warianty" + { ziarna, tury, obszar }
     aktywnePole: null,       // ostatnio kliknięte pole (pokazywane w panelu "Pole")
     widok: "terrain",        // "terrain" | "temperature" | "districts"
     panel: "analysis",       // aktywna zakładka prawego panelu

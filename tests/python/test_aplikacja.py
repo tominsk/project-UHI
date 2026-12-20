@@ -57,6 +57,22 @@ class Operacje(TestModelu):
         self.assertRaises(ZleZapytanie, wykonaj, m, "__init__", {})
         self.assertRaises(ZleZapytanie, wykonaj, m, "turyDoRaportu", {"ile": 10 ** 9})
 
+    def test_warianty_nie_zmieniaja_modelu_strony(self):
+        m = model(1)
+        przed = przez_plik(m)
+        park = {"nazwa": "Park", "edycje": [{"pokrycie": {"park": 100}}]}
+        wynik = wykonaj(m, "warianty", {"obszar": [189, 190], "warianty": [park], "ziarna": [1, 2], "tury": 2})
+
+        self.assertTrue(wynik["ok"])
+        self.assertNotIn("stan", wynik)
+        self.assertEqual(przez_plik(m), przed)
+        self.assertEqual(json.loads(json.dumps(wynik, allow_nan=False))["srednie"].keys(), {"odniesienie", "Park"})
+        self.assertEqual(len(wynik["srednie"]["Park"]), 3)          # tury 0–2
+        self.assertLess(wynik["podsumowanie"][1]["zmiana_obszaru_C"], 0)
+
+        blad = wykonaj(m, "warianty", {"obszar": [189], "warianty": [park], "ziarna": [1], "tury": 10 ** 6})
+        self.assertEqual((blad["ok"], blad["klucz"]), (False, "wariantTury"))
+
     def test_blad_parametrow_w_pliku_podaje_przyczyne(self):
         m = model(1)
         plik = przez_plik(m)
@@ -206,7 +222,7 @@ class PlikiStrony(unittest.TestCase):
 
     def test_bledy_pokazywane_na_stronie_maja_tlumaczenia(self):
         for klucz, wzor in KOMUNIKATY.items():
-            if re.match(r"(param|load|import|anomaly|field)[A-Z]", klucz):
+            if re.match(r"(param|load|import|anomaly|field|wariant)[A-Z]", klucz):
                 teksty = self.tlumaczenia(klucz)
                 self.assertEqual(len(teksty), 2, klucz)
                 pola = set(re.findall(r"(?<!\{)\{(\w+)\}", wzor))

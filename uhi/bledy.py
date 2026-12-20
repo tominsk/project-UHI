@@ -23,6 +23,16 @@ KOMUNIKATY = {
     "dzielnica": "nie ma dzielnicy o id {id}",
     "pogoda": "nieznana pogoda: zachmurzenie „{zachmurzenie}”, wiatr „{wiatr}”",
 
+    "wariantBrak": "podaj co najmniej jeden wariant",
+    "wariantZaDuzo": "najwyżej {maks} wariantów",
+    "wariantZiarna": "podaj od 1 do {maks} ziaren",
+    "wariantTury": "liczba tur: całkowita od 0 do {maks}, w kalendarzu od {data} (jest {tury})",
+    "wariantNazwa": "wariant musi mieć własną, niepustą nazwę inną niż „odniesienie” (jest „{nazwa}”)",
+    "wariantBezEdycji": "wariant „{nazwa}” nie ma żadnej edycji",
+    "wariantEdycja": "wariant „{nazwa}”, edycja {nr}: dozwolone pola, pokrycie, wysokosc, materialy "
+                     "i co najmniej jedno z trzech ostatnich",
+    "wariantPoza": "wariant „{nazwa}”: pole {pole} leży poza obszarem badanym",
+
     "anomalyBad": "niepoprawna anomalia",
     "anomalyBadDate": "niepoprawna data początku",
     "anomalyBadDays": "czas trwania: liczba całkowita od 1 do 365 dni",

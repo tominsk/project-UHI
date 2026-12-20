@@ -720,10 +720,6 @@ label[for="districtTypeSelect"] {
     margin-bottom: 14px;
 }
 
-.left-panel .left-tabs button:nth-child(n + 4) {
-    grid-column: span 3;
-}
-
 .left-panel .left-tabs button {
     grid-column: span 2;
     width: auto;
@@ -999,4 +995,137 @@ label[for="districtTypeSelect"] {
     padding: 24px;
     font-size: 18px;
     line-height: 1.5;
+}
+
+
+/* ---------------------------------------------------------------------
+   Warianty obszaru (warianty.js)
+   --------------------------------------------------------------------- */
+
+/* Obszar badany: przerywany obrys w środku pola (nie zasłania zaznaczenia). */
+.cell.study-area::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px dashed #facc15;
+    pointer-events: none;
+    z-index: 4;
+}
+
+.variants-buttons {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.variants-buttons button {
+    flex: 1;
+}
+
+#variantsPanel h4 {
+    margin: 12px 0 6px;
+    font-size: 13px;
+}
+
+#variantsPanel input[type="text"],
+#variantsPanel input[type="number"],
+#variantsPanel select {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+}
+
+.variant-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.variant-item.reference {
+    color: var(--text-muted);
+}
+
+.variant-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.left-panel .variant-item .variant-delete {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 2px 8px;
+}
+
+.variants-table-wrap {
+    overflow-x: auto;
+    margin-bottom: 14px;
+}
+
+.variants-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.variants-table th,
+.variants-table td {
+    padding: 4px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+}
+
+.variants-table th:first-child,
+.variants-table td:first-child {
+    text-align: left;
+}
+
+.variants-table th {
+    color: var(--text-muted);
+    font-weight: normal;
+    cursor: help;
+}
+
+.variants-table td {
+    white-space: nowrap;
+}
+
+.variants-table td:first-child {
+    white-space: normal;
+}
+
+.variants-table td small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+.variants-table td.cooler { color: #60a5fa; }
+.variants-table td.warmer { color: #f87171; }
+
+.variant-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 2px;
+}
+
+#variantsChart {
+    width: 100%;
+}
+
+.variants-legend {
+    margin: 6px 0 12px;
+    font-size: 12px;
 }

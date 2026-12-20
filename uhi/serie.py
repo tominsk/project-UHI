@@ -39,7 +39,7 @@ KATALOG_PROJEKTU = Path(__file__).resolve().parent.parent
 POLA_SCENARIUSZA = ("nazwa", "opis", "ziarna", "ziarno", "miasto", "dataStartowa", "pogoda", "edycje",
                     "anomalie", "parametry", "tury", "wyniki")
 POLA_MIASTA = ("udzialy", "plik", "qgis", "gotowe", "rozmiar")
-POLA_EDYCJI = ("pola", "prostokat", "dzielnica", "zTerenu", "teren", "pokrycie", "materialy")
+POLA_EDYCJI = ("pola", "prostokat", "dzielnica", "zTerenu", "teren", "pokrycie", "zachowajWysokosc", "materialy")
 POLA_PROSTOKATA = ("wiersze", "kolumny")
 POLA_POGODY = ("zachmurzenie", "wiatr")
 POLA_ANOMALII = ("start", "dni", "wartosc", "pogoda")
@@ -380,12 +380,21 @@ def _zastosuj_edycje(m, edycja):
     if "teren" in edycja and "pokrycie" in edycja:
         raise BladScenariusza('podaj "teren" albo "pokrycie", nie oba')
 
+    # Tylko z "pokrycie": "teren" to nowa zabudowa, więc wysokość jest losowana zawsze.
+    zachowaj_wysokosc = edycja.get("zachowajWysokosc", False)
+
+    if "zachowajWysokosc" in edycja and "pokrycie" not in edycja:
+        raise BladScenariusza('"zachowajWysokosc" działa tylko z "pokrycie"')
+
+    if not isinstance(zachowaj_wysokosc, bool):
+        raise BladScenariusza(f'"zachowajWysokosc" to true albo false (jest {zachowaj_wysokosc!r})')
+
     pola = _pola_edycji(m, edycja)
 
     if "teren" in edycja:
         m.zmien_teren(pola, edycja["teren"])
     elif "pokrycie" in edycja:
-        m.zastosuj_pokrycie(pola, edycja["pokrycie"])
+        m.zastosuj_pokrycie(pola, edycja["pokrycie"], zachowaj_wysokosc)
     elif "materialy" not in edycja:
         raise BladScenariusza('podaj "teren", "pokrycie" albo "materialy"')
 
