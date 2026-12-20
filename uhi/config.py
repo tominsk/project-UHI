@@ -13,6 +13,7 @@ CONFIG = {
                                        # oczek dostanie siatka z QGIS (v0.2).
     "PROG_PRZEGRZANIA": 30,            # °C — pole cieplejsze jest "przegrzane"
 
+    "MAKS_WYSOKOSC": 1000,            # m — największa wysokość wpisana ręcznie dla pola
     "PROG_WYSOKOSCI_CIENIA": 20,       # m — od tej wysokości obiekt rzuca cień
     "KARA_CIENIA": 0,                  # °C dla pola w cieniu. Od C2 = 0 (było -1): modyfikatory LCZ
                                        # opisują całe dzielnice i już zawierają zacienienie ulic,

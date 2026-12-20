@@ -73,7 +73,7 @@ except BladModelu as e:
 |---|---|
 | nowe miasto | `nowa_symulacja(udzialy, ziarno)`, `wczytaj_gotowe_miasto(id)`, `importuj_z_qgis(tekst, nazwa_pliku)`, `wczytaj(plik)` |
 | czas | `nastepna_tura()`, `zmien_pore_roku()`, `resetuj_do_tury_zero()` |
-| edycja pól | `zmien_teren`, `zastosuj_pokrycie`, `zmien_materialy`, `cofnij`, `ponow` |
+| edycja pól | `zmien_teren`, `zastosuj_pokrycie`, `zmien_materialy`, `zmien_wysokosc`, `cofnij`, `ponow` |
 | dzielnice | `utworz_dzielnice`, `przypisz_dzielnice`, `usun_dzielnice` |
 | pogoda i fale | `ustaw_klimat`, `odblokuj_klimat`, `dodaj_anomalie`, `usun_anomalie` |
 | parametry | `zastosuj_parametry({"teren.block.lato": 1.3})`, potem `resetuj_do_tury_zero()` |

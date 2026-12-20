@@ -12,7 +12,7 @@ from typing import Optional
 from . import losowanie
 from .bledy import BladModelu
 from .config import PALETA_DZIELNIC
-from .liczby import jest_liczba, zaokraglij
+from .liczby import bez_ulamka, jest_liczba, zaokraglij
 from .losowanie import Strumien
 from .materialy import standardowe_materialy, udzial_powierzchni, znany_material
 from .teren import TYPY_DZIELNIC, dominujacy_typ, generuj_pokrycie, losuj_wysokosc, moze_byc_polem
@@ -132,7 +132,7 @@ class EdycjeMixin:
         return True
 
     # ---------------------------------------------------------------------
-    # Teren, pokrycie, materiały
+    # Teren, pokrycie, materiały, wysokość
     # ---------------------------------------------------------------------
 
     def _sprawdz_pola(self, indeksy):
@@ -234,6 +234,19 @@ class EdycjeMixin:
         self._wykonaj_edycje(do_zmiany, zmien)
 
         return {"zmienione": len(do_zmiany), "pominiete": len(indeksy) - len(do_zmiany)}
+
+    def zmien_wysokosc(self, indeksy, wysokosc):
+        """Wysokość w metrach. Obowiązuje do następnej zmiany terenu albo
+        pokrycia pola, które losują wysokość na nowo."""
+        maks = self.config["MAKS_WYSOKOSC"]
+
+        if not jest_liczba(wysokosc) or not 0 <= wysokosc <= maks:
+            raise BladModelu("fieldHeight", maks=maks)
+
+        def zmien(pole, _):
+            pole.wysokosc = bez_ulamka(wysokosc)
+
+        self._wykonaj_edycje(self._sprawdz_pola(indeksy), zmien)
 
     # ---------------------------------------------------------------------
     # Dzielnice

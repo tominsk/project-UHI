@@ -45,6 +45,7 @@ class Operacje(TestModelu):
             ("parametry", {"zmiany": {"nieMaTakiego": 1}}, "paramUnknown"),
             ("zmienAnomalie", {"id": 1, "zmiany": {"kolor": 1}}, "anomalyBad"),
             ("dodajAnomalie", {"dni": 3, "wartosc": None}, "anomalyBadValue"),
+            ("wysokosc", {"pola": [0], "wysokosc": None}, "fieldHeight"),
             ("wczytaj", {"dane": {"format": "inny"}}, "loadBadFormat"),
         ]:
             wynik = wykonaj(m, nazwa, argumenty)
@@ -189,7 +190,7 @@ class PlikiStrony(unittest.TestCase):
 
     def test_bledy_pokazywane_na_stronie_maja_tlumaczenia(self):
         for klucz, wzor in KOMUNIKATY.items():
-            if re.match(r"(param|load|import|anomaly)[A-Z]", klucz):
+            if re.match(r"(param|load|import|anomaly|field)[A-Z]", klucz):
                 teksty = self.tlumaczenia(klucz)
                 self.assertEqual(len(teksty), 2, klucz)
                 pola = set(re.findall(r"(?<!\{)\{(\w+)\}", wzor))

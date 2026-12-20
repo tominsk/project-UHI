@@ -18,6 +18,7 @@ KOMUNIKATY = {
     "material": "nieznany rodzaj materiału albo materiał",
     "brakZmiany": "nie podano żadnego materiału",
     "brakPowierzchni": "żadne z pól nie ma takiej powierzchni do zmiany",
+    "fieldHeight": "wysokość musi być liczbą od 0 do {maks} m",
     "typDzielnicy": "nieznany typ dzielnicy „{typ}”",
     "dzielnica": "nie ma dzielnicy o id {id}",
     "pogoda": "nieznana pogoda: zachmurzenie „{zachmurzenie}”, wiatr „{wiatr}”",
