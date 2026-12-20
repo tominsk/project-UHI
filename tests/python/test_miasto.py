@@ -433,6 +433,19 @@ class Generator(TestModelu):
         self.assertEqual((m.miasto[7].teren["id"], m.miasto[7].wysokosc), ("park", 0))
         self.assertBlad("suma", m.zastosuj_pokrycie, [7], {"house": 40})
 
+    def test_pokrycie_z_zachowana_wysokoscia(self):
+        m = model(1)
+        pole = next(i for i, p in enumerate(m.miasto) if p.wysokosc > 0)    # pierwsze pole z zabudową
+        wysokosc = m.miasto[pole].wysokosc
+        licznik = m.licznik_edycji
+
+        m.zastosuj_pokrycie([pole], {"park": 100}, zachowaj_wysokosc=True)
+        self.assertEqual((m.miasto[pole].teren["id"], m.miasto[pole].wysokosc), ("park", wysokosc))
+        self.assertEqual(m.licznik_edycji, licznik)     # nic nie losowano
+
+        m.cofnij()
+        self.assertEqual(m.miasto[pole].wysokosc, wysokosc)
+
 
 class Wysokosc(TestModelu):
     def test_wysokie_pole_zacienia_sasiada(self):

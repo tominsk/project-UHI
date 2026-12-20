@@ -150,11 +150,14 @@ class EdycjeMixin:
 
         return indeksy
 
-    def _ustaw_pokrycie(self, pole, pokrycie, strumien):
-        """Teren dominujący i wysokość wynikają z pokrycia."""
+    def _ustaw_pokrycie(self, pole, pokrycie, strumien, zachowaj_wysokosc=False):
+        """Teren dominujący wynika z pokrycia; wysokość też (losowana na nowo),
+        chyba że zachowaj_wysokosc — wtedy pole ma dotychczasową wysokość."""
         pole.pokrycie = dict(pokrycie)
         pole.teren = self.tereny[dominujacy_typ(pokrycie)]
-        pole.wysokosc = losuj_wysokosc(pole.teren, strumien)
+
+        if not zachowaj_wysokosc:
+            pole.wysokosc = losuj_wysokosc(pole.teren, strumien)
 
     def zmien_teren(self, indeksy, typ):
         """Nowy teren = nowa zabudowa: domyślne pokrycie typu, wysokość losowana
@@ -171,8 +174,10 @@ class EdycjeMixin:
 
         self._wykonaj_edycje(self._sprawdz_pola(indeksy), zmien)
 
-    def zastosuj_pokrycie(self, indeksy, pokrycie):
-        """Własne pokrycie {id terenu: %}, suma 100."""
+    def zastosuj_pokrycie(self, indeksy, pokrycie, zachowaj_wysokosc=False):
+        """Własne pokrycie {id terenu: %}, suma 100. Z zachowaj_wysokosc pola
+        zostają tak wysokie jak przed edycją (warianty jednego obszaru różnią
+        się wtedy tylko pokryciem, a nie cieniem)."""
         if not isinstance(pokrycie, dict):
             raise BladModelu("suma", suma=0)
 
@@ -201,7 +206,7 @@ class EdycjeMixin:
 
         self._wykonaj_edycje(
             self._sprawdz_pola(indeksy),
-            lambda pole, strumien: self._ustaw_pokrycie(pole, czyste, strumien))
+            lambda pole, strumien: self._ustaw_pokrycie(pole, czyste, strumien, zachowaj_wysokosc))
 
     def zmien_materialy(self, indeksy, zmiana):
         """zmiana = {"dach": id, "nawierzchnia": id, "elewacja": id}; brak klucza
