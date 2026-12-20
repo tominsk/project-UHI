@@ -83,6 +83,15 @@ Nawierzchnie: `standard`, `asphalt`, `concrete`, `coolPavement`, `grassPaver`.
 Elewacje: `standard`, `darkFacade`, `brickFacade`, `lightPlaster`, `glassFacade`, `greenFacade`.
 Przykład: `przyklad-D-chlodne-dachy.json` (do porównania z A).
 
+Nowe pokrycie losuje wysokość pola na nowo (jak nowa zabudowa). Z
+`"zachowajWysokosc": true` (tylko przy `pokrycie`) pole zostaje tak wysokie jak
+przed edycją, więc warianty jednego obszaru różnią się samym pokryciem, a nie
+cieniem. Uwaga: zabudowa zamieniona tak w park zachowuje wysokość budynków.
+
+```json
+{ "pola": [45, 46], "pokrycie": { "park": 70, "block": 30 }, "zachowajWysokosc": true }
+```
+
 Pole o numerze `i` leży w wierszu `i / n` i kolumnie `i % n` (`n` — bok siatki, domyślnie 20;
 numeracja od 0, od lewego górnego rogu). Prostokąt obejmuje podane wiersze
 i kolumny włącznie.

@@ -94,6 +94,22 @@ class Serie(TestModelu):
             with self.subTest(tekst):
                 self.assertBladScenariusza(tekst, {**s, **zmiana})
 
+    def test_pokrycie_z_zachowana_wysokoscia(self):
+        s = scenariusz("przyklad-A-bez-parku.json", tury=0)
+        przed = symuluj(s, 1)["pola"]
+        pola = [i for i, p in enumerate(przed) if p["wysokosc_m"] > 0][:5]     # pola z zabudową
+        edycja = {"pola": pola, "pokrycie": {"park": 100}}
+
+        losowane = symuluj({**s, "edycje": [edycja]}, 1)["pola"]
+        zachowane = symuluj({**s, "edycje": [{**edycja, "zachowajWysokosc": True}]}, 1)["pola"]
+
+        for i in pola:
+            self.assertEqual((losowane[i]["teren"], losowane[i]["wysokosc_m"]), ("park", 0))
+            self.assertEqual((zachowane[i]["teren"], zachowane[i]["wysokosc_m"]), ("park", przed[i]["wysokosc_m"]))
+
+        self.assertBladScenariusza('tylko z "pokrycie"', {**s, "edycje": [{"pola": [0], "teren": "park", "zachowajWysokosc": True}]})
+        self.assertBladScenariusza("true albo false", {**s, "edycje": [{**edycja, "zachowajWysokosc": "tak"}]})
+
     def test_pole_podane_dwa_razy_zmienia_sie_raz(self):
         s = scenariusz("przyklad-A-bez-parku.json", tury=0)
         raz, dwa = (symuluj({**s, "edycje": [{"pola": pola, "teren": "block"}]}, 1) for pola in ([5, 7], [5, 7, 5]))
