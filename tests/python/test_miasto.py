@@ -434,6 +434,63 @@ class Generator(TestModelu):
         self.assertBlad("suma", m.zastosuj_pokrycie, [7], {"house": 40})
 
 
+class Wysokosc(TestModelu):
+    def test_wysokie_pole_zacienia_sasiada(self):
+        m = model(1, {"park": 100})
+        m.config["KARA_CIENIA"] = -1       # domyślnie 0: cień nie zmienia temperatury
+        prog = m.config["PROG_WYSOKOSCI_CIENIA"]
+        kierunek = m.config["KIERUNEK_CIENIA"]
+        pole = 5 * m.n + 5
+        sasiad = pole + kierunek["dy"] * m.n + kierunek["dx"]
+
+        m.zmien_wysokosc([pole], prog - 1)
+        self.assertFalse(m.miasto[sasiad].w_cieniu)
+        bez_cienia = m.miasto[sasiad].skladniki["docelowa"]
+
+        m.zmien_wysokosc([pole], prog)
+        self.assertEqual(m.miasto[pole].wysokosc, prog)
+        self.assertTrue(m.miasto[sasiad].w_cieniu)
+        self.assertLess(m.miasto[sasiad].skladniki["docelowa"], bez_cienia)
+
+    def test_zmienia_tylko_wysokosc_podanych_pol(self):
+        m = model(1)
+        przed = przez_plik(m)
+        m.zmien_wysokosc([0, 7], 33.5)
+        po = przez_plik(m)
+        self.assertEqual(po["losowanie"], przed["losowanie"])      # niczego nie losuje
+
+        for i in (0, 7):
+            self.assertEqual(po["miasto"][i].pop("wysokosc"), 33.5)
+            przed["miasto"][i].pop("wysokosc")
+
+        self.assertEqual(po["miasto"], przed["miasto"])
+
+    def test_cofnij_ponow_i_zapis(self):
+        m = model(1)
+        przed = m.miasto[3].wysokosc
+        m.zmien_wysokosc([3], 120)
+        self.assertEqual(odtworzony(przez_plik(m)).miasto[3].wysokosc, 120)
+        m.cofnij()
+        self.assertEqual(m.miasto[3].wysokosc, przed)
+        m.ponow()
+        self.assertEqual(m.miasto[3].wysokosc, 120)
+
+    def test_bledna_wysokosc_niczego_nie_zmienia(self):
+        m = model(1)
+        przed = przez_plik(m)
+
+        for zla in (-1, m.config["MAKS_WYSOKOSC"] + 1, None, "12", True, float("nan")):
+            self.assertBlad("fieldHeight", m.zmien_wysokosc, [0], zla)
+
+        self.assertBlad("brakZaznaczenia", m.zmien_wysokosc, [], 10)
+        self.assertEqual(przez_plik(m), przed)
+        self.assertFalse(m.mozna_cofnac)
+
+        for dobra in (0, m.config["MAKS_WYSOKOSC"]):
+            m.zmien_wysokosc([0], dobra)
+            self.assertEqual(m.miasto[0].wysokosc, dobra)
+
+
 class Dzielnice(TestModelu):
     def test_tworzenie_przypisanie_statystyki_i_usuwanie(self):
         m = model(1)

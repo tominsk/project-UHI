@@ -240,28 +240,34 @@ select {
 }
 
 .left-panel button,
-.left-panel select {
+.left-panel select,
+.field-edit button,
+.field-edit select {
     width: 100%;
     margin-bottom: 10px;
 }
 
-.left-panel button {
+.left-panel button,
+.field-edit button {
     background: var(--bg-panel);
 }
 
-.left-panel button:hover:not(:disabled) {
+.left-panel button:hover:not(:disabled),
+.field-edit button:hover:not(:disabled) {
     background: var(--bg-card);
 }
 
-/* zwijane sekcje lewego panelu: jeden wygląd we wszystkich zakładkach */
-.left-panel details {
+/* zwijane sekcje lewego panelu i edycji w zakładce „Pole”: jeden wygląd */
+.left-panel details,
+.field-edit details {
     margin-bottom: 8px;
     padding: 0 8px;
     border: 1px solid var(--border-soft);
     border-radius: 8px;
 }
 
-.left-panel summary {
+.left-panel summary,
+.field-edit summary {
     margin: 0 -8px;
     padding: 8px;
     border-radius: 8px;
@@ -269,15 +275,18 @@ select {
     cursor: pointer;
 }
 
-.left-panel summary:hover {
+.left-panel summary:hover,
+.field-edit summary:hover {
     background: var(--bg-card);
 }
 
-.left-panel details[open] {
+.left-panel details[open],
+.field-edit details[open] {
     padding-bottom: 8px;
 }
 
-.left-panel details[open] > summary {
+.left-panel details[open] > summary,
+.field-edit details[open] > summary {
     margin-bottom: 8px;
     font-weight: 600;
 }
@@ -299,8 +308,22 @@ select {
     text-align: center;
 }
 
-#coverageSum.invalid {
+.coverage-sum.invalid {
     color: var(--danger);
+}
+
+.field-edit label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.field-edit .coverage-row label {
+    margin-bottom: 0;
+}
+
+#fieldHeight {
+    width: 100%;
+    margin-bottom: 10px;
 }
 
 .message {
@@ -864,7 +887,8 @@ label[for="districtTypeSelect"] {
     color: var(--danger);
 }
 
-.left-panel .hint {
+.left-panel .hint,
+.field-edit .hint {
     margin: 0 0 10px;
     font-size: 13px;
     color: var(--text-muted);

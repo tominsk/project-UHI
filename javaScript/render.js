@@ -142,7 +142,7 @@ function zastosujJezyk() {
         wezel.title = t(wezel.dataset.i18nTitle);
     });
 
-    [...el.coverageRows.querySelectorAll("label"), ...el.generatorRows.querySelectorAll("label")].forEach((etykieta) => {
+    [...el.coverageRows.querySelectorAll("label"), ...el.fieldCoverageRows.querySelectorAll("label"), ...el.generatorRows.querySelectorAll("label")].forEach((etykieta) => {
         const teren = znajdzTeren(etykieta.dataset.terrain);
         etykieta.textContent = `${teren.ikona} ${nazwaTerenu(teren)}`;
     });
@@ -254,10 +254,9 @@ function renderujStanParametrow(komunikat, rodzaj = "info") {
 // Listy wyboru powstają z danych (wcześniej: statyczne <option> w HTML bez
 // placu miejskiego i drugi, pusty <select id="terrainSelect"> z tym samym id).
 function renderujListy() {
-    wypelnijSelect(
-        el.terrainSelect,
-        typyPol.map(teren => ({ wartosc: teren.id, etykieta: nazwaTerenu(teren) }))
-    );
+    for (const lista of [el.terrainSelect, el.fieldTerrain]) {
+        wypelnijSelect(lista, typyPol.map(teren => ({ wartosc: teren.id, etykieta: nazwaTerenu(teren) })));
+    }
 
     renderujListeMaterialow();
 
@@ -297,11 +296,15 @@ function renderujListy() {
 
 // Listy materiałów pokazują albedo, które można zmienić w parametrach.
 function renderujListeMaterialow() {
+    const opcje = rodzaj => Object.keys(MATERIALY[rodzaj])
+        .map(id => ({ wartosc: id, etykieta: nazwaMaterialu(rodzaj, id) }));
+
     for (const [select, rodzaj] of [[el.roofSelect, "dach"], [el.pavementSelect, "nawierzchnia"], [el.facadeSelect, "elewacja"]]) {
-        wypelnijSelect(select, [
-            { wartosc: "", etykieta: t("materialKeep") },
-            ...Object.keys(MATERIALY[rodzaj]).map(id => ({ wartosc: id, etykieta: nazwaMaterialu(rodzaj, id) }))
-        ]);
+        wypelnijSelect(select, [{ wartosc: "", etykieta: t("materialKeep") }, ...opcje(rodzaj)]);
+    }
+
+    for (const [rodzaj, select] of Object.entries(listyMaterialowPola())) {
+        wypelnijSelect(select, opcje(rodzaj));
     }
 }
 
@@ -400,6 +403,7 @@ function renderujListeDzielnic() {
     }
 
     wypelnijSelect(el.districtSelect, opcje);
+    wypelnijSelect(el.fieldDistrict, [{ wartosc: "", etykieta: t("noDistrict") }, ...opcje.slice(1)]);
 }
 
 function wierszLegendy(kolor, opis) {
@@ -468,21 +472,23 @@ function renderujStatus() {
     el.districtsViewButton.classList.toggle("active", stan.widok === "districts");
 }
 
-function odczytajPokrycieZFormularza() {
+function odczytajPokrycieZFormularza(wejscia = el.pokrycieWejscia) {
     const pokrycie = {};
 
     for (const teren of typyTerenu) {
-        pokrycie[teren.id] = Number(el.pokrycieWejscia[teren.id].value) || 0;
+        pokrycie[teren.id] = Number(wejscia[teren.id].value) || 0;
     }
 
     return pokrycie;
 }
 
 function aktualizujSumePokrycia() {
-    const suma = Object.values(odczytajPokrycieZFormularza()).reduce((a, b) => a + b, 0);
+    for (const [wejscia, opis] of [[el.pokrycieWejscia, el.coverageSum], [el.poleWejscia, el.fieldCoverageSum]]) {
+        const suma = Object.values(odczytajPokrycieZFormularza(wejscia)).reduce((a, b) => a + b, 0);
 
-    el.coverageSum.textContent = `${t("coverageSum")}: ${zaokraglij(suma, 2)}%`;
-    el.coverageSum.classList.toggle("invalid", Math.abs(suma - 100) > 1e-6);
+        opis.textContent = `${t("coverageSum")}: ${zaokraglij(suma, 2)}%`;
+        opis.classList.toggle("invalid", Math.abs(suma - 100) > 1e-6);
+    }
 }
 
 // Opis i miniatura planu gotowego miasta wybranego na liście (uhi/miasta.py).
@@ -735,7 +741,82 @@ function renderujAnalize() {
     });
 }
 
+// Edycja jednego pola (zakładka "Pole"): { rodzaj materiału: lista }.
+function listyMaterialowPola() {
+    return { dach: el.fieldRoof, nawierzchnia: el.fieldPavement, elewacja: el.fieldFacade };
+}
+
+// Wartości modelu ostatnio wpisane do sekcji formularza "Pole". Sekcja wypełnia
+// się od nowa dopiero, gdy zmieni się pole albo jego dane — następna tura
+// nie kasuje wartości wpisanych przez użytkownika.
+let wypelnioneSekcjePola = {};
+
+function renderujEdycjePola() {
+    const index = stan.aktywnePole;
+    el.fieldEdit.hidden = index === null;
+
+    if (index === null) {
+        wypelnioneSekcjePola = {};
+        return;
+    }
+
+    const pole = stan.miasto[index];
+
+    const sekcja = (nazwa, dane, wypelnij) => {
+        const klucz = JSON.stringify([index, dane]);
+
+        if (wypelnioneSekcjePola[nazwa] !== klucz) {
+            wypelnioneSekcjePola[nazwa] = klucz;
+            wypelnij();
+        }
+    };
+
+    sekcja("teren", pole.teren.id, () => {
+        // Przewaga drogi w pokryciu: takiego terenu nie ma na liście.
+        el.fieldTerrain.value = pole.teren.id;
+        el.fieldTerrainApply.disabled = !el.fieldTerrain.value;
+    });
+
+    sekcja("pokrycie", pole.pokrycie, () => {
+        for (const teren of typyTerenu) {
+            el.poleWejscia[teren.id].value = pole.pokrycie[teren.id] || 0;
+        }
+
+        aktualizujSumePokrycia();
+    });
+
+    sekcja("materialy", [pole.materialy, pole.pokrycie], () => {
+        let saPowierzchnie = false;
+
+        for (const [rodzaj, select] of Object.entries(listyMaterialowPola())) {
+            const ma = maPowierzchnie(pole.pokrycie, rodzaj);
+
+            select.value = pole.materialy[rodzaj];
+            select.parentElement.hidden = !ma;
+            saPowierzchnie = saPowierzchnie || ma;
+        }
+
+        el.fieldNoSurface.hidden = saPowierzchnie;
+        el.fieldMaterialsApply.hidden = !saPowierzchnie;
+    });
+
+    sekcja("dzielnica", pole.district, () => {
+        el.fieldDistrict.value = pole.district === null ? "" : String(pole.district);
+    });
+
+    sekcja("wysokosc", pole.wysokosc, () => {
+        el.fieldHeight.value = pole.wysokosc;
+    });
+
+    el.fieldHeightHint.textContent = t("fieldHeightHint", {
+        prog: fmtParametr(wartoscParametru("progi.wysokoscCienia")),
+        kara: fmtParametr(wartoscParametru("progi.karaCienia"))
+    });
+}
+
 function renderujPole() {
+    renderujEdycjePola();
+
     const index = stan.aktywnePole;
 
     if (index === null) {

@@ -16,6 +16,32 @@ async function wykonajIOdswiez(operacja, argumenty) {
     return wynik.ok;
 }
 
+// Zakładka „Pole”: zmienia tylko aktywne pole, zaznaczenie na mapie zostaje.
+async function zmienAktywnePole(operacja, argumenty) {
+    const index = stan.aktywnePole;
+    const wynik = await zapytaj(operacja, { pola: [index], ...argumenty });
+
+    if (!wynik.ok) {
+        pokazKomunikat(wynik.klucz === "suma" ? t("coverageMustBe100", wynik.parametry) : opisBledu(wynik), "error");
+        return;
+    }
+
+    // Nowy teren to nowe pokrycie, także gdy w formularzu były inne liczby.
+    if (operacja === "teren") {
+        wypelnioneSekcjePola = {};
+    }
+
+    wypelnijFormularzPokrycia();
+    renderujWszystko();
+    pokazKomunikat(t("fieldChanged", { n: index }));
+}
+
+function zastosujWysokoscPola() {
+    // Puste pole to brak liczby, a nie 0 m.
+    const tekst = el.fieldHeight.value.trim();
+    zmienAktywnePole("wysokosc", { wysokosc: tekst === "" ? null : Number(tekst) });
+}
+
 function dzielnicaPoId(id) {
     return stan.dzielnice.find(dzielnica => dzielnica.id === id) || null;
 }
@@ -195,7 +221,44 @@ function podlaczZdarzenia() {
         odswiezJezyk();
     });
 
-    // --- edycja zaznaczonych pól ---
+    // --- zakładka „Pole”: edycja jednego pola ---
+
+    el.fieldTerrain.addEventListener("change", () => {
+        el.fieldTerrainApply.disabled = false;
+    });
+
+    el.fieldCoverageRows.addEventListener("input", aktualizujSumePokrycia);
+
+    el.fieldTerrainApply.addEventListener("click", () => zmienAktywnePole("teren", { typ: el.fieldTerrain.value }));
+
+    el.fieldCoverageApply.addEventListener("click", () => zmienAktywnePole("pokrycie", {
+        pokrycie: odczytajPokrycieZFormularza(el.poleWejscia)
+    }));
+
+    el.fieldMaterialsApply.addEventListener("click", () => {
+        const { pokrycie } = stan.miasto[stan.aktywnePole];
+
+        zmienAktywnePole("materialy", {
+            zmiana: Object.fromEntries(
+                Object.entries(listyMaterialowPola())
+                    .filter(([rodzaj]) => maPowierzchnie(pokrycie, rodzaj))
+                    .map(([rodzaj, select]) => [rodzaj, select.value])
+            )
+        });
+    });
+
+    el.fieldDistrictApply.addEventListener("click", () => zmienAktywnePole("przypiszDzielnice", {
+        id: el.fieldDistrict.value === "" ? null : Number(el.fieldDistrict.value)
+    }));
+
+    el.fieldHeightApply.addEventListener("click", zastosujWysokoscPola);
+    el.fieldHeight.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Enter") {
+            zastosujWysokoscPola();
+        }
+    });
+
+    // --- zakładka „Edycja”: wszystkie zaznaczone pola naraz ---
 
     el.changeTerrainButton.addEventListener("click", async () => {
         if (!stan.zaznaczone.length) {

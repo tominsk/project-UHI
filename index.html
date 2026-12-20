@@ -78,11 +78,13 @@
             <button id="paramsTab" data-left-panel="params" data-i18n="paramsTab"></button>
         </div>
 
-        <!-- EDYCJA zaznaczonych pól: teren, pokrycie, materiały -->
+        <!-- EDYCJA wszystkich zaznaczonych pól naraz (jedno pole: zakładka „Pole”): teren, pokrycie, materiały -->
 
         <div id="editPanel" data-left-panel="edit">
 
             <p id="selectedInfo" class="selected-info"></p>
+
+            <p class="hint" data-i18n="editHint"></p>
 
             <details open>
                 <summary data-i18n="terrainType"></summary>
@@ -97,7 +99,7 @@
 
                 <div id="coverageRows"></div>
 
-                <p id="coverageSum"></p>
+                <p id="coverageSum" class="coverage-sum"></p>
 
                 <button id="applyCoverage" data-i18n="applyCoverage"></button>
 
@@ -408,6 +410,68 @@
             <h2 data-i18n="fieldTitle"></h2>
 
             <div id="fieldDetails"></div>
+
+            <!-- zmiana tylko tego pola; wiele pól naraz: zakładka „Edycja” -->
+
+            <div id="fieldEdit" class="field-edit" hidden>
+
+                <h3 data-i18n="fieldEditTitle"></h3>
+
+                <details>
+                    <summary data-i18n="terrainType"></summary>
+
+                    <p class="hint" data-i18n="fieldTerrainHint"></p>
+                    <select id="fieldTerrain" data-i18n-title="terrainType"></select>
+                    <button id="fieldTerrainApply" data-i18n="changeTerrain"></button>
+                </details>
+
+                <details>
+                    <summary data-i18n="coverageTitle"></summary>
+
+                    <p class="hint" data-i18n="fieldCoverageHint"></p>
+                    <div id="fieldCoverageRows"></div>
+                    <p id="fieldCoverageSum" class="coverage-sum"></p>
+                    <button id="fieldCoverageApply" data-i18n="applyCoverage"></button>
+                </details>
+
+                <details>
+                    <summary data-i18n="materialsTitle"></summary>
+
+                    <p id="fieldNoSurface" class="hint" data-i18n="fieldNoSurface"></p>
+
+                    <div data-material="dach">
+                        <label for="fieldRoof" data-i18n="roofMaterial"></label>
+                        <select id="fieldRoof"></select>
+                    </div>
+                    <div data-material="nawierzchnia">
+                        <label for="fieldPavement" data-i18n="pavementMaterial"></label>
+                        <select id="fieldPavement"></select>
+                    </div>
+                    <div data-material="elewacja">
+                        <label for="fieldFacade" data-i18n="facadeMaterial"></label>
+                        <select id="fieldFacade"></select>
+                    </div>
+
+                    <button id="fieldMaterialsApply" data-i18n="applyMaterials"></button>
+                </details>
+
+                <details>
+                    <summary data-i18n="district"></summary>
+
+                    <select id="fieldDistrict" data-i18n-title="district"></select>
+                    <button id="fieldDistrictApply" data-i18n="fieldDistrictApply"></button>
+                </details>
+
+                <details>
+                    <summary data-i18n="height"></summary>
+
+                    <p id="fieldHeightHint" class="hint"></p>
+                    <label for="fieldHeight" data-i18n="fieldHeightLabel"></label>
+                    <input type="number" id="fieldHeight" min="0" step="any">
+                    <button id="fieldHeightApply" data-i18n="fieldHeightApply"></button>
+                </details>
+
+            </div>
 
             <h3 data-i18n="temperatureHistory"></h3>
 

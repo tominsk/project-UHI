@@ -232,6 +232,7 @@ OPERACJE = {
     "teren": lambda m, pola, typ: m.zmien_teren(pola, typ),
     "pokrycie": lambda m, pola, pokrycie: m.zastosuj_pokrycie(pola, pokrycie),
     "materialy": lambda m, pola, zmiana: m.zmien_materialy(pola, zmiana),
+    "wysokosc": lambda m, pola, wysokosc: m.zmien_wysokosc(pola, wysokosc),
     "cofnij": _cofnij,
     "ponow": _ponow,
     "utworzDzielnice": _utworz_dzielnice,

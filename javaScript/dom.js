@@ -30,6 +30,10 @@ const WYMAGANE_ELEMENTY = [
     "terrainLegend", "temperatureLegend", "districtsLegend", "toast",
     "analysisPanel", "fieldPanel", "chartsPanel", "expertPanel", "districtsPanel",
     "avgTemp", "minTemp", "maxTemp", "uhiStats", "uhiIntensity", "terrainStats", "buildingHeightInfo", "areaInfo",
+    "fieldEdit", "fieldTerrain", "fieldTerrainApply",
+    "fieldCoverageRows", "fieldCoverageSum", "fieldCoverageApply",
+    "fieldNoSurface", "fieldRoof", "fieldPavement", "fieldFacade", "fieldMaterialsApply",
+    "fieldDistrict", "fieldDistrictApply", "fieldHeight", "fieldHeightHint", "fieldHeightApply",
     "fieldDetails", "temperatureHistory", "temperatureChart",
     "cityTemperatureChart", "expertContent", "districtsSummary", "districtsStats",
     "weatherSelect", "windSelect", "applyClimate", "randomClimate"
@@ -57,7 +61,8 @@ function zbudujDom() {
 
     el.districtName.maxLength = CONFIG.MAKS_DLUGOSC_NAZWY_DZIELNICY;
 
-    zbudujFormularzPokrycia();
+    el.pokrycieWejscia = zbudujFormularzPokrycia(el.coverageRows, "coverage-");
+    el.poleWejscia = zbudujFormularzPokrycia(el.fieldCoverageRows, "field-coverage-");
     zbudujFormularzGeneratora();
     zbudujFormularzParametrow();
     zbudujSiatke();
@@ -126,29 +131,32 @@ function zbudujFormularzParametrow() {
 
 // Jeden wiersz formularza na każdy typ terenu
 // (wcześniej 10 ręcznie skopiowanych bloków w HTML i 3 kopie list w JS).
-function zbudujFormularzPokrycia() {
-    el.pokrycieWejscia = {};
-    el.coverageRows.replaceChildren();
+// Formularz jest w zakładkach „Edycja” i „Pole”. Zwraca { id terenu: input }.
+function zbudujFormularzPokrycia(kontener, przedrostek) {
+    const wejscia = {};
+    kontener.replaceChildren();
 
     for (const teren of typyTerenu) {
         const wiersz = document.createElement("div");
         wiersz.className = "coverage-row";
 
         const etykieta = document.createElement("label");
-        etykieta.htmlFor = "coverage-" + teren.id;
+        etykieta.htmlFor = przedrostek + teren.id;
         etykieta.dataset.terrain = teren.id;
 
         const pole = document.createElement("input");
         pole.type = "number";
-        pole.id = "coverage-" + teren.id;
+        pole.id = przedrostek + teren.id;
         pole.min = "0";
         pole.max = "100";
         pole.value = "0";
 
         wiersz.append(etykieta, pole);
-        el.coverageRows.append(wiersz);
-        el.pokrycieWejscia[teren.id] = pole;
+        kontener.append(wiersz);
+        wejscia[teren.id] = pole;
     }
+
+    return wejscia;
 }
 
 // Generator: wiersz na każdy typ pola (bez drogi) — etykieta, pole z procentem
