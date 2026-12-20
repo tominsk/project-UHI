@@ -51,6 +51,8 @@ const stan = {
     aktywnePole: null,       // ostatnio kliknięte pole (pokazywane w panelu "Pole")
     widok: "terrain",        // "terrain" | "temperature" | "districts"
     panel: "analysis",       // aktywna zakładka prawego panelu
+    wykresyNalozone: false,  // zakładka "Wykresy": serie miasta na jednym wykresie
+    wykresyWidoczne: ["min", "srednia", "max", "tlo"],   // serie na wykresie nałożonym
     panelLewy: "edit",       // aktywna karta lewego panelu: "edit" | "districts" | "weather" | "generator" | "params"
     ostatniRzut: "-",
     rozmiarKomorki: CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[CONFIG.ROZMIAR_MIASTA]
