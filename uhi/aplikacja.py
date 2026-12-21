@@ -116,6 +116,7 @@ def stan_dla_strony(m):
         "anomalie": [_anomalia(a) for a in m.anomalie],
         "losoweFale": [_anomalia(a) for a in m.losowe_fale_roku(dzis.rok)],
         "anomaliaDnia": {"wartosc": m.anomalia_dnia(), "zrodlo": _zrodlo_anomalii(m)},
+        "stanModelu": _klucze_js(m.stan_modelu()),
         "historiaMiasta": m.historia_miasta,
         "statystyki": _klucze_js(m.statystyki),
         "statystykiDzielnic": {
@@ -207,7 +208,15 @@ def _parametry(m, zmiany):
 
 
 def _wczytaj(m, dane):
-    return {"naprawione": m.odtworz_stan(dane)}
+    # Plik z temperaturami nie potrzebuje rozruchu: strona ma wtedy pokazać 0,
+    # a nie liczbę iteracji z poprzedniego miasta.
+    poprzednie, m.iteracje_rozruchu = m.iteracje_rozruchu, 0
+
+    try:
+        return {"naprawione": m.odtworz_stan(dane)}
+    except BladModelu:
+        m.iteracje_rozruchu = poprzednie
+        raise
 
 
 def _importuj(m, tekst, nazwa=""):

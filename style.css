@@ -342,6 +342,8 @@ select {
 .view-controls {
     flex: none;
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     padding: 12px 10px 0 70px;
     flex-wrap: wrap;
@@ -433,6 +435,30 @@ select {
         0 0 60px #ffaa00;
     z-index: 5;
 }
+
+/* wiele zaznaczonych pól: pod ramką nadal widać kolory mapy */
+#board.many-selected .cell.selected {
+    border-width: 2px;
+    box-shadow: none;
+}
+
+/* prostokąt w trakcie przeciągania */
+.cell.in-rectangle {
+    outline: 2px dashed #fff;
+    outline-offset: -3px;
+    z-index: 6;
+}
+
+/* menu „Zaznacz” nad mapą: długa lista terenów i dzielnic się przewija */
+#selectGroups {
+    left: 0;
+    right: auto;
+    width: 240px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+#selectGroups button { text-align: left; }
 
 /* Półprzezroczysta nakładka zamiast inline box-shadow — dzięki temu
    cień nie wyłącza już poświaty zaznaczenia (.selected) i podświetlenia sąsiadów. */
@@ -580,6 +606,107 @@ canvas {
 .expert-list dd {
     margin: 2px 0 0;
     font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.expert-list dt.has-title {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+}
+
+.expert-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.expert-switch button {
+    padding: 6px 4px;
+    font-size: 13px;
+}
+
+.expert-field {
+    margin: 0 0 8px;
+    font-weight: 600;
+}
+
+.expert-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+.expert-total {
+    margin-top: 10px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+}
+
+.expert-value {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.expert-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 8px;
+    margin: 16px 0 0;
+    font-size: 13px;
+}
+
+.expert-scale {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+/* pasek składnika: zero w środku, w prawo ogrzewa, w lewo chłodzi */
+.expert-track {
+    position: relative;
+    height: 8px;
+    margin-top: 3px;
+    border-radius: 4px;
+    background: linear-gradient(var(--text-muted), var(--text-muted)) center / 1px 100% no-repeat var(--bg-bar);
+}
+
+.expert-bar,
+.expert-marker {
+    position: absolute;
+    top: 0;
+    height: 100%;
+}
+
+.expert-bar.warmer { background: var(--warmer); border-radius: 0 4px 4px 0; }
+.expert-bar.cooler { background: var(--cooler); border-radius: 4px 0 0 4px; }
+
+/* średnia miasta na pasku pola */
+.expert-marker {
+    top: -2px;
+    width: 2px;
+    height: 12px;
+    margin-left: -1px;
+    background: var(--text);
+}
+
+.expert-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.expert-link {
+    width: 100%;
+    padding: 5px 8px;
+    font-size: 13px;
+    text-align: left;
 }
 
 /* =====================================================================
@@ -1131,6 +1258,60 @@ label[for="districtTypeSelect"] {
 
 #variantsChart {
     width: 100%;
+}
+
+/* zakładka "Wykresy" */
+.chart-toggle,
+.chart-series-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.chart-toggle {
+    margin: 4px 0 8px;
+}
+
+.chart-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chart-series {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 6px 0 12px;
+}
+
+.chart-tooltip {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #e2e8f0;
+    font-size: 12px;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.chart-tooltip-date {
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.chart-tooltip .legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    vertical-align: -1px;
 }
 
 .variants-legend {

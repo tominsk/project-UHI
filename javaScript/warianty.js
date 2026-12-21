@@ -350,7 +350,7 @@ function renderujWynikiWariantow() {
     el.variantsChartLegend.replaceChildren(...serie.map(s => wierszLegendy(s.kolor, s.nazwa)));
 
     if (stan.panel === "variants") {
-        rysujWykresSerii(el.variantsChart, serie, true);
+        rysujWykresSerii(el.variantsChart, serie, true, false);
     }
 }
 

@@ -35,6 +35,9 @@ from .miasta import MiastaMixin
 from .parametry import ParametryMixin
 from .zapis import ZapisMixin
 
+# Składniki temperatury docelowej: ich suma to pole.skladniki["docelowa"].
+SKLADNIKI = ("baza", "anomalia", "zachmurzenie", "wiatr", "teren", "materialy", "sasiedzi", "cien")
+
 
 class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, MiastaMixin):
     def __init__(self):
@@ -68,7 +71,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         self.anomalie = []                   # anomalie wywołane ręcznie
         self.temperatura_podmiejska = None   # °C; None = jeszcze nie policzona
         self.georeferencja = None            # tylko mapa z QGIS: {uklad, x0, y0, rozmiarPola}
-        self.historia_miasta = []            # [{"tura", "temperatura"}] — średnia miasta
+        self.historia_miasta = []            # [{"tura", "temperatura", "min", "max", "tlo"}]; temperatura = średnia
         self.statystyki = None
         self.statystyki_dzielnic = None
         self.iteracje_rozruchu = 0
@@ -542,22 +545,69 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         }
 
     # ---------------------------------------------------------------------
+    # Zakładka „Panel ekspercki”: wartości z równań modelu w obecnej turze
+    # ---------------------------------------------------------------------
+
+    def stan_modelu(self):
+        """Składniki temperatury średnio w mieście i wielkości z równań
+        (docs/model.md, p. 4). Tylko odczyt: niczego w modelu nie zmienia."""
+        liczba = len(self.miasto)
+        klimat = self.modyfikatory_klimatu()
+
+        def srednia(wartosci):
+            return sum(wartosci) / liczba
+
+        # Ile polu brakuje do temperatury docelowej (> 0: pole jest jeszcze cieplejsze).
+        odchylenia = [pole.temperatura - pole.skladniki["docelowa"] for pole in self.miasto]
+
+        return {
+            "dzien_roku": klimat["dzien_roku"],
+            "natezenie_uhi": klimat["natezenie_uhi"],
+            "skladniki": {s: srednia(pole.skladniki[s] for pole in self.miasto)
+                          for s in (*SKLADNIKI, "docelowa")},
+            "podmiejska_docelowa": self.rownowaga_podmiejska(klimat),
+            "srednie_odchylenie": srednia(abs(o) for o in odchylenia),
+            "najdalsze_pole": max(range(liczba), key=lambda i: abs(odchylenia[i])),
+            "bezwladnosc": self._grupy_bezwladnosci(),
+            "iteracje_rozruchu": self.iteracje_rozruchu,
+        }
+
+    def _grupy_bezwladnosci(self):
+        """Typy terenu o tej samej bezwładności b, od najliczniejszej grupy:
+        [{"b": 0.375, "tereny": ["park", ...]}, ...]."""
+        grupy = {}
+
+        for typ in self.typy_terenu:
+            pojemnosc = typ["pojemnoscCieplna"]
+            grupy.setdefault(pojemnosc / (pojemnosc + 2), []).append(typ["id"])
+
+        return [{"b": b, "tereny": tereny}
+                for b, tereny in sorted(grupy.items(), key=lambda g: -len(g[1]))]
+
+    # ---------------------------------------------------------------------
     # Historia temperatur: jeden wpis na turę
     # ---------------------------------------------------------------------
 
-    def _dodaj_do_historii(self, historia, temperatura, maks):
-        temperatura = zaokraglij(temperatura, 2)
+    def _dodaj_do_historii(self, historia, wartosci, maks):
+        """wartosci: {"temperatura": ..., ...} — wpis tury bez klucza "tura"."""
+        wpis = {"tura": self.tura, **{k: zaokraglij(v, 2) for k, v in wartosci.items()}}
 
         if historia and historia[-1]["tura"] == self.tura:
-            historia[-1]["temperatura"] = temperatura
+            historia[-1] = wpis
         else:
-            historia.append({"tura": self.tura, "temperatura": temperatura})
+            historia.append(wpis)
 
         del historia[:-maks]
 
     def _zapisz_historie(self):
         for pole in self.miasto:
-            self._dodaj_do_historii(pole.historia, pole.temperatura, self.config["MAKS_HISTORIA_POLA"])
+            self._dodaj_do_historii(
+                pole.historia, {"temperatura": pole.temperatura}, self.config["MAKS_HISTORIA_POLA"])
 
+        # Miasto: średnia (temperatura), najzimniejsze i najcieplejsze pole,
+        # tło = teren podmiejski (temperatura odniesienia).
+        s = self.statystyki
         self._dodaj_do_historii(
-            self.historia_miasta, self.statystyki["srednia"], self.config["MAKS_HISTORIA_MIASTA"])
+            self.historia_miasta,
+            {"temperatura": s["srednia"], "min": s["min"], "max": s["max"], "tlo": s["odniesienie"]},
+            self.config["MAKS_HISTORIA_MIASTA"])

@@ -488,6 +488,8 @@ function renderujStatus() {
 
     el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
     el.districtSelectedInfo.textContent = el.selectedInfo.textContent;
+    el.clearSelection.textContent = t("clearSelection", { n: stan.zaznaczone.length });
+    el.clearSelection.disabled = !stan.zaznaczone.length;
     el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;
 
     el.undoButton.disabled = !stan.moznaCofnac;
@@ -714,6 +716,9 @@ function renderujMape() {
     const koloryDzielnic = new Map(stan.dzielnice.map(d => [d.id, d.kolor]));
     const komorki = el.board.children;
 
+    // Poświata wielu zaznaczonych pól zasłoniłaby mapę: zostaje sama ramka.
+    el.board.classList.toggle("many-selected", zaznaczone.size > CONFIG.MAKS_POL_Z_POSWIATA);
+
     stan.miasto.forEach((pole, index) => {
         const komorka = komorki[index];
 
@@ -906,42 +911,6 @@ function renderujPole() {
     }
 }
 
-function renderujEksperta() {
-    const s = stan.statystyki;
-
-    const opisPola = (index) => {
-        const pole = stan.miasto[index];
-        return `#${index} · ${pole.teren.ikona} ${nazwaTerenu(pole.teren)} · ${fmt(pole.temperatura)}°C`;
-    };
-
-    const wiersze = [
-        [t("expertAverage"), `${fmt(s.srednia)}°C`],
-        [t("expertHottest"), opisPola(s.maxIndeks)],
-        [t("expertColdest"), opisPola(s.minIndeks)],
-        [t("expertOverheated"), `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`],
-        [
-            t("expertParams"),
-            Object.entries(stan.parametry)
-                .map(([id, wartosc]) => `${opisParametru(id)} = ${fmtParametr(wartosc)} (${t("paramDefault", { v: fmtParametr(PARAMETRY_PO_ID[id].domyslna) })})`)
-                .join("; ") || "—"
-        ]
-    ];
-
-    const wezly = [];
-
-    for (const [nazwa, wartosc] of wiersze) {
-        const dt = document.createElement("dt");
-        const dd = document.createElement("dd");
-
-        dt.textContent = nazwa;
-        dd.textContent = wartosc;
-
-        wezly.push(dt, dd);
-    }
-
-    el.expertContent.replaceChildren(...wezly);
-}
-
 function opisDzielnicyPory(srednia, pora) {
     return `${fmt(srednia)}°C (ΔT ${fmtZnak(srednia - odniesieniePory(pora))}°C)`;
 }
@@ -1075,9 +1044,7 @@ function renderujPanele() {
     renderujDzielnice();
     renderujWynikiWariantow();
 
-    if (stan.panel === "charts") {
-        rysujWykres(el.cityTemperatureChart, stan.historiaMiasta);
-    }
+    renderujWykresyMiasta();
 }
 
 

@@ -406,6 +406,13 @@
                 <button id="phaseDayButton" data-i18n="phaseDay"></button>
                 <button id="phaseNightButton" data-i18n="phaseNight"></button>
             </div>
+            <!-- zaznaczanie całych grup pól (zaznaczanie.js) -->
+            <details id="selectMenu" class="menu">
+                <summary data-i18n="selectMenu" data-i18n-title="selectMenuTitle"></summary>
+                <div id="selectGroups" class="menu-content"></div>
+            </details>
+            <button id="clearSelection" data-i18n-title="clearSelectionTitle"></button>
+
             <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
         </div>
 
@@ -596,9 +603,19 @@
 
             <h2 data-i18n="chartsTitle"></h2>
 
-            <h3 data-i18n="cityTempChart"></h3>
+            <label class="chart-toggle">
+                <input type="checkbox" id="chartsOverlay">
+                <span data-i18n="chartsOverlay"></span>
+            </label>
 
-            <canvas id="cityTemperatureChart"></canvas>
+            <!-- min / średnia / max / tło: osobno albo nałożone (charts.js) -->
+            <div id="cityCharts"></div>
+
+            <div id="cityOverlay" hidden>
+                <h3 data-i18n="cityOverlayChart"></h3>
+                <canvas id="cityOverlayChart"></canvas>
+                <div id="cityOverlaySeries" class="chart-series"></div>
+            </div>
 
         </div>
 
@@ -607,6 +624,18 @@
         <div id="expertPanel" data-panel="expert" hidden>
 
             <h2 data-i18n="expertTitle"></h2>
+
+            <!-- składniki temperatury: średnio w mieście albo w wybranym polu (ekspercki.js) -->
+            <h3 data-i18n="expertWhy"></h3>
+
+            <div class="expert-switch">
+                <button id="expertCity" type="button" data-i18n="expertCity"></button>
+                <button id="expertField" type="button" data-i18n="expertField"></button>
+            </div>
+
+            <div id="expertComponents"></div>
+
+            <h3 data-i18n="expertState"></h3>
 
             <dl id="expertContent" class="expert-list"></dl>
 
@@ -677,8 +706,10 @@
 <script src="javaScript/dom.js"></script>
 <script src="javaScript/charts.js"></script>
 <script src="javaScript/render.js"></script>
+<script src="javaScript/ekspercki.js"></script>
 <script src="javaScript/anomalie.js"></script>
 <script src="javaScript/warianty.js"></script>
+<script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/ui.js"></script>
 <script src="javaScript/main.js"></script>
 <script src="javaScript/raport.js"></script>

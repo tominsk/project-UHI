@@ -89,7 +89,7 @@ async function przypiszZaznaczoneDoDzielnicy() {
         return;
     }
 
-    wyczyscZaznaczenie();
+    wyczyscZaznaczenie();               // następne pola trafią zwykle do innej dzielnicy
     renderujWszystko();
 
     pokazKomunikat(
@@ -268,6 +268,7 @@ function podlaczZdarzenia() {
     });
 
     // --- zakładka „Edycja”: wszystkie zaznaczone pola naraz ---
+    // Zaznaczenie zostaje: te same pola można od razu zmienić jeszcze raz.
 
     el.changeTerrainButton.addEventListener("click", async () => {
         if (!stan.zaznaczone.length) {
@@ -281,7 +282,6 @@ function podlaczZdarzenia() {
             return;
         }
 
-        wyczyscZaznaczenie();
         wypelnijFormularzPokrycia();
         renderujWszystko();
     });
@@ -303,7 +303,6 @@ function podlaczZdarzenia() {
             return;
         }
 
-        wyczyscZaznaczenie();
         renderujWszystko();
         pokazKomunikatPokrycia(t("coverageApplied", { n: liczbaPol }), "ok");
     });
@@ -330,7 +329,6 @@ function podlaczZdarzenia() {
             return;
         }
 
-        wyczyscZaznaczenie();
         renderujWszystko();
         pokazKomunikatMaterialow(
             t("materialsApplied", { n: wynik.zmienione }) +
@@ -428,6 +426,20 @@ function podlaczZdarzenia() {
         });
     });
 
+    // --- zakładka "Wykresy": osobno / nałożone, wybór serii ---
+
+    el.chartsOverlay.addEventListener("change", () => {
+        stan.wykresyNalozone = el.chartsOverlay.checked;
+        renderujWykresyMiasta();
+    });
+
+    el.cityOverlaySeries.addEventListener("change", () => {
+        stan.wykresyWidoczne = [...el.cityOverlaySeries.querySelectorAll("input:checked")].map(p => p.value);
+        renderujWykresyMiasta();
+    });
+
+    podlaczEksperta();
+
     // --- mapa: jeden nasłuch na całą planszę zamiast po dwa na każde pole ---
 
     el.board.addEventListener("click", (zdarzenie) => {
@@ -439,8 +451,11 @@ function podlaczZdarzenia() {
 
         przelaczZaznaczenie(Number(komorka.dataset.index));
         // Przy przypisywaniu pól do dzielnic zostajemy w zakładce "Dzielnice",
-        // żeby statystyki były widoczne podczas zaznaczania.
-        if (stan.panel !== "districts") {
+        // żeby statystyki były widoczne podczas zaznaczania; w "Panelu eksperckim" —
+        // żeby porównywać składniki kolejnych pól.
+        if (stan.panel === "expert") {
+            stan.skladnikiPola = true;
+        } else if (stan.panel !== "districts") {
             stan.panel = "field";
         }
         wypelnijFormularzPokrycia();
@@ -456,7 +471,7 @@ function podlaczZdarzenia() {
 
         const index = Number(komorka.dataset.index);
 
-        if (index === najechanePole) {
+        if (index === najechanePole || przeciaganie) {
             return;
         }
 
@@ -480,24 +495,7 @@ function podlaczZdarzenia() {
     el.randomClimate.addEventListener("click", () => wykonajIOdswiez("pogodaLosowa"));
 
     podlaczZdarzeniaWariantow();        // warianty.js
-}
-
-// --- zaznaczanie pól ---
-
-function przelaczZaznaczenie(index) {
-    const pozycja = stan.zaznaczone.indexOf(index);
-
-    if (pozycja >= 0) {
-        stan.zaznaczone.splice(pozycja, 1);
-    } else {
-        stan.zaznaczone.push(index);
-    }
-
-    stan.aktywnePole = index;
-}
-
-function wyczyscZaznaczenie() {
-    stan.zaznaczone = [];
+    podlaczZdarzeniaZaznaczania();      // zaznaczanie.js
 }
 
 // Czy zastąpienie miasta nowym skasuje pracę użytkownika. Świeżo wczytane
