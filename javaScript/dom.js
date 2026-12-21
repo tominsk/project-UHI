@@ -28,7 +28,7 @@ const WYMAGANE_ELEMENTY = [
     "weatherEffects",
     "districtTypeSelect", "districtName", "createDistrict",
     "districtSelect", "assignDistrict", "deleteDistrict",
-    "leftToggle", "rightToggle",
+    "leftToggle", "rightToggle", "legendToggle", "fitWidth",
     "zoomIn", "zoomOut", "fitView", "resetView", "mapViewport", "board",
     "saveDialog", "saveForm", "saveName", "saveCancel", "saveConfirm",
     "restoreBar", "restoreInfo", "restoreButton", "discardButton",

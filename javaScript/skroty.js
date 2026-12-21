@@ -9,6 +9,7 @@
 //   P                   przypnij albo odepnij pole z zakładki „Pole”
 //   1, 2, 3             widok: tereny, temperatura, dzielnice
 //   [, ]                zwiń albo rozwiń lewy, prawy panel
+//   L                   pokaż albo ukryj legendę mapy
 //   ?                   okienko z tą listą
 //   Esc                 wyczyść zaznaczenie (zaznaczanie.js)
 //
@@ -76,6 +77,8 @@ function obsluzSkrot(zdarzenie) {
         przelaczPrzypiecie();
     } else if (klawisz in SKROTY_PANELI && !zdarzenie.repeat) {
         przelaczPanel(SKROTY_PANELI[klawisz]);
+    } else if (klawisz === "l" && !zdarzenie.repeat) {
+        przelaczLegende();
     } else if (klawisz in SKROTY_WIDOKOW) {
         ustawWidok(SKROTY_WIDOKOW[klawisz]);
     }
@@ -88,7 +91,7 @@ const POMOC = [                          // [klawisze albo mysz, klucz opisu]
     ["Ctrl+C", "fieldCopyTitle"], ["Ctrl+V", "pasteButtonTitle"],
     ["N / helpSpace", "nextTurnTitle"], ["P", "pinToggleTitle"],
     ["1", "viewTerrain"], ["2", "viewTemperature"], ["3", "viewDistricts"],
-    ["[", "leftPanelToggle"], ["]", "rightPanelToggle"],
+    ["[", "leftPanelToggle"], ["]", "rightPanelToggle"], ["L", "legendToggleTitle"],
     ["Esc", "clearSelectionTitle"], ["?", "helpTitle"],
     ["helpLeft", "helpLeftText"], ["helpRight", "helpRightText"], ["helpWheel", "helpWheelText"], ["helpFile", "helpFileText"]
 ];

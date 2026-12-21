@@ -682,12 +682,13 @@ function kolorKomorki(pole, koloryDzielnic) {
 }
 
 function renderujMape() {
-    // Inny rozmiar mapy (nowe miasto, wczytany plik): nowe komórki i zoom,
-    // przy którym mniej więcej mieści się całe miasto.
+    // Inny rozmiar mapy (nowe miasto, wczytany plik): nowe komórki
+    // i dopasowanie do okna.
     if (el.board.children.length !== stan.miasto.length) {
         zbudujSiatke();
         najechanePole = -1;
-        stan.rozmiarKomorki = CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[stan.rozmiar];
+        stan.dopasowanie ??= "szerokosc";
+        dopasujMape();
     }
 
     ustawRozmiarKomorki();
@@ -715,14 +716,12 @@ function renderujMape() {
     renderujDymekPola();                // mapa.js
     renderujDrogi();                    // drogi.js
 
-    el.terrainLegend.hidden = stan.widok !== "terrain";
-    el.temperatureLegend.hidden = stan.widok !== "temperature";
+    renderujWidocznoscLegendy();
 
     // Odniesienie zmienia się z każdym dniem i pogodą — legenda też.
     if (stan.widok === "temperature") {
         renderujLegendeTemperatur();
     }
-    el.districtsLegend.hidden = stan.widok !== "districts";
 
     if (stan.widok === "districts") {
         renderujLegendeDzielnic();
