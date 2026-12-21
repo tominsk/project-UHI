@@ -59,8 +59,9 @@ z tagu `height`, potem z liczby pięter × 3 m, a bez nich z szacunku (dom 6 m, 
 8 m, inny budynek 12 m). Oczko bez budynków ma 0 m, także w lesie. Podany raster
 wysokości ma pierwszeństwo.
 
-Opcjonalny drugi wynik (`DROGI`) to ta sama warstwa dróg, którą tworzy osobny algorytm
-*Drogi z OpenStreetMap*. Symulator przelicza ją na pola planszy w `uhi/drogi.py`.
+Kolumna `drogi` ma ulice i tory do narysowania na planszy: `klasa x y x y …|klasa …`, w metrach
+w układzie siatki. Każda linia jest w oczku, w którym się zaczyna. Czyta to `uhi/drogi.py`.
+Osobny algorytm *Drogi z OpenStreetMap* jest dla siatek, które tej kolumny nie mają.
 
 Do zapytania trafia tylko prostokąt obszaru (serwery Overpass API). Mapy i wyniki
 z tych danych podpisuj „© autorzy OpenStreetMap” (licencja ODbL).

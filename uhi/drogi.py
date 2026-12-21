@@ -4,7 +4,11 @@ Plik to GeoJSON z liniami w układzie siatki: warstwa „Drogi” z wtyczki albo
 inna warstwa liniowa. Atrybut „klasa” ustala grubość linii; bez niego droga jest
 lokalna. Drogi nie zmieniają pokrycia pól ani temperatur, więc model ich nie
 przechowuje: trzyma je strona i dopisuje do zapisu miasta.
+
+Siatka z OpenStreetMap ma drogi w sobie, w kolumnie „drogi” (drogi_z_siatki).
 """
+
+import re
 
 from .bledy import BladModelu
 from .importer import _uklad_geojson
@@ -41,6 +45,39 @@ def _na_planszy(punkty, n):
         yield czesc
 
 
+def _dodaj_linie(wynik, klasa, linia, georeferencja, n):
+    """Linia [(x, y)] w układzie siatki -> wpisy w polach planszy."""
+    x0, y0, bok = georeferencja["x0"], georeferencja["y0"], georeferencja["rozmiarPola"]
+    punkty = []
+
+    for x, y in linia:
+        punkt = round((x - x0) / bok, 2), round((y0 - y) / bok, 2)
+
+        if not punkty or punkt != punkty[-1]:
+            punkty.append(punkt)
+
+    for czesc in _na_planszy(punkty, n):
+        wynik.append({
+            "klasa": klasa if klasa in KLASY else "lokalna",
+            "punkty": [wartosc for punkt in czesc for wartosc in punkt],
+        })
+
+
+def drogi_z_siatki(teksty, georeferencja, n):
+    """Kolumna „drogi” siatki („klasa x y x y …|klasa …”) -> jak wczytaj_drogi().
+    Drogi są dodatkiem do siatki, więc niepoprawne wpisy są pomijane."""
+    wynik = []
+
+    for wpis in "|".join(teksty).split("|") if georeferencja else []:
+        klasa, *liczby = wpis.split() or [""]
+
+        if len(liczby) >= 4 and len(liczby) % 2 == 0 and all(re.fullmatch(r"-?[0-9]{1,9}", w) for w in liczby):
+            xy = [int(w) for w in liczby]
+            _dodaj_linie(wynik, klasa, zip(xy[::2], xy[1::2]), georeferencja, n)
+
+    return wynik
+
+
 def wczytaj_drogi(tekst, georeferencja, n):
     """GeoJSON -> [{"klasa", "punkty": [x1, y1, x2, y2, ...]}].
 
@@ -63,7 +100,6 @@ def wczytaj_drogi(tekst, georeferencja, n):
     if uklad_pliku and uklad_mapy and uklad_pliku.upper() != uklad_mapy.upper():
         raise BladModelu("importRoadsCrs", plik=uklad_pliku, mapa=uklad_mapy)
 
-    x0, y0, bok = georeferencja["x0"], georeferencja["y0"], georeferencja["rozmiarPola"]
     sa_linie = False
     wynik = []
 
@@ -73,24 +109,14 @@ def wczytaj_drogi(tekst, georeferencja, n):
         klasa = atrybuty.get("klasa") if isinstance(atrybuty, dict) else None
 
         for linia in _linie(obiekt.get("geometry")):
-            punkty = []
+            linia = linia if isinstance(linia, list) else []
 
-            for p in linia if isinstance(linia, list) else []:
+            for p in linia:
                 if not isinstance(p, list) or len(p) < 2 or not jest_liczba(p[0]) or not jest_liczba(p[1]):
                     raise BladModelu("importBadFile")
 
-                punkt = round((p[0] - x0) / bok, 2), round((y0 - p[1]) / bok, 2)
-
-                if not punkty or punkt != punkty[-1]:
-                    punkty.append(punkt)
-
             sa_linie = sa_linie or len(linia) > 1
-
-            for czesc in _na_planszy(punkty, n):
-                wynik.append({
-                    "klasa": klasa if klasa in KLASY else "lokalna",
-                    "punkty": [wartosc for punkt in czesc for wartosc in punkt],
-                })
+            _dodaj_linie(wynik, klasa, [p[:2] for p in linia], georeferencja, n)
 
     if not wynik:
         raise BladModelu("importRoadsOutside" if sa_linie else "importRoadsNoLines")

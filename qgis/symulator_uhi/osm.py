@@ -30,6 +30,7 @@ from qgis.PyQt.QtNetwork import QNetworkRequest
 
 from . import klasy_osm
 from .siatka import DOKLADNOSC, geometria_powierzchniowa, tylko_powierzchnie
+from .typy import BOK_OCZKA_M
 
 ATRYBUCJA = "© autorzy OpenStreetMap (ODbL)"
 
@@ -249,6 +250,26 @@ def drogi_osm(sciezka, crs_siatki, zasieg, kontekst, feedback=None):
             wynik.append((klasa, tagi.get("name"), linia))
 
     return wynik
+
+
+def drogi_w_oczkach(drogi, oczka):
+    """
+    Wynik drogi_osm() jako kolumna siatki: lista tekstów „klasa x y x y …|klasa …” (współrzędne
+    w metrach, w układzie siatki), None dla oczka bez dróg. Każda linia jest zapisana w całości
+    w oczku, w którym się zaczyna. Czyta to uhi/drogi.py.
+    """
+    n = round(len(oczka) ** 0.5)
+    x0, y0 = oczka[0]["prostokat"].xMinimum(), oczka[0]["prostokat"].yMaximum()
+    teksty = [[] for _ in oczka]
+
+    for klasa, _, geometria in drogi:
+        for linia in geometria.asMultiPolyline():
+            kolumna = min(n - 1, max(0, int((linia[0].x() - x0) // BOK_OCZKA_M)))
+            wiersz = min(n - 1, max(0, int((y0 - linia[0].y()) // BOK_OCZKA_M)))
+            punkty = " ".join(f"{p.x():.0f} {p.y():.0f}" for p in linia)
+            teksty[wiersz * n + kolumna].append(f"{klasa} {punkty}")
+
+    return ["|".join(t) or None for t in teksty]
 
 
 # ---------------------------------------------------------------------

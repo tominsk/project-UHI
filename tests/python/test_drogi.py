@@ -4,9 +4,9 @@ import json
 import unittest
 
 from uhi.aplikacja import wykonaj
-from uhi.drogi import wczytaj_drogi
+from uhi.drogi import drogi_z_siatki, wczytaj_drogi
 
-from wspolne import TestModelu, model
+from wspolne import PROJEKT, TestModelu, model
 
 GEOREFERENCJA = {"uklad": "EPSG:2180", "x0": 636000, "y0": 488000, "rozmiarPola": 100}
 
@@ -65,6 +65,20 @@ class Drogi(TestModelu):
     def test_nieznany_uklad_siatki_z_csv_nie_blokuje(self):
         droga = geojson(({}, "LineString", linia((0, 0), (100, 100))))
         self.assertEqual(len(wczytaj_drogi(droga, {**GEOREFERENCJA, "uklad": None}, 20)), 1)
+
+    def test_drogi_w_kolumnie_siatki(self):
+        teksty = ["glowna 636000 488000 636250 487900|kolej 636000 487950 636100 487950",
+                  "", "lokalna 1 2 3", "lokalna 1 2 x 4", "inna 636000 488000 636100 488000"]
+        self.assertEqual(drogi_z_siatki(teksty, GEOREFERENCJA, 20), [
+            {"klasa": "glowna", "punkty": [0, 0, 2.5, 1]},
+            {"klasa": "kolej", "punkty": [0, 0.5, 1, 0.5]},
+            {"klasa": "lokalna", "punkty": [0, 0, 1, 0]},
+        ])
+        self.assertEqual(drogi_z_siatki(teksty, None, 20), [])
+
+    def test_import_siatki_bez_drog(self):
+        tekst = (PROJEKT / "dane" / "przyklad-qgis" / "siatka.csv").read_text(encoding="utf-8")
+        self.assertEqual(wykonaj(model(), "importuj", {"tekst": tekst, "nazwa": "s.csv"})["raport"]["drogi"], [])
 
     def test_operacja_strony_nie_zmienia_modelu(self):
         m = model()
