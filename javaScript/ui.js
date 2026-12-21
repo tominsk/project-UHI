@@ -389,10 +389,38 @@ function podlaczZdarzenia() {
         renderujMape();
     });
 
+    // Klik włącza widok temperatury i rozwija wybór pory doby; drugi klik zwija.
+    // Listę zamyka też wybór, kliknięcie obok i Esc.
+    const rozwinPory = (otworz) => {
+        el.phaseOptions.hidden = !otworz;
+        el.temperatureViewButton.setAttribute("aria-expanded", String(otworz));
+    };
+
     el.temperatureViewButton.addEventListener("click", () => {
+        rozwinPory(el.phaseOptions.hidden);
         stan.widok = "temperature";
         renderujStatus();
         renderujMape();
+    });
+
+    el.phaseOptions.addEventListener("click", (zdarzenie) => {
+        if (zdarzenie.target.closest("button")) {
+            rozwinPory(false);
+            el.temperatureViewButton.focus();
+        }
+    });
+
+    document.addEventListener("click", (zdarzenie) => {
+        if (!el.temperatureMenu.contains(zdarzenie.target)) {
+            rozwinPory(false);
+        }
+    });
+
+    el.temperatureMenu.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Escape" && !el.phaseOptions.hidden) {
+            rozwinPory(false);
+            el.temperatureViewButton.focus();
+        }
     });
 
     el.districtsViewButton.addEventListener("click", () => {
