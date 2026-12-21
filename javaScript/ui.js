@@ -443,7 +443,7 @@ function podlaczZdarzenia() {
 
         przelaczZaznaczenie(Number(komorka.dataset.index));
         // Przy przypisywaniu pól do dzielnic zostajemy w zakładce "Dzielnice",
-        // żeby statystyki były widoczne podczas zaznaczania; w "Eksperckim" —
+        // żeby statystyki były widoczne podczas zaznaczania; w "Panelu eksperckim" —
         // żeby porównywać składniki kolejnych pól.
         if (stan.panel === "expert") {
             stan.skladnikiPola = true;

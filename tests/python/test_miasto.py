@@ -538,7 +538,7 @@ class Dzielnice(TestModelu):
 
 
 class StanModelu(TestModelu):
-    """Zakładka „Ekspercki”: Model.stan_modelu()."""
+    """Zakładka „Panel ekspercki”: Model.stan_modelu()."""
 
     def miasto(self):
         m = model(3)
