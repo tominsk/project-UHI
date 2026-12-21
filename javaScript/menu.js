@@ -20,18 +20,6 @@ function renderujMenu() {
     el.menuContinue.hidden = !propozycja;
     el.menuContinueInfo.textContent = propozycja ? opisPropozycji() : "";
     el.menuShow.checked = stan.menuPrzyStarcie;
-    renderujGotoweWMenu();
-}
-
-// Lista rozmiarów w menu jest wspólna, a gotowe miasta nie mają największego.
-function renderujGotoweWMenu() {
-    const dostepne = CONFIG.ROZMIARY_GOTOWYCH_MIAST.includes(Number(el.menuSize.value));
-
-    el.menuLoadPreset.disabled = !dostepne;
-    el.menuPreset.disabled = !dostepne;
-    el.menuLoadPreset.title = dostepne ? "" : t("menuPresetTooBig", {
-        km: fmt(Math.max(...CONFIG.ROZMIARY_GOTOWYCH_MIAST) * CONFIG.ROZMIAR_POLA_M / 1000, 0)
-    });
 }
 
 async function losoweMiastoZMenu() {
@@ -64,7 +52,6 @@ function podlaczMenu() {
 
     el.menuButton.addEventListener("click", otworzMenu);
     el.menuContinue.addEventListener("click", poZamknieciu(przywrocSesje));
-    el.menuSize.addEventListener("change", renderujGotoweWMenu);
     el.menuRandom.addEventListener("click", poZamknieciu(losoweMiastoZMenu));
     el.menuLoadPreset.addEventListener("click", poZamknieciu(gotoweMiastoZMenu));
 

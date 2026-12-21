@@ -42,7 +42,7 @@ kolejność klas (Geletič i in. 2016)._
 
 | | |
 |---|---|
-| siatka | domyślnie 20 × 20 pól (`CONFIG.ROZMIAR_MIASTA`), możliwe też 40 × 40, 60 × 60 i 100 × 100 (`ROZMIARY_MIASTA`); gotowe miasta najwyżej 60 × 60 |
+| siatka | domyślnie 20 × 20 pól (`CONFIG.ROZMIAR_MIASTA`), możliwe też 40 × 40, 60 × 60 i 100 × 100 (`ROZMIARY_MIASTA`) |
 | bok pola | 100 m (`CONFIG.ROZMIAR_POLA_M`) |
 | obszar | 2 × 2 km = 400 ha (40 × 40: 1600 ha, 60 × 60: 3600 ha, 100 × 100: 10 000 ha). Całe miasto ma jedno tło klimatyczne i jedną pogodę, co przy 10 km jest większym uproszczeniem niż przy 2 km |
 | krok czasu | 1 dzień (tura) |

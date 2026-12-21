@@ -1,8 +1,8 @@
 """Gotowe scenariusze miast.
 
 Każdy scenariusz to schematyczny plan typowego układu miejskiego: środek
-20 x 20 pól (2 x 2 km, "plan" niżej) i otoczenie do 60 x 60 pól (otoczenia.py).
-Mapa 40 x 40 to wycinek mapy 60 x 60, więc wszystkie trzy rozmiary zawierają to
+20 x 20 pól (2 x 2 km, "plan" niżej) i otoczenie do 100 x 100 pól (otoczenia.py).
+Mniejsza mapa to wycinek największej, więc wszystkie rozmiary zawierają to
 samo miasto (zwykle w środku; polozenie_planu niżej). To NIE są mapy konkretnych miast: rzeczywisty fragment
 miasta wczytuje się z QGIS (importer.py, docs/import-qgis.md).
 
@@ -34,7 +34,7 @@ porównywać wprost.
 from .bledy import BladModelu
 from .config import WZORCE_ANOMALII
 from .losowanie import MIASTO, Strumien
-from .otoczenia import BOK_OTOCZENIA, OTOCZENIA, narysuj
+from .otoczenia import BOK_OTOCZENIA, BOK_RYSUNKU, OTOCZENIA, narysuj
 
 LEGENDA_PLANU = {
     "P": "park",
@@ -443,12 +443,18 @@ GOTOWE_MIASTA = [
 ]
 
 
-def _typ_pod_ulica(siatka, w, k):
+def _typ_pod_ulica(siatka, w, k, obszar):
     """Najczęstszy znak wśród sąsiadów, którzy nie są ulicą. Przy remisie
-    decyduje kolejność: zachód, północ, wschód, południe, potem rogi."""
+    decyduje kolejność: zachód, północ, wschód, południe, potem rogi.
+
+    obszar to pola głównego rysunku otoczenia (60 x 60). Ulica na jego skraju
+    pomija okolice dorysowane dla mapy 100 x 100, więc mniejsze mapy od nich nie zależą."""
+    w_obszarze = (w, k) in obszar
+
     def znak(dw, dk):
         w_siatce = 0 <= w + dw < len(siatka) and 0 <= k + dk < len(siatka)
-        return siatka[w + dw][k + dk] if w_siatce else ULICA
+        po_tej_samej_stronie = ((w + dw, k + dk) in obszar) == w_obszarze
+        return siatka[w + dw][k + dk] if w_siatce and po_tej_samej_stronie else ULICA
 
     kierunki = ((0, -1), (-1, 0), (0, 1), (1, 0), (-1, -1), (-1, 1), (1, 1), (1, -1))
     sasiedzi = [z for z in (znak(dw, dk) for dw, dk in kierunki) if z != ULICA]
@@ -462,22 +468,22 @@ def _typ_pod_ulica(siatka, w, k):
 def polozenie_planu(gotowe, rozmiar):
     """Wiersz i kolumna lewego górnego rogu planu 20 x 20 na mapie danego
     rozmiaru. Zwykle plan leży w środku; "wierszPlanu" w otoczeniu przesuwa go
-    na mapie 60 x 60, a na mniejszych proporcjonalnie mniej."""
+    na mapie 60 x 60, a na innych proporcjonalnie do ich marginesu."""
     margines = rozmiar - len(gotowe["plan"])
-    najwiekszy = BOK_OTOCZENIA - len(gotowe["plan"])
-    wiersz = OTOCZENIA[gotowe["id"]].get("wierszPlanu", najwiekszy // 2)
-    return wiersz * margines // najwiekszy, margines // 2
+    margines_rysunku = BOK_RYSUNKU - len(gotowe["plan"])
+    wiersz = OTOCZENIA[gotowe["id"]].get("wierszPlanu", margines_rysunku // 2)
+    return wiersz * margines // margines_rysunku, margines // 2
 
 
 def _poczatek_wycinka(gotowe, rozmiar):
-    """Wiersz i kolumna siatki 60 x 60, od których zaczyna się mniejsza mapa."""
+    """Wiersz i kolumna siatki 100 x 100, od których zaczyna się mniejsza mapa."""
     duza, mala = polozenie_planu(gotowe, BOK_OTOCZENIA), polozenie_planu(gotowe, rozmiar)
     return duza[0] - mala[0], duza[1] - mala[1]
 
 
 def _pelny_plan(gotowe):
-    """Siatka 60 x 60 ze znakami ulic: otoczenie i plan na swoim miejscu."""
-    siatka = narysuj(OTOCZENIA[gotowe["id"]]["rysunek"])
+    """Siatka 100 x 100 ze znakami ulic: otoczenie i plan na swoim miejscu."""
+    siatka = narysuj(OTOCZENIA[gotowe["id"]], *_poczatek_wycinka(gotowe, BOK_RYSUNKU))
     od_w, od_k = polozenie_planu(gotowe, BOK_OTOCZENIA)
 
     for w, wiersz in enumerate(gotowe["plan"]):
@@ -496,8 +502,10 @@ def plan_miasta(gotowe, rozmiar=20):
     LEGENDA_PLANU. Pola z ulicą mają już swój typ, liczony na pełnej mapie,
     więc taki sam w każdym rozmiarze."""
     siatka = _pelny_plan(gotowe)
+    od_w, od_k = _poczatek_wycinka(gotowe, BOK_RYSUNKU)
+    rysunek = {(od_w + w, od_k + k) for w in range(BOK_RYSUNKU) for k in range(BOK_RYSUNKU)}
     bez_ulic = [
-        [_typ_pod_ulica(siatka, w, k) if znak == ULICA else znak for k, znak in enumerate(wiersz)]
+        [_typ_pod_ulica(siatka, w, k, rysunek) if znak == ULICA else znak for k, znak in enumerate(wiersz)]
         for w, wiersz in enumerate(siatka)
     ]
 
@@ -533,6 +541,7 @@ def dzielnice_planu(gotowe, rozmiar=20):
     bok_planu = len(gotowe["plan"])
     plan_w, plan_k = polozenie_planu(gotowe, rozmiar)
     wycinek_w, wycinek_k = _poczatek_wycinka(gotowe, rozmiar)
+    rysunek_w, rysunek_k = _poczatek_wycinka(gotowe, BOK_RYSUNKU)      # tam leży (0, 0) otoczenia
     otoczenie = OTOCZENIA[gotowe["id"]]["dzielnice"] if rozmiar > bok_planu else []
     wlasciciel = {}
 
@@ -549,7 +558,7 @@ def dzielnice_planu(gotowe, rozmiar=20):
 
     for nr, opis in enumerate(opisy):
         if nr < len(otoczenie):
-            przypisz(nr, opis["obszary"], -wycinek_w, -wycinek_k, True)
+            przypisz(nr, opis["obszary"], rysunek_w - wycinek_w, rysunek_k - wycinek_k, True)
         else:
             przypisz(nr, opis["obszary"], plan_w, plan_k, False)
 
@@ -565,14 +574,13 @@ class MiastaMixin:
         upałów; tura 0 po rozruchu. Ziarno zmienia pogodę i losowane wysokości,
         nie plan miasta, a jezyk ("pl" | "en") — nazwy dzielnic. Zmienione
         parametry modelu zostają. rozmiar — bok siatki
-        (ROZMIARY_GOTOWYCH_MIAST). Przy błędzie (BladModelu) stan zostaje nietknięty.
+        (ROZMIARY_MIASTA). Przy błędzie (BladModelu) stan zostaje nietknięty.
         """
         gotowe = next((g for g in GOTOWE_MIASTA if g["id"] == id_miasta), None)
 
         if gotowe is None:
             raise BladModelu("miasto", id=id_miasta)
 
-        rozmiar = self._sprawdz_rozmiar(rozmiar, "ROZMIARY_GOTOWYCH_MIAST")
         self.nowa_symulacja(None, ziarno, rozmiar)      # czyści cały stan
 
         dzielnice = [

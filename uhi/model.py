@@ -86,17 +86,17 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
 
         self._przygotuj_parametry()
 
-    def _sprawdz_rozmiar(self, rozmiar, lista="ROZMIARY_MIASTA"):
-        """Bok siatki; None = domyślny. lista — klucz CONFIG z dozwolonymi rozmiarami."""
+    def _sprawdz_rozmiar(self, rozmiar):
+        """Bok siatki; None = domyślny."""
         rozmiar = self.config["ROZMIAR_MIASTA"] if rozmiar is None else rozmiar
 
-        if not jest_calkowita(rozmiar) or rozmiar not in self.config[lista]:
-            raise BladModelu("rozmiar", rozmiar=rozmiar, dozwolone=self._dozwolone_rozmiary(lista=lista))
+        if not jest_calkowita(rozmiar) or rozmiar not in self.config["ROZMIARY_MIASTA"]:
+            raise BladModelu("rozmiar", rozmiar=rozmiar, dozwolone=self._dozwolone_rozmiary())
 
         return int(rozmiar)
 
-    def _dozwolone_rozmiary(self, potega=1, lista="ROZMIARY_MIASTA"):
-        return ", ".join(str(n ** potega) for n in self.config[lista])
+    def _dozwolone_rozmiary(self, potega=1):
+        return ", ".join(str(n ** potega) for n in self.config["ROZMIARY_MIASTA"])
 
     def _rozmiar_z_liczby_pol(self, liczba_pol):
         """Bok siatki o tylu polach albo None, gdy takiej siatki nie ma."""

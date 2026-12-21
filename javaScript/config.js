@@ -7,7 +7,7 @@
 // =====================================================================
 
 const CONFIG = {
-    ...DANE.config,                      // ROZMIAR_MIASTA, ROZMIARY_MIASTA, ROZMIARY_GOTOWYCH_MIAST, ROZMIAR_POLA_M, MAKS_DLUGOSC_NAZWY_DZIELNICY
+    ...DANE.config,                      // ROZMIAR_MIASTA, ROZMIARY_MIASTA, ROZMIAR_POLA_M, MAKS_DLUGOSC_NAZWY_DZIELNICY
 
     KOSTKA: 24,                          // liczba ścianek kostki "Rzuć kostką"
 
