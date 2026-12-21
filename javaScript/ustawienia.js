@@ -1,7 +1,7 @@
 // =====================================================================
 // ustawienia.js — ustawienia strony pamiętane w przeglądarce
 //
-// Język, widok mapy, zakładki, zwinięte panele, wykresy i liczba tur wracają po odświeżeniu
+// Język, widok mapy, zakładki, zwinięte panele, dopasowanie mapy, wykresy i liczba tur wracają po odświeżeniu
 // strony (localStorage). Samo miasto zapisuje autozapis.js.
 // =====================================================================
 
@@ -17,6 +17,8 @@ const ZAPAMIETANE_USTAWIENIA = {
     panelLewy: v => el.zakladkiLewe.some(p => p.dataset.leftPanel === v),
     lewyZwiniety: v => typeof v === "boolean",
     prawyZwiniety: v => typeof v === "boolean",
+    legendaWidoczna: v => typeof v === "boolean",
+    dopasowanie: v => ["szerokosc", "calosc"].includes(v),
     wykresyNalozone: v => typeof v === "boolean",
     wykresyWidoczne: v => Array.isArray(v) && v.every(id => SERIE_MIASTA.some(s => s.id === id)),
     porownanieDelta: v => typeof v === "boolean",

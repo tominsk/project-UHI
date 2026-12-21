@@ -6,6 +6,7 @@
 //   Shift + kółko      przewija mapę w bok
 //   + i −              to samo względem środka widocznej mapy
 //   ⛶                  cała mapa w oknie
+//   ↔                  mapa na całą szerokość okna
 //   Reset              domyślny rozmiar pól
 // =====================================================================
 
@@ -74,6 +75,8 @@ function opuscPole() {
 
 // --- zoom ---
 
+const SZEROKOSC_PASKA = 18;      // px — miejsce na pionowy pasek przewijania
+
 // Zmienia rozmiar pól tak, żeby punkt mapy pod (x, y) w oknie został na miejscu.
 function ustawZoom(rozmiar, x, y) {
     const { paddingLeft, paddingTop } = getComputedStyle(el.board);
@@ -101,6 +104,7 @@ function zmienZoom(krok, x, y) {
         : rozmiary.findLast(r => r < stan.rozmiarKomorki);
 
     if (nowy) {
+        ustawDopasowanie(null);
         ustawZoom(nowy, x, y);
     }
 }
@@ -110,28 +114,47 @@ function zmienZoomPrzyciskiem(krok) {
     zmienZoom(krok, mapa.left + el.mapViewport.clientWidth / 2, mapa.top + el.mapViewport.clientHeight / 2);
 }
 
-// Największe pola, przy których widać całą mapę bez przewijania.
-function rozmiarDopasowany() {
+// Największe pola, przy których mapa mieści się w oknie w całości ("calosc")
+// albo zajmuje całą jego szerokość, a resztę się przewija ("szerokosc").
+function rozmiarDopasowany(tryb) {
     const odstepy = (element, ...strony) => strony
-        .reduce((suma, strona) => suma + parseFloat(getComputedStyle(element)["padding" + strona]), 0);
-    const miejsce = (calosc, ...strony) =>
-        calosc - odstepy(el.mapViewport, ...strony) - odstepy(el.board, ...strony);
+        .reduce((suma, nazwa) => suma + parseFloat(getComputedStyle(element)["padding" + nazwa]), 0);
+    // Pole ma pełną liczbę pikseli ekranu, inaczej między polami widać cienkie linie.
+    const gestosc = window.devicePixelRatio || 1;
+    const pole = (miejsce, ...strony) => {
+        const bok = miejsce - odstepy(el.mapViewport, ...strony) - odstepy(el.board, ...strony);
+        return Math.floor(bok / stan.rozmiar * gestosc) / gestosc;
+    };
 
-    // offsetWidth, a nie clientWidth: po dopasowaniu paski przewijania znikną.
-    const bok = Math.min(
-        miejsce(el.mapViewport.offsetWidth, "Left", "Right"),
-        miejsce(el.mapViewport.offsetHeight, "Top", "Bottom")
-    );
+    // offset*, a nie client*: gdy widać całą mapę, pasków przewijania nie ma.
+    const wSzerokosci = pole(el.mapViewport.offsetWidth, "Left", "Right");
+    const wWysokosci = pole(el.mapViewport.offsetHeight, "Top", "Bottom");
+    let rozmiar = Math.min(wSzerokosci, wWysokosci, CONFIG.ROZMIARY_KOMORKI.at(-1));
 
-    return Math.min(
-        CONFIG.ROZMIARY_KOMORKI.at(-1),
-        Math.max(CONFIG.NAJMNIEJSZA_KOMORKA, Math.floor(bok / stan.rozmiar))
-    );
+    if (tryb === "szerokosc") {
+        rozmiar = wSzerokosci <= wWysokosci
+            ? wSzerokosci
+            : pole(el.mapViewport.offsetWidth - SZEROKOSC_PASKA, "Left", "Right");
+    }
+
+    return Math.max(CONFIG.NAJMNIEJSZA_KOMORKA, rozmiar);
 }
 
+// Wołane po każdej zmianie miejsca na mapę: okna, paneli, legendy. Po ręcznym
+// przybliżeniu (dopasowanie = null) rozmiar pól się nie zmienia.
 function dopasujMape() {
-    stan.rozmiarKomorki = rozmiarDopasowany();
-    ustawRozmiarKomorki();
+    if (stan.dopasowanie) {
+        const mapa = el.mapViewport.getBoundingClientRect();
+        ustawZoom(rozmiarDopasowany(stan.dopasowanie), mapa.left + mapa.width / 2, mapa.top + mapa.height / 2);
+    }
+
+    el.fitView.classList.toggle("active", stan.dopasowanie === "calosc");
+    el.fitWidth.classList.toggle("active", stan.dopasowanie === "szerokosc");
+}
+
+function ustawDopasowanie(tryb) {
+    stan.dopasowanie = tryb;
+    dopasujMape();
 }
 
 const PIKSELI_NA_KROK = 60;      // ząbek kółka to ok. 100 px, gładzik wysyła wiele małych ruchów
@@ -242,9 +265,12 @@ function podlaczZdarzeniaMapy() {
 
     el.zoomIn.addEventListener("click", () => zmienZoomPrzyciskiem(1));
     el.zoomOut.addEventListener("click", () => zmienZoomPrzyciskiem(-1));
-    el.fitView.addEventListener("click", dopasujMape);
+    el.fitView.addEventListener("click", () => ustawDopasowanie("calosc"));
+    el.fitWidth.addEventListener("click", () => ustawDopasowanie("szerokosc"));
+    new ResizeObserver(dopasujMape).observe(el.mapViewport, { box: "border-box" });
 
     el.resetView.addEventListener("click", () => {
+        ustawDopasowanie(null);
         stan.rozmiarKomorki = CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[stan.rozmiar];
         ustawRozmiarKomorki();
     });

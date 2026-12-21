@@ -63,6 +63,8 @@ const stan = {
     panelLewy: "edit",       // aktywna karta lewego panelu: "edit" | "districts" | "weather" | "generator" | "params"
     lewyZwiniety: false,     // schowane panele (panele.js)
     prawyZwiniety: false,
+    legendaWidoczna: true,
+    dopasowanie: "szerokosc",   // mapa w oknie: "szerokosc" | "calosc" | null = własne przybliżenie (mapa.js)
     liczbaTur: 100,          // pole obok przycisku „Symuluj” (raport.js)
     menuPrzyStarcie: true,   // menu startowe po otwarciu strony (menu.js)
     przypiete: [],           // [{ index, nazwa, ukryte? }] — przypięte pola (przypiete.js); ukryte: bez linii na wykresie
