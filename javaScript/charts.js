@@ -16,7 +16,7 @@ const WYKRES = {
     liczbaPodzialek: 4
 };
 
-// punkty: [{ tura, temperatura }] — jedna linia (historia pola albo miasta).
+// punkty: [{ tura, temperatura }] — jedna linia (historia pola).
 function rysujWykres(canvas, punkty) {
     rysujWykresSerii(canvas, [{ kolor: WYKRES.kolorLinii, punkty: punkty.map(p => ({ tura: p.tura, wartosc: p.temperatura })) }]);
 }
@@ -26,7 +26,12 @@ function rysujWykres(canvas, punkty) {
 // po wczytaniu starszego zapisu bez tych wartości). Rysuje na canvasie dopasowanym do jego
 // szerokości w CSS i do gęstości pikseli ekranu (ostry obraz na Retina).
 // znak: podpisy osi Y ze znakiem (+0,5°C), np. dla ΔT.
-function rysujWykresSerii(canvas, serie, znak = false) {
+// zDatami: tury to tury miasta, więc dymek nad punktem pokazuje ich datę
+// (wykres wariantów liczy tury od własnego startu — tam bez daty).
+// Seria może mieć nazwę ("min", wariant) — pokazuje ją dymek.
+function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
+    canvas.punktyWykresu = [];          // dla dymka (podlaczDymkiWykresow)
+
     const dpr = window.devicePixelRatio || 1;
     const szer = canvas.clientWidth || 250;
     const wys = WYKRES.wysokosc;
@@ -146,6 +151,11 @@ function rysujWykresSerii(canvas, serie, znak = false) {
             ctx.beginPath();
             ctx.arc(x(p.tura), y(p.wartosc), promien, 0, Math.PI * 2);
             ctx.fill();
+
+            canvas.punktyWykresu.push({
+                x: x(p.tura), y: y(p.wartosc), tura: p.tura, wartosc: p.wartosc,
+                nazwa: seria.nazwa, kolor: seria.kolor, znak, zDatami
+            });
         });
     }
 }
@@ -225,7 +235,7 @@ function renderujWykresyMiasta() {
     if (nalozone) {
         const serie = SERIE_MIASTA
             .filter(s => stan.wykresyWidoczne.includes(s.id))
-            .map(s => ({ kolor: s.kolor, punkty: punktySeriiMiasta(s) }));
+            .map(s => ({ kolor: s.kolor, nazwa: t(s.nazwa), punkty: punktySeriiMiasta(s) }));
 
         rysujWykresSerii(el.cityOverlayChart, serie);
         return;
@@ -233,6 +243,83 @@ function renderujWykresyMiasta() {
 
     el.cityCharts.querySelectorAll("canvas").forEach((canvas) => {
         const seria = SERIE_MIASTA.find(s => s.id === canvas.dataset.seria);
-        rysujWykresSerii(canvas, [{ kolor: seria.kolor, punkty: punktySeriiMiasta(seria) }]);
+        rysujWykresSerii(canvas, [{ kolor: seria.kolor, nazwa: t(seria.nazwa), punkty: punktySeriiMiasta(seria) }]);
+    });
+}
+
+// ---------------------------------------------------------------------
+// Dymek nad punktem: data tury i wartość. Jeden nasłuch na całą stronę
+// obsługuje każdy canvas, który rysujWykresSerii() opisał punktami.
+// ---------------------------------------------------------------------
+
+const PROMIEN_TRAFIENIA = 8;     // px od środka kropki
+
+// Data tury miasta: tura 0 to data startowa, każda tura to jeden dzień
+// (uhi/klimat.py, kalendarz), więc liczymy wstecz od daty bieżącej tury.
+function dataTury(tura) {
+    const [r, m, d] = stan.kalendarz.data.split("-").map(Number);
+    const dzien = new Date(Date.UTC(r, m - 1, d - (stan.tura - tura)));
+
+    return fmtData(dzien.toISOString().slice(0, 10), stan.lang);
+}
+
+function opisPunktu(p) {
+    const wartosc = (p.znak ? fmtZnak(p.wartosc, 2) : fmt(p.wartosc, 2)) + "°C";
+    const kiedy = p.zDatami ? `${dataTury(p.tura)} · ${t("turnShort", { n: p.tura })}` : t("turnShort", { n: p.tura });
+    const tekst = nowyWezel("span", "", p.nazwa ? `${p.nazwa}: ${wartosc}` : wartosc);
+    const probka = nowyWezel("span", "legend-swatch");
+
+    probka.style.background = p.kolor;
+    tekst.prepend(probka);
+
+    return [nowyWezel("div", "chart-tooltip-date", kiedy), tekst];
+}
+
+// Najbliższa kropka pod kursorem albo null.
+function punktPodKursorem(canvas, zdarzenie) {
+    const ramka = canvas.getBoundingClientRect();
+    const mx = zdarzenie.clientX - ramka.left;
+    const my = zdarzenie.clientY - ramka.top;
+    let najblizszy = null;
+    let odleglosc = PROMIEN_TRAFIENIA ** 2;
+
+    for (const p of canvas.punktyWykresu) {
+        const d = (p.x - mx) ** 2 + (p.y - my) ** 2;
+
+        if (d <= odleglosc) {
+            najblizszy = p;
+            odleglosc = d;
+        }
+    }
+
+    return najblizszy;
+}
+
+function podlaczDymkiWykresow() {
+    const dymek = nowyWezel("div", "chart-tooltip");
+    dymek.hidden = true;
+    document.body.append(dymek);
+
+    document.addEventListener("mousemove", (zdarzenie) => {
+        const canvas = zdarzenie.target;
+        const punkt = canvas.punktyWykresu ? punktPodKursorem(canvas, zdarzenie) : null;
+
+        if (canvas.punktyWykresu) {
+            canvas.style.cursor = punkt ? "pointer" : "";
+        }
+
+        if (!punkt) {
+            dymek.hidden = true;
+            return;
+        }
+
+        dymek.replaceChildren(...opisPunktu(punkt));
+        dymek.hidden = false;
+
+        // Nad kursorem; przy prawej krawędzi okna — na lewo od niego.
+        const szer = dymek.offsetWidth;
+        const lewo = Math.min(zdarzenie.clientX + 12, window.innerWidth - szer - 8);
+        dymek.style.left = `${lewo}px`;
+        dymek.style.top = `${zdarzenie.clientY - dymek.offsetHeight - 10}px`;
     });
 }

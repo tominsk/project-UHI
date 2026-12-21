@@ -356,6 +356,7 @@ const texts = {
         seriesAvg: "średnia",
         seriesMax: "max",
         seriesBackground: "tło",
+        turnShort: "tura {n}",
         chartNeedData: "Za mało danych — min. 2 punkty",
 
         expertTitle: "Panel ekspercki",
@@ -812,6 +813,7 @@ const texts = {
         seriesAvg: "average",
         seriesMax: "max",
         seriesBackground: "background",
+        turnShort: "turn {n}",
         chartNeedData: "Not enough data — need 2+ points",
 
         expertTitle: "Expert panel",
