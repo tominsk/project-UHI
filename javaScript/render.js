@@ -1070,6 +1070,7 @@ function odswiezJezyk() {
     pokazKomunikatGeneratora("");
     renderujStanParametrow();
     renderujPaneleLewe();
+    renderujZwinieciePaneli();
     renderujPasekPrzywracania();
     renderujWszystko();
 }

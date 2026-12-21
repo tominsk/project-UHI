@@ -342,6 +342,12 @@ const texts = {
 
         // mapa
         zoomIn: "Przybliż (kółko myszy)",
+        leftPanelHide: "Zwiń lewy panel ([)",
+        leftPanelShow: "Rozwiń lewy panel ([)",
+        leftPanelToggle: "Zwiń albo rozwiń lewy panel",
+        rightPanelHide: "Zwiń prawy panel (])",
+        rightPanelShow: "Rozwiń prawy panel (])",
+        rightPanelToggle: "Zwiń albo rozwiń prawy panel",
         fitView: "Dopasuj mapę do okna",
         zoomOut: "Oddal",
         resetView: "Reset",
@@ -956,6 +962,12 @@ const texts = {
         districtSealed: "Sealed surfaces",
 
         zoomIn: "Zoom in (mouse wheel)",
+        leftPanelHide: "Hide the left panel ([)",
+        leftPanelShow: "Show the left panel ([)",
+        leftPanelToggle: "Hide or show the left panel",
+        rightPanelHide: "Hide the right panel (])",
+        rightPanelShow: "Show the right panel (])",
+        rightPanelToggle: "Hide or show the right panel",
         fitView: "Fit the map to the window",
         zoomOut: "Zoom out",
         resetView: "Reset",

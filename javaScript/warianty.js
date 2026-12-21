@@ -269,6 +269,7 @@ async function uruchomWarianty() {
     stan.wynikWariantow = { ...wynik, ziarna, tury, data: stan.kalendarz.data, turaMiasta: stan.tura };
     pokazKomunikatUruchomienia(t("variantsDone"), "ok");
     stan.panel = "variants";
+    ustawZwiniecie("prawyZwiniety", false);     // wyniki są w prawym panelu
     renderujPanele();
 }
 

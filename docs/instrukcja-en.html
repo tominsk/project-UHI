@@ -9,7 +9,7 @@
 
 <h1>Urban Heat Island Simulator – user guide</h1>
 
-<p>The simulator shows a city as a grid of 100 × 100 m fields: 20 × 20, 40 × 40 or 60 × 60 fields.
+<p>The simulator shows a city as a grid of 100 × 100 m fields: 20 × 20, 40 × 40, 60 × 60 or 100 × 100 fields (2 × 2 to 10 × 10 km).
 You change land use and watch how it affects air temperature. The model is simplified and has not
 yet been calibrated against measurements from a particular city. Use it to compare variants, not to
 forecast temperature.</p>
@@ -39,6 +39,7 @@ closes it and keeps the random city. Click <b>☰ Menu</b> to open it again; unt
 The <b>Select</b> menu adds all fields, one terrain type or one district. <b>Clear</b> or Esc deselects everything.</td></tr>
 <tr><td>Zooming</td><td>Mouse wheel, or the <b>+</b> and <b>−</b> buttons. The <b>⛶</b> button fits the whole map in the window, and <b>Reset</b> restores the default size.</td></tr>
 <tr><td>Moving</td><td>Drag with the right mouse button.</td></tr>
+<tr><td>More space</td><td>The narrow <b>‹</b> and <b>›</b> strips beside the map hide and show the left and right panels. The [ and ] keys do the same.</td></tr>
 <tr><td>Views</td><td><b>Terrain</b>, <b>Temperature</b> (daily mean, day or night) and <b>Districts</b>. Temperature colours show ΔT, the difference from the rural surroundings.</td></tr>
 <tr><td>Field details</td><td>On hover: terrain, temperature, ΔT, district and height. On click: the full description in the <b>Field</b> tab.</td></tr>
 <tr><td>Pinning</td><td><b>Pin</b> in the <b>Field</b> tab, or the P key. The <b>Pinned</b> menu takes you to the chosen field.</td></tr>
@@ -66,7 +67,7 @@ This copies coverage, materials and height; the district does not change.</li>
 </ul>
 
 <h2>New city</h2>
-<p>The <b>Generator</b> tab has ready-made cities and a random generator with a chosen share of each terrain type. The random seed
+<p>The <b>Generator</b> tab has ready-made cities (up to 6 × 6 km) and a random generator with a chosen share of each terrain type. The random seed
 lets you recreate the same city and the same weather. The <b>QGIS import</b> button loads a grid of a real area;
 <code>docs/wtyczka-qgis.md</code> (in Polish) describes how to prepare one.</p>
 
@@ -123,6 +124,7 @@ program, choose <b>Continue last work</b> in the menu or click <b>Restore</b> in
 <tr><td>N or Space</td><td>Next turn</td></tr>
 <tr><td>P</td><td>Pin or unpin the field</td></tr>
 <tr><td>1, 2, 3</td><td>Terrain, temperature, districts</td></tr>
+<tr><td>[, ]</td><td>Hide or show the left, right panel</td></tr>
 <tr><td>Esc</td><td>Clear the selection, stop the simulation, close a window</td></tr>
 <tr><td>?</td><td>List of shortcuts</td></tr>
 </table>

@@ -8,6 +8,7 @@
 //   N albo spacja       następna tura
 //   P                   przypnij albo odepnij pole z zakładki „Pole”
 //   1, 2, 3             widok: tereny, temperatura, dzielnice
+//   [, ]                zwiń albo rozwiń lewy, prawy panel
 //   ?                   okienko z tą listą
 //   Esc                 wyczyść zaznaczenie (zaznaczanie.js)
 //
@@ -17,6 +18,7 @@
 // =====================================================================
 
 const SKROTY_CTRL = { z: "undoButton", y: "redoButton", s: "saveButton", c: "fieldCopy", v: "pasteButton" };
+const SKROTY_PANELI = { "[": "lewyZwiniety", "]": "prawyZwiniety" };
 const SKROTY_WIDOKOW = { 1: "terrain", 2: "temperature", 3: "districts" };
 
 // Okienko albo trwająca symulacja: mapy nie można teraz zmieniać.
@@ -72,6 +74,8 @@ function obsluzSkrot(zdarzenie) {
         otworzPomoc();
     } else if (klawisz === "p" && !zdarzenie.repeat) {
         przelaczPrzypiecie();
+    } else if (klawisz in SKROTY_PANELI && !zdarzenie.repeat) {
+        przelaczPanel(SKROTY_PANELI[klawisz]);
     } else if (klawisz in SKROTY_WIDOKOW) {
         ustawWidok(SKROTY_WIDOKOW[klawisz]);
     }
@@ -84,6 +88,7 @@ const POMOC = [                          // [klawisze albo mysz, klucz opisu]
     ["Ctrl+C", "fieldCopyTitle"], ["Ctrl+V", "pasteButtonTitle"],
     ["N / helpSpace", "nextTurnTitle"], ["P", "pinToggleTitle"],
     ["1", "viewTerrain"], ["2", "viewTemperature"], ["3", "viewDistricts"],
+    ["[", "leftPanelToggle"], ["]", "rightPanelToggle"],
     ["Esc", "clearSelectionTitle"], ["?", "helpTitle"],
     ["helpLeft", "helpLeftText"], ["helpRight", "helpRightText"], ["helpWheel", "helpWheelText"], ["helpFile", "helpFileText"]
 ];

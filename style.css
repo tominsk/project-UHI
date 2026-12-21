@@ -48,14 +48,42 @@ body {
 
 .app-layout {
     display: grid;
-    grid-template-columns: 250px 1fr 280px;
+    grid-template-columns: 250px 16px minmax(0, 1fr) 16px 280px;
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
-        "header header header"
-        "left   main   right";
+        "header header     header header      header"
+        "left   leftToggle main   rightToggle right";
     width: 100vw;
     height: 100vh;
+    overflow: clip;      /* zwinięty panel wychodzi poza okno */
 }
+
+/* zwinięte panele (panele.js) */
+.app-layout.left-collapsed  { grid-template-columns: 0 16px minmax(0, 1fr) 16px 280px; }
+.app-layout.right-collapsed { grid-template-columns: 250px 16px minmax(0, 1fr) 16px 0; }
+.app-layout.left-collapsed.right-collapsed { grid-template-columns: 0 16px minmax(0, 1fr) 16px 0; }
+
+/* Panel ma stałą szerokość i wychodzi poza okno. Z display: none wykresy
+   nie znałyby swojej szerokości. */
+.left-panel  { width: 250px; justify-self: end; }
+.right-panel { width: 280px; justify-self: start; }
+
+.left-collapsed .left-panel,
+.right-collapsed .right-panel { visibility: hidden; }
+
+#leftToggle  { grid-area: leftToggle; }
+#rightToggle { grid-area: rightToggle; }
+
+.panel-toggle {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 18px;
+}
+
+.panel-toggle:focus-visible { outline-offset: -2px; }
 
 .top-bar   { grid-area: header; }
 .left-panel { grid-area: left; }
