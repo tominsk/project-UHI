@@ -439,6 +439,12 @@ select {
     padding: 12px 20px 20px 70px;      /* lewy odstęp na pasek zoomu */
 }
 
+/* mapa przesuwana prawym przyciskiem (mapa.js) */
+#mapViewport.panning,
+#mapViewport.panning .cell {
+    cursor: grabbing;
+}
+
 #board {
     display: grid;
     grid-template-columns: repeat(var(--n), var(--cell-size));

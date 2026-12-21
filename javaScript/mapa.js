@@ -1,7 +1,8 @@
 // =====================================================================
-// mapa.js — dymek nad polem i zoom mapy
+// mapa.js — dymek nad polem, zoom i przesuwanie mapy
 //
 //   kółko myszy        przybliża i oddala; pole pod kursorem zostaje na miejscu
+//   prawy przycisk     przytrzymany przesuwa mapę
 //   Shift + kółko      przewija mapę w bok
 //   + i −              to samo względem środka widocznej mapy
 //   ⛶                  cała mapa w oknie
@@ -154,6 +155,42 @@ function zoomKolkiem(zdarzenie) {
     }
 }
 
+// --- przesuwanie prawym przyciskiem ---
+
+const PRAWY_PRZYCISK = 2;
+let przesuwanie = null;          // { x, y, lewo, gora }: kursor i przewinięcie na początku
+let mapaPrzesunieta = false;     // czy ostatnie naciśnięcie przesunęło mapę
+
+function zacznijPrzesuwanie(zdarzenie) {
+    if (zdarzenie.button !== PRAWY_PRZYCISK) {
+        return;
+    }
+
+    przesuwanie = {
+        x: zdarzenie.clientX, y: zdarzenie.clientY,
+        lewo: el.mapViewport.scrollLeft, gora: el.mapViewport.scrollTop
+    };
+
+    opuscPole();
+    el.mapViewport.classList.add("panning");
+    el.mapViewport.setPointerCapture(zdarzenie.pointerId);     // działa też poza mapą i oknem
+}
+
+function przesunMape(zdarzenie) {
+    if (przesuwanie) {
+        mapaPrzesunieta = true;
+        el.mapViewport.scrollTo(
+            przesuwanie.lewo + przesuwanie.x - zdarzenie.clientX,
+            przesuwanie.gora + przesuwanie.y - zdarzenie.clientY
+        );
+    }
+}
+
+function zakonczPrzesuwanie() {
+    przesuwanie = null;
+    el.mapViewport.classList.remove("panning");
+}
+
 // --- zdarzenia (wołane z podlaczZdarzenia w ui.js) ---
 
 function podlaczZdarzeniaMapy() {
@@ -186,6 +223,19 @@ function podlaczZdarzeniaMapy() {
     el.board.addEventListener("mouseleave", opuscPole);
 
     el.mapViewport.addEventListener("wheel", zoomKolkiem, { passive: false });
+
+    window.addEventListener("pointerdown", () => { mapaPrzesunieta = false; }, true);
+    el.mapViewport.addEventListener("pointerdown", zacznijPrzesuwanie);
+    el.mapViewport.addEventListener("pointermove", przesunMape);
+    el.mapViewport.addEventListener("lostpointercapture", zakonczPrzesuwanie);    // po puszczeniu przycisku
+
+    // Bez menu przeglądarki na mapie, także gdy przycisk puszczono już poza nią.
+    window.addEventListener("contextmenu", (zdarzenie) => {
+        if (mapaPrzesunieta || el.mapViewport.contains(zdarzenie.target)) {
+            zdarzenie.preventDefault();
+        }
+    });
+
     el.zoomIn.addEventListener("click", () => zmienZoomPrzyciskiem(1));
     el.zoomOut.addEventListener("click", () => zmienZoomPrzyciskiem(-1));
     el.fitView.addEventListener("click", dopasujMape);
