@@ -40,7 +40,7 @@ KOLEJNOSC_NAKLADANIA = [
 
 # Siatka symulatora: ROZMIAR_MIASTA i ROZMIAR_POLA_M w uhi/config.py.
 LICZBA_OCZEK = 20                  # domyślny bok siatki
-ROZMIARY_SIATKI = [20, 40, 60]     # ROZMIARY_MIASTA: 2, 4 i 6 km
+ROZMIARY_SIATKI = [20, 40, 60, 100]     # ROZMIARY_MIASTA: 2, 4, 6 i 10 km
 BOK_OCZKA_M = 100.0
 
 # Urban Atlas 2018 (Copernicus), pole code_2018 -> typ terenu.

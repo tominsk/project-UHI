@@ -313,7 +313,7 @@ class SiatkaZWarstw(BazaSiatki):
 
     def shortHelpString(self):
         return (
-            "Tworzy siatkę oczek po 100 m (2, 4 albo 6 km) dla Symulatora UHI i liczy udział "
+            "Tworzy siatkę oczek po 100 m (2, 4, 6 albo 10 km) dla Symulatora UHI i liczy udział "
             "każdego typu terenu w oczkach.\n\n"
             "Podaj dla każdego typu warstwę poligonów (albo linii — dostaną szerokość "
             "z parametru). Warstwy mogą się nakładać: obszar wspólny dostaje jeden typ "

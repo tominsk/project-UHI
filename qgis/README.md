@@ -1,6 +1,6 @@
 # Wtyczka QGIS „Symulator UHI”
 
-Przygotowuje siatkę oczek po 100 m (2, 4 albo 6 km) dla symulatora i wczytuje jego
+Przygotowuje siatkę oczek po 100 m (2, 4, 6 albo 10 km) dla symulatora i wczytuje jego
 wyniki z powrotem na mapę. Działa w QGIS 3.30+ i QGIS 4 (testowana w 4.2).
 Zastępuje starszą wtyczkę `uhi_osm_importer`, która zapisywała format sprzed v0.1
 (typy `square`, `residential`, `building`), którego symulator już nie czyta.
@@ -43,7 +43,7 @@ Najkrótsza droga od mapy do symulatora:
 2. Przy *Obszarze badań* kliknij małą strzałkę obok przycisku, wybierz *Rysuj
    w widoku mapy* i zaznacz prostokąt (okno formularza można odsunąć na bok).
    Sam przycisk wpisuje cały bieżący widok mapy.
-   Siatka stanie na jego środku. Wybierz jej rozmiar: 2, 4 albo 6 km.
+   Siatka stanie na jego środku. Wybierz jej rozmiar: 2, 4, 6 albo 10 km.
 3. W polu wyniku podaj plik `.geojson` i uruchom. Pobieranie trwa zwykle do minuty.
 4. Obejrzyj siatkę w kolorach typów terenu, a potem wczytaj plik w symulatorze
    przyciskiem *🗺️ Import QGIS*.
@@ -70,7 +70,7 @@ Wspólne parametry algorytmów siatki (szerokości linii i przypisań nie ma prz
 
 - **Obszar badań:** dowolny zasięg (np. narysowany na mapie). Siatka
   ma środek w środku zasięgu, a narożniki wyrównane do pełnych 100 m.
-- **Rozmiar siatki:** 20 × 20, 40 × 40 albo 60 × 60 oczek (2, 4 albo 6 km).
+- **Rozmiar siatki:** 20 × 20, 40 × 40, 60 × 60 albo 100 × 100 oczek (2, 4, 6 albo 10 km).
 - **Układ:** metryczny, domyślnie EPSG:2180. Warstwy w innych układach są
   przeliczane w locie.
 - **Szerokość obiektów liniowych:** np. osie dróg z BDOT10k albo OSM. Linia
