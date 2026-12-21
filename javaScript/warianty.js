@@ -300,7 +300,8 @@ function renderujWynikiWariantow() {
     const naglowek = tabela.createTHead().insertRow();
 
     for (const [klucz, tytul] of [["variantsColVariant"], ["variantsColGreen"], ["variantsColDeltaT", "variantsColDeltaTTitle"],
-                                  ["variantsColChange", "variantsColChangeTitle"], ["variantsColRing", "variantsColRingTitle"]]) {
+                                  ["variantsColChange", "variantsColChangeTitle"],
+                                  ["variantsColDay", "variantsColDayTitle"], ["variantsColNight", "variantsColNightTitle"], ["variantsColRing", "variantsColRingTitle"]]) {
         const th = nowyWezel("th", "", t(klucz));
         th.title = tytul ? t(tytul) : "";
         naglowek.append(th);
@@ -328,6 +329,8 @@ function renderujWynikiWariantow() {
             nowyWezel("td", "", `${fmt(w.zielen_procent, 0)}%`),
             nowyWezel("td", "", fmtZnak(w.deltaT_obszaru_C, 2)),
             zmiana,
+            nowyWezel("td", "", fmtZnak(w.zmiana_obszaru_dzien_C, 2)),
+            nowyWezel("td", "", fmtZnak(w.zmiana_obszaru_noc_C, 2)),
             nowyWezel("td", "", w.zmiana_otoczenia_C === null ? "—" : fmtZnak(w.zmiana_otoczenia_C, 2))
         );
         wiersz.title = t("variantsRowTitle", { miasto: fmtZnak(w.zmiana_miasta_C, 3), wysokosc: fmt(w.srednia_wysokosc_m, 1) });

@@ -107,13 +107,13 @@ def _sezon_anomalii(pora, rok):
     return start.toordinal(), (koniec - start).days
 
 
-def _srednia_natezenia(tabela):
-    """Średnia wartości pola "natezenieUHI" ważona wagami losowania."""
+def _srednia_wazona(tabela, pole):
+    """Średnia wartości pola tabeli pogody ważona wagami losowania."""
     suma = 0
     wagi = 0
 
     for wpis in tabela.values():
-        suma += wpis["waga"] * wpis["natezenieUHI"]
+        suma += wpis["waga"] * wpis[pole]
         wagi += wpis["waga"]
 
     return suma / wagi if wagi > 0 and suma > 0 else 1
@@ -188,7 +188,11 @@ class KlimatMixin:
 
     def poprawka_tla(self, dzien_roku):
         """Poprawka sinusoidy tła (°C): interpolacja liniowa między środkami miesięcy."""
-        srodki, poprawki = self.klimat_tla["srodkiMiesiecy"], self.klimat_tla["poprawki"]
+        return self._miedzy_miesiacami(self.klimat_tla["poprawki"], dzien_roku)
+
+    def _miedzy_miesiacami(self, wartosci, dzien_roku):
+        """Interpolacja liniowa 12 wartości ze środków miesięcy."""
+        srodki = self.klimat_tla["srodkiMiesiecy"]
 
         # Początek stycznia leży między środkiem grudnia a środkiem stycznia,
         # więc liczymy go jako dalszy ciąg poprzedniego roku.
@@ -200,7 +204,7 @@ class KlimatMixin:
         koniec = srodki[nastepny] + (365 if nastepny == 0 else 0)
         udzial = (dzien - srodki[i]) / (koniec - srodki[i])
 
-        return poprawki[i] + (poprawki[nastepny] - poprawki[i]) * udzial
+        return wartosci[i] + (wartosci[nastepny] - wartosci[i]) * udzial
 
     def modyfikator_zachmurzenia(self, klucz, dzien_roku):
         """Wpływ zachmurzenia na temperaturę obszaru (°C). Wartość z tabeli jest
@@ -216,8 +220,24 @@ class KlimatMixin:
         """Mnożnik modyfikatorów terenu: > 1 przy ciszy i bez chmur, < 1 przy
         wietrze i zachmurzeniu. Znormalizowany: średnia przy losowej pogodzie = 1,
         więc średnie roczne modyfikatory LCZ pozostają równe zmierzonym."""
-        return (self.zachmurzenie[zachmurzenie]["natezenieUHI"] / _srednia_natezenia(self.zachmurzenie)
-                * self.wiatr[wiatr]["natezenieUHI"] / _srednia_natezenia(self.wiatr))
+        return self._wzgledem_sredniej("natezenieUHI", zachmurzenie, wiatr)
+
+    def _wzgledem_sredniej(self, pole, zachmurzenie, wiatr):
+        return (self.zachmurzenie[zachmurzenie][pole] / _srednia_wazona(self.zachmurzenie, pole)
+                * self.wiatr[wiatr][pole] / _srednia_wazona(self.wiatr, pole))
+
+    # --- Dzień i noc (config.py, DOBA) -----------------------------------------
+
+    def amplituda_tla(self, dzien_roku):
+        """Różnica między średnią temperaturą maksymalną a minimalną (°C) z norm."""
+        roznice = [maks - minimum for maks, minimum in zip(self.doba["normyMaksimum"], self.doba["normyMinimum"])]
+        return self.doba["MNOZNIK"] * self._miedzy_miesiacami(roznice, dzien_roku)
+
+    def amplituda_podmiejska(self):
+        """Dzisiejsza amplituda dobowa terenu podmiejskiego (°C): duża w pogodny,
+        bezwietrzny dzień, mała przy chmurach i wietrze."""
+        return (self.amplituda_tla(self.kalendarz().dzien_roku)
+                * self._wzgledem_sredniej("amplitudaDobowa", self.klimat.zachmurzenie, self.klimat.wiatr))
 
     # --- Teren podmiejski: brzeg siatki i odniesienie ΔT -----------------------
 

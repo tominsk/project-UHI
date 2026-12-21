@@ -403,6 +403,14 @@ function podlaczZdarzenia() {
         renderujMape();
     });
 
+    for (const [przycisk, pora] of [[el.phaseMeanButton, "mean"], [el.phaseDayButton, "day"], [el.phaseNightButton, "night"]]) {
+        przycisk.addEventListener("click", () => {
+            stan.poraDoby = pora;
+            renderujStatus();
+            renderujMape();
+        });
+    }
+
     el.zoomIn.addEventListener("click", () => zmienZoom(1));
     el.zoomOut.addEventListener("click", () => zmienZoom(-1));
 

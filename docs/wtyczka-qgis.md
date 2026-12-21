@@ -205,6 +205,9 @@ symulacja uruchomiona ze scenariusza, czyli małego pliku z ustawieniami.
 4. Wskaż plik `wyniki\moje-miasto\pola_koncowe.csv` i ten sam układ, w którym
    powstała siatka. Kliknij *Uruchom*.
 
+W polu *Pora doby* wybierz średnią dobową, dzień (maksimum) albo noc (minimum).
+Wyspa ciepła jest najsilniejsza w nocy.
+
 Kolory pokazują ΔT, czyli o ile pole jest cieplejsze (czerwone) albo chłodniejsze
 (niebieskie) od terenu podmiejskiego. Przy kilku ziarnach jest to średnia.
 Wszystkie ustawienia scenariusza opisuje

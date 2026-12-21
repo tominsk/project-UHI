@@ -401,6 +401,11 @@
             <button id="terrainViewButton" data-i18n="viewTerrain"></button>
             <button id="temperatureViewButton" data-i18n="viewTemperature"></button>
             <button id="districtsViewButton" data-i18n="viewDistricts"></button>
+            <div class="phase-controls" role="group" data-i18n-title="phaseTitle">
+                <button id="phaseMeanButton" data-i18n="phaseMean"></button>
+                <button id="phaseDayButton" data-i18n="phaseDay"></button>
+                <button id="phaseNightButton" data-i18n="phaseNight"></button>
+            </div>
             <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
         </div>
 
@@ -470,6 +475,26 @@
                 <div class="stat-card">
                     <div id="uhiIntensity" class="stat-value">-</div>
                     <div class="stat-label" data-i18n="statUhiIntensity" data-i18n-title="statUhiIntensityTitle"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div id="dayTemp" class="stat-value">-</div>
+                    <div id="dayDelta" class="stat-label"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div id="nightTemp" class="stat-value">-</div>
+                    <div id="nightDelta" class="stat-label"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div id="hotFields" class="stat-value">-</div>
+                    <div id="hotFieldsLabel" class="stat-label"></div>
+                </div>
+
+                <div class="stat-card">
+                    <div id="tropicalFields" class="stat-value">-</div>
+                    <div id="tropicalFieldsLabel" class="stat-label"></div>
                 </div>
 
             </div>

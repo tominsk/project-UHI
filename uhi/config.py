@@ -13,6 +13,10 @@ CONFIG = {
                                        # oczek dostanie siatka z QGIS (v0.2).
     "PROG_PRZEGRZANIA": 30,            # °C — pole cieplejsze jest "przegrzane"
 
+    # Progi stosowane w klimatologii: dzień upalny (Tmax) i noc tropikalna (Tmin)
+    "PROG_UPALU": 30,                  # °C — najwyższa temperatura dnia
+    "PROG_NOCY_TROPIKALNEJ": 20,       # °C — najniższa temperatura nocy
+
     "MAKS_WYSOKOSC": 1000,            # m — największa wysokość wpisana ręcznie dla pola
     "PROG_WYSOKOSCI_CIENIA": 20,       # m — od tej wysokości obiekt rzuca cień
     "KARA_CIENIA": 0,                  # °C dla pola w cieniu. Od C2 = 0 (było -1): modyfikatory LCZ
@@ -90,6 +94,25 @@ KLIMAT_TLA = {
     "poprawki": [0.11, -0.25, -0.55, 0.53, 0.20, -0.56, 0.03, 1.31, -0.57, -0.55, 0.30, -0.03]
 }
 
+# --- Dzień i noc -----------------------------------------------------------------
+# Model liczy średnią dobową T. Temperatura dnia (maksimum dobowe) i nocy
+# (minimum dobowe) to T ± A/2, gdzie A jest amplitudą dobową (docs/model.md, p. 4.8):
+#
+#   A_podm = MNOZNIK · A_tło(d) · w_pogoda
+#   A_i    = A_podm + f_UHI · Σ_k p_k · D_k(d) + materiały
+#
+# A_tło = średnie Tmax − średnie Tmin z miesiąca (normy), między środkami miesięcy
+# interpolacja liniowa. w_pogoda — "amplitudaDobowa" z tabel ZACHMURZENIE i WIATR,
+# D_k — "amplituda" w teren.py.
+
+DOBA = {
+    "stacja": "Warszawa (WMO 12375), 1991–2020",
+    "zrodlo": "WetterKontor, klimat stacji 12375: średnie Tmax i Tmin 1991–2020",
+    "normyMaksimum": [1.0, 2.6, 7.4, 14.5, 19.8, 23.1, 25.2, 24.7, 19.1, 12.9, 6.5, 2.3],     # °C, I–XII
+    "normyMinimum": [-4.0, -3.3, -0.6, 4.0, 8.8, 12.4, 14.5, 13.8, 9.5, 5.0, 1.3, -2.5],      # °C, I–XII
+    "MNOZNIK": 1               # skala amplitudy tła (analiza wrażliwości)
+}
+
 # --- Wymiana ciepła z sąsiadami (dyfuzja) -----------------------------------
 # W każdym kroku czasu pole wymienia ciepło z ośmioma sąsiadami:
 #
@@ -164,18 +187,24 @@ KIERUNKI_SASIADOW = [
 #   przez ich średnią ważoną wagami losowania (wspolczynnik_uhi), więc średnio
 #   w roku modyfikatory LCZ (zmierzone dla wszystkich pogód) się nie zmieniają.
 #   SZACUNEK z literatury — do kalibracji (v0.4).
+#
+# amplitudaDobowa — WZGLĘDNA różnica między dniem a nocą. Chmury ograniczają
+#   nagrzewanie w dzień i wypromieniowanie w nocy (Dai, Trenberth i Karl 1999:
+#   amplituda mniejsza o 25–50% niż przy bezchmurnym niebie), wiatr miesza
+#   powietrze. Jak natezenieUHI: dzielona przez średnią ważoną, więc średnia
+#   amplituda przy losowej pogodzie jest równa normie. SZACUNEK.
 
 ZACHMURZENIE = {
-    "lowClouds":    { "modyfikator":  2, "waga": 1, "natezenieUHI": 0.97 },
-    "mediumClouds": { "modyfikator":  0, "waga": 1, "natezenieUHI": 0.80 },
-    "highClouds":   { "modyfikator": -2, "waga": 1, "natezenieUHI": 0.35 }
+    "lowClouds":    { "modyfikator":  2, "waga": 1, "natezenieUHI": 0.97, "amplitudaDobowa": 1.25 },
+    "mediumClouds": { "modyfikator":  0, "waga": 1, "natezenieUHI": 0.80, "amplitudaDobowa": 1.00 },
+    "highClouds":   { "modyfikator": -2, "waga": 1, "natezenieUHI": 0.35, "amplitudaDobowa": 0.65 }
 }
 
 WIATR = {
-    "noWind":     { "modyfikator":  2, "waga": 1, "natezenieUHI": 1.00 },
-    "weakWind":   { "modyfikator":  1, "waga": 1, "natezenieUHI": 0.71 },
-    "mediumWind": { "modyfikator": -1, "waga": 1, "natezenieUHI": 0.50 },
-    "strongWind": { "modyfikator": -2, "waga": 1, "natezenieUHI": 0.38 }
+    "noWind":     { "modyfikator":  2, "waga": 1, "natezenieUHI": 1.00, "amplitudaDobowa": 1.15 },
+    "weakWind":   { "modyfikator":  1, "waga": 1, "natezenieUHI": 0.71, "amplitudaDobowa": 1.05 },
+    "mediumWind": { "modyfikator": -1, "waga": 1, "natezenieUHI": 0.50, "amplitudaDobowa": 0.95 },
+    "strongWind": { "modyfikator": -2, "waga": 1, "natezenieUHI": 0.38, "amplitudaDobowa": 0.85 }
 }
 
 # --- Trwałość pogody ---------------------------------------------------------

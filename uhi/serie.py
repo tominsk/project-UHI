@@ -430,6 +430,12 @@ def _wiersz_przebiegu(m):
         "max_C": st["max"],
         "przegrzane_pola": st["przegrzane"],
         "przegrzane_procent": st["procent_przegrzanych"],
+        "dzien_C": st["srednia_dnia"],            # średnia z maksimów dobowych pól
+        "deltaT_dzien_C": st["delta_dnia"],
+        "noc_C": st["srednia_nocy"],              # średnia z minimów dobowych pól
+        "deltaT_noc_C": st["delta_nocy"],
+        "upalne_pola": st["upalne"],
+        "tropikalne_pola": st["tropikalne"],
     }
 
 
@@ -460,6 +466,12 @@ def _wiersze_dzielnic(m):
             "zielen_procent": st["powierzchnie"]["zielen"],
             "woda_procent": st["powierzchnie"]["woda"],
             "uszczelniona_procent": st["powierzchnie"]["uszczelniona"],
+            "dzien_C": st["srednia_dnia"],
+            "deltaT_dzien_C": st["srednia_dnia"] - m.statystyki["odniesienie_dnia"],
+            "noc_C": st["srednia_nocy"],
+            "deltaT_noc_C": st["srednia_nocy"] - m.statystyki["odniesienie_nocy"],
+            "upalne_pola": st["upalne"],
+            "tropikalne_pola": st["tropikalne"],
         })
 
     return wiersze
@@ -498,6 +510,10 @@ def _wiersze_pol(m):
             "nawierzchnia": pole.materialy["nawierzchnia"],
             "elewacja": pole.materialy["elewacja"],
             "wplyw_materialow_C": pole.skladniki["materialy"],
+            "dzien_C": pole.temperatura_dnia,
+            "deltaT_dzien_C": pole.temperatura_dnia - m.statystyki["odniesienie_dnia"],
+            "noc_C": pole.temperatura_nocy,
+            "deltaT_noc_C": pole.temperatura_nocy - m.statystyki["odniesienie_nocy"],
         })
 
     return wiersze

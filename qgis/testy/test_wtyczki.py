@@ -36,7 +36,7 @@ from processing.core.Processing import Processing  # noqa: E402
 Processing.initialize()
 
 from symulator_uhi import osm, siatka  # noqa: E402
-from symulator_uhi.alg_wyniki import StylDeltaT  # noqa: E402
+from symulator_uhi.alg_wyniki import StylDeltaT, wczytaj_pola  # noqa: E402
 from symulator_uhi.provider import DostawcaSymulatoraUhi  # noqa: E402
 from symulator_uhi.typy import ID_TYPOW  # noqa: E402
 from uhi import BladModelu, Model, serie  # noqa: E402
@@ -386,6 +386,12 @@ def _():
     assert f["liczba_ziaren"] == 2
     ramka = f.geometry().boundingBox()      # pole 0 = oczko (0, 0) w lewym górnym rogu
     assert (ramka.xMinimum(), ramka.yMaximum(), ramka.width()) == (X0, Y0, 100.0), f.geometry().asWkt()
+
+    noc = os.path.join(TMP, "wyniki-noc.gpkg")
+    uruchom("symulatoruhi:wyniki_na_mape", {"PLIK": pola_csv, "UKLAD": CRS, "PORA": 2, "WYNIK": noc})
+    wiersze = [x for x in wczytaj_pola(pola_csv) if x["pole"] == "0"]
+    f = next(QgsVectorLayer(noc, "noc", "ogr").getFeatures())
+    assert abs(f["deltaT_C"] - sum(float(x["deltaT_noc_C"]) for x in wiersze) / 2) < 1e-3, f["deltaT_C"]
 
     StylDeltaT().postProcessLayer(w, None, None)
     assert w.renderer().type() == "graduatedSymbol"

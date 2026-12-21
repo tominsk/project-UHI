@@ -41,6 +41,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         # Własna kopia parametrów (config.py, teren.py, materialy.py)
         self.config = deepcopy(config.CONFIG)
         self.klimat_tla = deepcopy(config.KLIMAT_TLA)
+        self.doba = deepcopy(config.DOBA)
         self.wymiana = deepcopy(config.WYMIANA_CIEPLA)
         self.kierunki = deepcopy(config.KIERUNKI_SASIADOW)
         self.zachmurzenie = deepcopy(config.ZACHMURZENIE)
@@ -51,6 +52,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         self.typy_terenu = deepcopy(teren.TYPY_TERENU)
         self.tereny = {t["id"]: t for t in self.typy_terenu}
         self.wplyw_albedo = deepcopy(materialy.WPLYW_ALBEDO)
+        self.skutek_dobowy = deepcopy(materialy.SKUTEK_DOBOWY)
         self.elewacja = deepcopy(materialy.ELEWACJA)
         self.materialy = deepcopy(materialy.MATERIALY)
 
@@ -416,6 +418,26 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
 
         return maks_zmiana
 
+    def _policz_amplitudy(self):
+        """Amplituda dobowa pól: z niej temperatura dnia i nocy (docs/model.md, p. 4.8).
+
+        Zależy tylko od daty, pogody, pokrycia i materiałów, więc nie ma
+        bezwładności i nie trzeba jej zapisywać w pliku mapy. Nie wpływa na
+        średnią dobową. Obcięcie do 0: noc nie może być cieplejsza od dnia."""
+        podmiejska = self.amplituda_podmiejska()
+        klimat = self.modyfikatory_klimatu()
+        teren_dnia = {
+            typ: klimat["natezenie_uhi"] * self._sezonowo(
+                t["amplituda"]["lato"], t["amplituda"]["zima"], klimat["dzien_roku"])
+            for typ, t in self.tereny.items()
+        }
+        # Skutek w dzień to (2 − NOC), a w nocy NOC średniego skutku materiału.
+        materialy_dnia = 2 * (1 - self.skutek_dobowy["NOC"])
+
+        for pole in self.miasto:
+            zmiana = sum(teren_dnia[typ] * procent / 100 for typ, procent in pole.pokrycie.items())
+            pole.amplituda = max(0, podmiejska + zmiana + materialy_dnia * pole.skladniki["materialy"])
+
     # ---------------------------------------------------------------------
     # Statystyki
     # ---------------------------------------------------------------------
@@ -433,12 +455,18 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         suma_wysokosci = 0
         liczba_zabudowy = 0
         przegrzane = 0
+        suma_dnia = suma_nocy = 0
+        upalne = tropikalne = 0
         pokrycie = {typ: 0 for typ in self.tereny}
         powierzchnie = {rodzaj: 0 for rodzaj in teren.RODZAJE_POWIERZCHNI}
 
         for i in indeksy:
             pole = self.miasto[i]
             suma += pole.temperatura
+            suma_dnia += pole.temperatura_dnia
+            suma_nocy += pole.temperatura_nocy
+            upalne += pole.temperatura_dnia >= self.config["PROG_UPALU"]
+            tropikalne += pole.temperatura_nocy >= self.config["PROG_NOCY_TROPIKALNEJ"]
 
             if pole.temperatura > self.config["PROG_PRZEGRZANIA"]:
                 przegrzane += 1
@@ -458,6 +486,10 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
             "liczba_pol": liczba,
             "powierzchnia_ha": liczba * self.config["ROZMIAR_POLA_M"] ** 2 / 10000,
             "srednia": suma / liczba,
+            "srednia_dnia": suma_dnia / liczba,         # średnia z maksimów dobowych pól
+            "srednia_nocy": suma_nocy / liczba,         # średnia z minimów dobowych pól
+            "upalne": upalne,                           # pola z dniem upalnym
+            "tropikalne": tropikalne,                   # pola z nocą tropikalną
             "min": self.miasto[najchlodniejsze].temperatura,
             "max": self.miasto[najcieplejsze].temperatura,
             "min_indeks": najchlodniejsze,
@@ -470,13 +502,19 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         }
 
     def _policz_statystyki(self):
+        self._policz_amplitudy()
         odniesienie = self.temperatura_odniesienia()
+        polowa = self.amplituda_podmiejska() / 2
         miasto = self.statystyki_pol(range(len(self.miasto)))
 
         self.statystyki = {
             **miasto,
             "odniesienie": odniesienie,                           # teren podmiejski, °C
             "delta_srednia": miasto["srednia"] - odniesienie,     # ΔT: miasto − teren podmiejski
+            "odniesienie_dnia": odniesienie + polowa,
+            "odniesienie_nocy": odniesienie - polowa,
+            "delta_dnia": miasto["srednia_dnia"] - (odniesienie + polowa),
+            "delta_nocy": miasto["srednia_nocy"] - (odniesienie - polowa),
         }
         self._policz_statystyki_dzielnic()
 

@@ -16,7 +16,8 @@ const stan = {
 
     // Siatka pól, wiersz po wierszu od północy. Pole:
     // { teren (wpis z typyTerenu), pokrycie, materialy: { dach, nawierzchnia, elewacja },
-    //   wysokosc, district, wCieniu, temperatura, skladniki, historiaTemperatur }
+    //   wysokosc, district, wCieniu, temperatura (średnia dobowa),
+    //   temperaturaDnia (maksimum), temperaturaNocy (minimum), skladniki, historiaTemperatur }
     // skladniki.docelowa — temperatura, do której pole dąży w kolejnych turach;
     // district = id dzielnicy z stan.dzielnice albo null.
     miasto: [],
@@ -50,6 +51,7 @@ const stan = {
     wynikWariantow: null,    // odpowiedź operacji "warianty" + { ziarna, tury, obszar }
     aktywnePole: null,       // ostatnio kliknięte pole (pokazywane w panelu "Pole")
     widok: "terrain",        // "terrain" | "temperature" | "districts"
+    poraDoby: "mean",        // temperatura na mapie: "mean" | "day" | "night"
     panel: "analysis",       // aktywna zakładka prawego panelu
     panelLewy: "edit",       // aktywna karta lewego panelu: "edit" | "districts" | "weather" | "generator" | "params"
     ostatniRzut: "-",

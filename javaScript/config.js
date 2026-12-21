@@ -38,5 +38,9 @@ const SKALA_DELTA_T = [
     { do: Infinity, kolor: "#7f1d1d" }
 ];
 
+// Dzień i noc: kontrasty są ok. 2 razy większe niż w średniej dobowej, więc
+// te same kolory mają dwa razy szersze przedziały.
+const SKALA_DELTA_T_DOBA = SKALA_DELTA_T.map(p => ({ ...p, do: p.do * 2 }));
+
 // Pola bez dzielnicy w widoku "Dzielnice" (kolory dzielnic nadaje model).
 const KOLOR_BEZ_DZIELNICY = "#475569";

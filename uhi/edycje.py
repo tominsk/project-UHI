@@ -24,11 +24,22 @@ class Pole:
     pokrycie: dict                       # {id terenu: %}, suma 100
     materialy: dict                      # {"dach", "nawierzchnia", "elewacja"}
     wysokosc: float                      # m
-    temperatura: Optional[float]         # °C
+    temperatura: Optional[float]         # °C, średnia dobowa
     dzielnica: Optional[int] = None      # id z Model.dzielnice
     w_cieniu: bool = False
     skladniki: Optional[dict] = None     # rozbicie temperatury docelowej
     historia: list = field(default_factory=list)      # [{"tura", "temperatura"}]
+    amplituda: float = 0                 # °C, różnica między dniem a nocą; liczona, nie zapisywana
+
+    @property
+    def temperatura_dnia(self):
+        """Maksimum dobowe (°C)."""
+        return self.temperatura + self.amplituda / 2
+
+    @property
+    def temperatura_nocy(self):
+        """Minimum dobowe (°C)."""
+        return self.temperatura - self.amplituda / 2
 
 
 @dataclass

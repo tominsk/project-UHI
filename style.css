@@ -344,6 +344,14 @@ select {
     display: flex;
     gap: 8px;
     padding: 12px 10px 0 70px;
+    flex-wrap: wrap;
+}
+
+/* Średnia dobowa / dzień / noc: osobna grupa obok wyboru widoku */
+.phase-controls {
+    display: flex;
+    gap: 4px;
+    margin-left: 12px;
 }
 
 .map-toolbar {

@@ -26,7 +26,7 @@ Model **nie przewiduje** dokładnej temperatury w danym miejscu. Ma **odtworzyć
 | Pole bez rozmiaru w metrach, brak georeferencji | brak skali przestrzennej | v0.1 / v0.2 |
 | Wpływ sąsiadów sumowany, a nie dyfundowany | pola przy krawędzi sztucznie chłodniejsze | v0.1 |
 | Pogoda przesuwa całe miasto o stałą wartość | wiatr i chmury nie zmieniają kontrastu UHI | v0.3 |
-| Krok dobowy | brak nocnego maksimum UHI | v0.3 |
+| Krok dobowy | noc tylko z szacowanej amplitudy (docs/model.md p. 4.8), bez bilansu ciepła | v0.3 |
 | Bezwładność bez jednostek, działa przy każdej edycji | wyniki zależą od liczby kliknięć | v0.1 |
 | Cień zero-jedynkowy, tylko na wschód | brak zależności od Słońca | v0.3 |
 | `albedo`, `przepuszczalnoscWiatru` nieużywane | — | v0.3 |
@@ -86,7 +86,7 @@ gantt
 
 ## v0.3 — Fizyka modelu (IV – VII 2027)
 
-- [ ] Krok godzinowy (tryb „doba upalna”), nocne oddawanie ciepła
+- [ ] Krok godzinowy (tryb „doba upalna”), nocne oddawanie ciepła — częściowo: temperatura dnia i nocy ze średniej i amplitudy dobowej (docs/model.md p. 4.8)
 - [ ] Uproszczony bilans energii pola: promieniowanie pochłonięte (1 − albedo), emisja długofalowa, ewapotranspiracja (zieleń/NDVI), akumulacja ciepła w J/(m²·K)
 - [ ] Położenie Słońca (azymut, wysokość) → kierunek i długość cienia
 - [ ] Wiatr z kierunkiem: adwekcja, `przepuszczalnoscWiatru`, osłabianie kontrastu UHI przy silnym wietrze i zachmurzeniu (to ostatnie gotowe w D1, docs/model.md p. 4.6)
