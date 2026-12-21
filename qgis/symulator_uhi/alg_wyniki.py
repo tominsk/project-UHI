@@ -15,6 +15,7 @@ from qgis.core import (
     QgsProcessingException,
     QgsProcessingLayerPostProcessorInterface,
     QgsProcessingParameterCrs,
+    QgsProcessingParameterEnum,
     QgsProcessingParameterFeatureSink,
     QgsProcessingParameterFile,
     QgsProcessingParameterNumber,
@@ -25,7 +26,7 @@ from qgis.core import (
 from qgis.PyQt.QtGui import QColor
 
 from .alg_siatka import GRUPA, GRUPA_ID
-from .typy import BOK_OCZKA_M, SKALA_DELTA_T
+from .typy import BOK_OCZKA_M, SKALA_DELTA_T, SKALA_DELTA_T_DOBA
 from .zgodnosc import pole
 
 
@@ -43,16 +44,25 @@ def wczytaj_pola(sciezka):
         return list(csv.DictReader(plik, delimiter=separator))
 
 
+# Pora doby: (opis, kolumna ΔT, kolumna temperatury, skala kolorów)
+PORY = [
+    ("Średnia dobowa", "deltaT_C", "temperatura_C", SKALA_DELTA_T),
+    ("Dzień (maksimum)", "deltaT_dzien_C", "dzien_C", SKALA_DELTA_T_DOBA),
+    ("Noc (minimum)", "deltaT_noc_C", "noc_C", SKALA_DELTA_T_DOBA),
+]
+
+
 class StylDeltaT(QgsProcessingLayerPostProcessorInterface):
     """Kolory ΔT jak w widoku temperatury symulatora (SKALA_DELTA_T)."""
 
     instancja = None
+    skala = SKALA_DELTA_T
 
     def postProcessLayer(self, layer, context, feedback):
         zakresy = []
         dolna = -100.0
 
-        for gorna, kolor in SKALA_DELTA_T:
+        for gorna, kolor in self.skala:
             gorna_wart = 100.0 if gorna is None else gorna
             symbol = QgsSymbol.defaultSymbol(Qgis.GeometryType.Polygon)
             symbol.setColor(QColor(kolor))
@@ -67,9 +77,10 @@ class StylDeltaT(QgsProcessingLayerPostProcessorInterface):
         layer.triggerRepaint()
 
     @staticmethod
-    def utworz():
+    def utworz(skala=SKALA_DELTA_T):
         # Referencja musi żyć do końca przetwarzania (inaczej zbierze ją GC).
         StylDeltaT.instancja = StylDeltaT()
+        StylDeltaT.instancja.skala = skala
         return StylDeltaT.instancja
 
 
@@ -77,6 +88,7 @@ class WynikiNaMape(QgsProcessingAlgorithm):
     PLIK = "PLIK"
     ZIARNO = "ZIARNO"
     UKLAD = "UKLAD"
+    PORA = "PORA"
     WYNIK = "WYNIK"
 
     def name(self):
@@ -97,6 +109,8 @@ class WynikiNaMape(QgsProcessingAlgorithm):
             "zaimportowanej z QGIS i tworzy oczka 100 m z wynikami: ΔT względem terenu "
             "podmiejskiego, temperatura, typ terenu. Przy kilku ziarnach — średnia, "
             "minimum i maksimum ΔT.\n\n"
+            "Pora doby: średnia, dzień (maksimum) albo noc (minimum); warstwa ma zawsze "
+            "te same nazwy kolumn, a wartości z wybranej pory.\n\n"
             "Warstwa dostaje kolory ΔT takie jak w symulatorze."
         )
 
@@ -110,6 +124,9 @@ class WynikiNaMape(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterNumber(
             self.ZIARNO, "Tylko ziarno (puste = średnia ze wszystkich)", optional=True, minValue=0,
         ))
+        self.addParameter(QgsProcessingParameterEnum(
+            self.PORA, "Pora doby", options=[p[0] for p in PORY], defaultValue=0,
+        ))
         self.addParameter(QgsProcessingParameterCrs(
             self.UKLAD, "Układ współrzędnych x_uklad, y_uklad", defaultValue="EPSG:2180",
         ))
@@ -120,6 +137,13 @@ class WynikiNaMape(QgsProcessingAlgorithm):
 
         if not wiersze or "deltaT_C" not in wiersze[0]:
             raise QgsProcessingException("To nie jest pola_koncowe.csv z symulatora (brak kolumny deltaT_C).")
+
+        opis_pory, kolumna_delta, kolumna_temp, skala = PORY[self.parameterAsEnum(parameters, self.PORA, context)]
+
+        if kolumna_delta not in wiersze[0]:
+            raise QgsProcessingException(
+                f"Plik nie ma kolumny {kolumna_delta} ({opis_pory}): policz symulację od nowa w aktualnej wersji."
+            )
 
         if "x_uklad" not in wiersze[0] or not (wiersze[0].get("x_uklad") or "").strip():
             raise QgsProcessingException(
@@ -137,8 +161,8 @@ class WynikiNaMape(QgsProcessingAlgorithm):
         oczka = {}
         for w in wiersze:
             o = oczka.setdefault(int(w["pole"]), {"w": w, "delta": [], "temp": []})
-            o["delta"].append(liczba(w["deltaT_C"]))
-            o["temp"].append(liczba(w["temperatura_C"]))
+            o["delta"].append(liczba(w[kolumna_delta]))
+            o["temp"].append(liczba(w[kolumna_temp]))
 
         pola = QgsFields()
         for nazwa, rodzaj in [("pole", "int"), ("wiersz", "int"), ("kolumna", "int"), ("teren", "string"),
@@ -168,6 +192,6 @@ class WynikiNaMape(QgsProcessingAlgorithm):
         feedback.pushInfo(f"{len(oczka)} oczek, ziaren na oczko: {len(next(iter(oczka.values()))['delta'])}.")
 
         if context.willLoadLayerOnCompletion(id_wyniku):
-            context.layerToLoadOnCompletionDetails(id_wyniku).setPostProcessor(StylDeltaT.utworz())
+            context.layerToLoadOnCompletionDetails(id_wyniku).setPostProcessor(StylDeltaT.utworz(skala))
 
         return {self.WYNIK: id_wyniku}

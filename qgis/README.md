@@ -32,7 +32,7 @@ Działają też w Model Designerze i w trybie wsadowym.
 | **Siatka z OpenStreetMap** | tylko obszar na mapie; dane pobiera wtyczka | siatka dla symulatora |
 | **Siatka z warstw pokrycia** | po jednej warstwie na typ terenu (poligony; linie dostają szerokość) | siatka dla symulatora |
 | **Siatka z jednej warstwy z klasą** | jedna warstwa + pole klasy + przypisanie `kod=typ`; domyślnie kody **Urban Atlas 2018** | siatka dla symulatora |
-| **Wyniki symulacji na mapę** | `pola_koncowe.csv` z serii symulacji (`python -m uhi`) | oczka z ΔT (średnia, min, max po ziarnach), kolory jak w symulatorze |
+| **Wyniki symulacji na mapę** | `pola_koncowe.csv` z serii symulacji (`python -m uhi`) | oczka z ΔT średniej dobowej, dnia albo nocy (średnia, min, max po ziarnach), kolory jak w symulatorze |
 
 ### Siatka z OpenStreetMap
 

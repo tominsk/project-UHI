@@ -133,6 +133,8 @@ def stan_dla_strony(m):
                 "district": pole.dzielnica,
                 "wCieniu": pole.w_cieniu,
                 "temperatura": pole.temperatura,
+                "temperaturaDnia": pole.temperatura_dnia,
+                "temperaturaNocy": pole.temperatura_nocy,
                 "skladniki": pole.skladniki,
                 "historiaTemperatur": pole.historia,
             }
@@ -152,6 +154,9 @@ def wiersz_raportu(m):
         "tlo": m.tlo_klimatyczne(), "odniesienie": s["odniesienie"],
         "srednia": s["srednia"], "deltaSrednia": s["delta_srednia"], "min": s["min"], "max": s["max"],
         "przegrzane": s["przegrzane"], "procentPrzegrzanych": s["procent_przegrzanych"],
+        "sredniaDnia": s["srednia_dnia"], "deltaDnia": s["delta_dnia"],
+        "sredniaNocy": s["srednia_nocy"], "deltaNocy": s["delta_nocy"],
+        "upalne": s["upalne"], "tropikalne": s["tropikalne"],
     }
 
 

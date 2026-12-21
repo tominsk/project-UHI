@@ -117,3 +117,6 @@ SKALA_DELTA_T = [
     (1.5, "#dc2626"),
     (None, "#7f1d1d"),
 ]
+
+# Dzień i noc: te same kolory, dwa razy szersze przedziały (SKALA_DELTA_T_DOBA na stronie).
+SKALA_DELTA_T_DOBA = [(None if gorna is None else gorna * 2, kolor) for gorna, kolor in SKALA_DELTA_T]

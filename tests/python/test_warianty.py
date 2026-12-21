@@ -39,6 +39,7 @@ class Warianty(TestModelu):
         park = self.podsumowanie("Park")
         self.assertLess(park["zmiana_obszaru_C"], 0)
         self.assertLess(park["zmiana_obszaru_max_C"], 0)       # w każdym ziarnie
+        self.assertLess(park["zmiana_obszaru_noc_C"], park["zmiana_obszaru_dzien_C"])     # zabudowa grzeje nocą
         self.assertGreater(park["zielen_procent"], self.podsumowanie(NAZWA_ODNIESIENIA)["zielen_procent"])
 
     def test_wysokosc_zostaje(self):

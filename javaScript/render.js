@@ -10,6 +10,9 @@
 let najechanePole = -1;
 let licznikKomunikatu = null;
 
+// Pora doby (stan.poraDoby) -> klucz tłumaczenia
+const TEKSTY_PORY = { mean: "phaseMean", day: "phaseDay", night: "phaseNight" };
+
 
 // ---------------------------------------------------------------------
 // Pomocnicze
@@ -17,13 +20,35 @@ let licznikKomunikatu = null;
 
 // Kolor pola w widoku temperatury: według ΔT względem odniesienia dnia.
 function kolorDeltaT(deltaT) {
-    for (const przedzial of SKALA_DELTA_T) {
+    const skala = skalaDeltaT();
+
+    for (const przedzial of skala) {
         if (deltaT < przedzial.do) {
             return przedzial.kolor;
         }
     }
 
-    return SKALA_DELTA_T[SKALA_DELTA_T.length - 1].kolor;
+    return skala[skala.length - 1].kolor;
+}
+
+function skalaDeltaT() {
+    return stan.poraDoby === "mean" ? SKALA_DELTA_T : SKALA_DELTA_T_DOBA;
+}
+
+// Temperatura pola i terenu podmiejskiego w wybranej porze doby.
+function temperaturaPola(pole, pora = stan.poraDoby) {
+    return { mean: pole.temperatura, day: pole.temperaturaDnia, night: pole.temperaturaNocy }[pora];
+}
+
+function odniesieniePory(pora = stan.poraDoby) {
+    const s = stan.statystyki;
+    return { mean: s.odniesienie, day: s.odniesienieDnia, night: s.odniesienieNocy }[pora];
+}
+
+// "25.3°C (ΔT +0.2°C)"
+function opisTemperatury(pole, pora) {
+    const temperatura = temperaturaPola(pole, pora);
+    return `${fmt(temperatura)}°C (ΔT ${fmtZnak(temperatura - odniesieniePory(pora))}°C)`;
 }
 
 // Liczba ze znakiem do legendy: -6 -> "−6", 0.5 -> "+0,5" (pl) / "+0.5" (en)
@@ -355,11 +380,12 @@ function renderujLegendeTemperatur() {
     const naglowek = document.createElement("div");
     naglowek.className = "legend-title";
     naglowek.textContent = stan.statystyki
-        ? t("legendDeltaT", { t: fmt(stan.statystyki.odniesienie) })
+        ? `${t(TEKSTY_PORY[stan.poraDoby])}: ${t("legendDeltaT", { t: fmt(odniesieniePory()) })}`
         : "ΔT";
 
-    const wiersze = SKALA_DELTA_T.map((przedzial, i) => {
-        const poprzedni = i === 0 ? null : SKALA_DELTA_T[i - 1].do;
+    const skala = skalaDeltaT();
+    const wiersze = skala.map((przedzial, i) => {
+        const poprzedni = i === 0 ? null : skala[i - 1].do;
 
         let opis;
 
@@ -472,6 +498,10 @@ function renderujStatus() {
     el.terrainViewButton.classList.toggle("active", stan.widok === "terrain");
     el.temperatureViewButton.classList.toggle("active", stan.widok === "temperature");
     el.districtsViewButton.classList.toggle("active", stan.widok === "districts");
+
+    el.phaseMeanButton.classList.toggle("active", stan.poraDoby === "mean");
+    el.phaseDayButton.classList.toggle("active", stan.poraDoby === "day");
+    el.phaseNightButton.classList.toggle("active", stan.poraDoby === "night");
 }
 
 function odczytajPokrycieZFormularza(wejscia = el.pokrycieWejscia) {
@@ -625,8 +655,9 @@ function tekstTooltipu(index) {
 
     linie.push(
         `= ${fmt(s.docelowa)}°C (${t("tipTarget")})`,
-        `${t("tipCurrent")}: ${fmt(pole.temperatura)}°C ` +
-            `(ΔT ${fmtZnak(pole.temperatura - stan.statystyki.odniesienie)}°C)`,
+        `${t("tipCurrent")}: ${opisTemperatury(pole, "mean")}`,
+        `${t("phaseDay")}: ${opisTemperatury(pole, "day")}`,
+        `${t("phaseNight")}: ${opisTemperatury(pole, "night")}`,
         "",
         `${t("tipRecent")}:`,
         ...pole.historiaTemperatur
@@ -659,7 +690,7 @@ function czyscPodswietlenie() {
 // Kolor tła komórki zależy od widoku: typ terenu, temperatura albo dzielnica.
 function kolorKomorki(pole, koloryDzielnic) {
     if (stan.widok === "temperature") {
-        return kolorDeltaT(pole.temperatura - stan.statystyki.odniesienie);
+        return kolorDeltaT(temperaturaPola(pole) - odniesieniePory());
     }
 
     if (stan.widok === "districts") {
@@ -692,7 +723,7 @@ function renderujMape() {
         const komorka = komorki[index];
 
         komorka.style.backgroundColor = kolorKomorki(pole, koloryDzielnic);
-        komorka.textContent = fmt(pole.temperatura);
+        komorka.textContent = fmt(temperaturaPola(pole));
         komorka.classList.toggle("selected", zaznaczone.has(index));
         komorka.classList.toggle("study-area", obszar.has(index));
         komorka.classList.toggle("shaded", pole.wCieniu);
@@ -731,6 +762,15 @@ function renderujAnalize() {
     el.maxTemp.textContent = fmt(s.max) + "°C";
     el.uhiStats.textContent = `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`;
     el.uhiIntensity.textContent = fmtZnak(s.deltaSrednia) + "°C";
+
+    el.dayTemp.textContent = fmt(s.sredniaDnia) + "°C";
+    el.dayDelta.textContent = t("statDay", { dt: fmtZnak(s.deltaDnia) });
+    el.nightTemp.textContent = fmt(s.sredniaNocy) + "°C";
+    el.nightDelta.textContent = t("statNight", { dt: fmtZnak(s.deltaNocy) });
+    el.hotFields.textContent = String(s.upalne);
+    el.hotFieldsLabel.textContent = t("statHot", { prog: fmtParametr(wartoscParametru("progi.upal")) });
+    el.tropicalFields.textContent = String(s.tropikalne);
+    el.tropicalFieldsLabel.textContent = t("statTropical", { prog: fmtParametr(wartoscParametru("progi.nocTropikalna")) });
 
     el.terrainStats.innerHTML = typyTerenu
         .map(teren => `${teren.ikona} ${t("terrainPlural." + teren.id)}: ${fmt(s.udzialTerenu[teren.id])}%`)
@@ -845,8 +885,9 @@ function renderujPole() {
         <strong>${t("dominantTerrain")}:</strong><br>
         ${pole.teren.ikona} ${nazwaTerenu(pole.teren)} (${pole.pokrycie[pole.teren.id]}%)<br><br>
 
-        🌡️ ${t("temperature")}: ${fmt(pole.temperatura)}°C
-        (ΔT ${fmtZnak(pole.temperatura - stan.statystyki.odniesienie)}°C)<br>
+        🌡️ ${t("temperature")}: ${opisTemperatury(pole, "mean")}<br>
+        ${t("phaseDay")}: ${opisTemperatury(pole, "day")}<br>
+        ${t("phaseNight")}: ${opisTemperatury(pole, "night")}<br>
         🎯 ${t("targetTemperature")}: ${fmt(pole.skladniki.docelowa)}°C
         (${fmtZnak(pole.skladniki.docelowa - pole.temperatura)}°C)<br>
         🏙️ ${t("district")}: ${esc(opisDzielnicyPola(pole))}<br>
@@ -868,6 +909,10 @@ function renderujPole() {
     if (stan.panel === "field") {
         rysujWykres(el.temperatureChart, pole.historiaTemperatur);
     }
+}
+
+function opisDzielnicyPory(srednia, pora) {
+    return `${fmt(srednia)}°C (ΔT ${fmtZnak(srednia - odniesieniePory(pora))}°C)`;
 }
 
 // Karta statystyk jednej dzielnicy (albo pól bez dzielnicy).
@@ -905,6 +950,10 @@ function kartaDzielnicy(nazwa, kolor, stat) {
     wiersze.append(
         nowyWezel("dt", "", t("districtAvg")),
         nowyWezel("dd", "", `${fmt(stat.srednia)}°C`),
+        nowyWezel("dt", "", t("phaseDay")),
+        nowyWezel("dd", "", opisDzielnicyPory(stat.sredniaDnia, "day")),
+        nowyWezel("dt", "", t("phaseNight")),
+        nowyWezel("dd", "", opisDzielnicyPory(stat.sredniaNocy, "night")),
         nowyWezel("dt", "", t("districtDelta")),
         roznica,
         nowyWezel("dt", "", t("districtMinMax")),

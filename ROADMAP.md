@@ -86,7 +86,7 @@ gantt
 
 ## v0.3 — Model physics (Apr – Jul 2027)
 
-- [ ] Hourly step ("hot day" mode), night-time heat release
+- [ ] Hourly step ("hot day" mode), night-time heat release — partly done: day and night temperatures from the daily mean and diurnal range (docs/model.md, 4.8)
 - [ ] Simplified surface energy balance: absorbed radiation (1 − albedo), longwave emission, evapotranspiration (greenery/NDVI), heat storage in J/(m²·K)
 - [ ] Sun position (azimuth, elevation) → shadow direction and length
 - [ ] Directional wind: advection, wind permeability, weaker UHI contrast in strong wind and cloud

@@ -23,7 +23,8 @@ Dodatek mnoży się przez natężenie UHI od pogody (klimat.py), jak
 modyfikator terenu: najsilniejszy w dni słoneczne i bezwietrzne.
 
 NIE MA tu magazynowania ciepła w masywnych materiałach (beton, kamień):
-działa ono głównie nocą, a model liczy średnią dobową (krok godzinowy: v0.3).
+działa ono głównie nocą, a noc jest tu liczona ze średniej dobowej i amplitudy
+(krok godzinowy: v0.3).
 Wszystkie liczby to SZACUNEK — do kalibracji (v0.4); opis: docs/model.md, p. 4.7.
 """
 
@@ -33,6 +34,13 @@ MATERIAL_STANDARDOWY = "standard"
 # obniża średnią temperaturę powietrza o ok. 0,3°C. Zimą dociera w Polsce
 # ok. 1/6 letniego promieniowania, stąd wartość zimowa.
 WPLYW_ALBEDO = { "lato": 3, "zima": 0.5 }     # °C na 1,0 albedo, VI–VIII / XII–II
+
+# Skutek nocny: jaka część średniego dobowego skutku materiału zostaje w nocy
+# (minimum). Albedo i parowanie działają przy słońcu; w nocy zostaje tylko mniejsze
+# nagrzanie z dnia. Skutek w dzień to 2 − NOC średniego, więc średnia dobowa się nie
+# zmienia: κ = 3 daje w dzień 5,7°C na 1,0 albedo, czyli −0,57°C na +0,1 (przegląd
+# Krayenhoffa i in. 2021: 0,2–0,6°C w pogodne letnie popołudnie). SZACUNEK.
+SKUTEK_DOBOWY = { "NOC": 0.1 }
 
 # Elewacje. Nasłonecznienie: promieniowanie na m² ściany (średnio dla wszystkich
 # kierunków, z zacienieniem przez sąsiednie budynki) względem m² powierzchni

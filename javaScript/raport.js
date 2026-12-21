@@ -36,16 +36,24 @@ function wierszRaportu(w) {
         liczbaDoRaportu(w.min),
         liczbaDoRaportu(w.max),
         w.przegrzane,
-        liczbaDoRaportu(w.procentPrzegrzanych, 1)
+        liczbaDoRaportu(w.procentPrzegrzanych, 1),
+        liczbaDoRaportu(w.sredniaDnia),
+        liczbaDoRaportu(w.deltaDnia),
+        liczbaDoRaportu(w.sredniaNocy),
+        liczbaDoRaportu(w.deltaNocy),
+        w.upalne,
+        w.tropikalne
     ];
 }
 
 function zbudujCsv(wiersze) {
     const naglowek = stan.lang === "pl"
         ? ["ziarno", "tura", "data", "pora_roku", "czesc_pory", "pogoda", "wiatr", "tlo_C", "odniesienie_C", "srednia_C", "deltaT_C",
-           "minimum_C", "maksimum_C", "przegrzane_pola", "przegrzane_procent"]
+           "minimum_C", "maksimum_C", "przegrzane_pola", "przegrzane_procent",
+           "dzien_C", "deltaT_dzien_C", "noc_C", "deltaT_noc_C", "upalne_pola", "tropikalne_pola"]
         : ["seed", "turn", "date", "season", "season_part", "weather", "wind", "background_C", "reference_C", "average_C", "deltaT_C",
-           "minimum_C", "maximum_C", "overheated_fields", "overheated_percent"];
+           "minimum_C", "maximum_C", "overheated_fields", "overheated_percent",
+           "day_C", "deltaT_day_C", "night_C", "deltaT_night_C", "hot_day_fields", "tropical_night_fields"];
 
     return [naglowek, ...wiersze]
         .map(wiersz => wiersz.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"))

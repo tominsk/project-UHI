@@ -21,6 +21,9 @@ meteorologicznych, kilka metrów nad gruntem). Spójnie z tym:
 - modyfikatory terenu = zmierzone różnice średniej dobowej temperatury powietrza
   między klasami LCZ a terenem otwartym (LCZ D).
 
+Temperatura dnia i nocy (maksimum i minimum dobowe) wynika ze średniej
+i amplitudy dobowej — p. 4.8.
+
 **Wskaźnik główny** — intensywność miejskiej wyspy ciepła:
 
     ΔT_i = T_i − T_podm          (pole)
@@ -299,6 +302,71 @@ przemysłu, 15% parków, 10% wody; ziarno 11, pogoda losowa, start 1 czerwca
 Zielona elewacja jest ciemniejsza od typowej, więc zimą, bez parowania, wypada
 minimalnie cieplej.
 
+### 4.8. Dzień i noc
+
+Krok czasu to nadal doba, a `T_i` to średnia dobowa. Z niej i z amplitudy
+dobowej `A_i` wynika temperatura dnia (**maksimum** dobowe) i nocy (**minimum**):
+
+    T_dzień,i = T_i + A_i / 2        T_noc,i = T_i − A_i / 2
+
+    A_podm = m · A_tło(d) · (v_N / v̄_N) · (v_w / v̄_w)
+    A_i    = max(0; A_podm + f_UHI · Σ_k (p_ik / 100) · D_k(d) + 2 · (1 − s) · f_UHI · M_mat,i(d))
+
+- `A_tło` — średnie Tmax − średnie Tmin z norm 1991–2020 dla Warszawy
+  (`DOBA` w `uhi/config.py`), między środkami miesięcy interpolacja liniowa;
+  `m` = 1 (parametr do analizy wrażliwości),
+- `v` — wpływ pogody: zachmurzenie małe / średnie / duże 1,25 / 1,00 / 0,65;
+  cisza / słaby / średni / silny wiatr 1,15 / 1,05 / 0,95 / 0,85, dzielone przez
+  średnie ważone, więc średnia amplituda przy losowej pogodzie jest równa normie,
+- `D_k(d)` — zmiana amplitudy względem LCZ D (tabela), przebieg roczny jak
+  `M_k(d)` w p. 4.2,
+- `s` = 0,1 — część średniego skutku materiałów, która zostaje w nocy. W dzień
+  skutek to 2 − s = 1,9 średniego.
+
+| | I | II | III | IV | V | VI | VII | VIII | IX | X | XI | XII |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tmax | 1,0 | 2,6 | 7,4 | 14,5 | 19,8 | 23,1 | 25,2 | 24,7 | 19,1 | 12,9 | 6,5 | 2,3 |
+| Tmin | −4,0 | −3,3 | −0,6 | 4,0 | 8,8 | 12,4 | 14,5 | 13,8 | 9,5 | 5,0 | 1,3 | −2,5 |
+
+ΔT w dzień i w nocy względem LCZ D = `M_k ± D_k/2` (lato / zima, °C):
+
+| Typ | D_k | dzień | noc |
+|---|---|---|---|
+| zabudowa średnia, wieżowiec | −2,2 / −1,4 | 0 / 0 | +2,2 / +1,4 |
+| zabudowa wysoka | −1,6 / −1,4 | 0 / 0 | +1,6 / +1,4 |
+| dom jednorodzinny | −1,2 / −0,6 | 0 / 0 | +1,2 / +0,6 |
+| przemysł | −0,8 / −0,6 | 0 / 0 | +0,8 / +0,6 |
+| droga, plac | −0,6 / −0,3 | +0,3 / +0,15 | +0,9 / +0,45 |
+| park | −0,6 / 0 | −0,3 / 0 | +0,3 / 0 |
+| las | −0,6 / 0 | −0,8 / 0 | −0,2 / 0 |
+| woda | −3,0 / −0,5 | −2,5 / +0,25 | +0,5 / +0,75 |
+
+**Status: szacunek**, poza normami Tmax i Tmin. Uzasadnienie:
+
+- zabudowa: w Szegedzie maksima dobowe nie dają wyraźnej kolejności klas,
+  a minima dają (Skarbit, streszczenie rozprawy, Uniwersytet w Szegedzie).
+  Przyjęto więc cały kontrast w nocy, czyli `D_k = −2 · M_k`. Liczb Tmax i Tmin dla
+  poszczególnych klas nie sprawdzono w źródle,
+- woda: ok. 2,5 K chłodniej w dzień (Völker i in. 2013), las: ok. 0,8°C
+  (Knight i in. 2021),
+- pogoda: chmury razem z wilgotnością gleby i opadem zmniejszają amplitudę
+  o 25–50% (Dai i in. 1999); duże zachmurzenie w modelu — o 48%,
+- albedo: κ w dzień 5,7°C, czyli −0,57°C na +0,1 (0,2–0,6°C, Krayenhoff
+  i in. 2021).
+
+Kontrola: przy ciszy i małym zachmurzeniu 15 lipca zabudowa średnia jest w nocy
+o ok. 3,5°C cieplejsza od terenu podmiejskiego, a w dzień ma ΔT ok. −0,2°C
+(Szeged w takich warunkach: ponad 3,5°C).
+
+**Ograniczenia.** Amplituda nie ma bezwładności ani wymiany z sąsiadami, więc po
+edycji lub zmianie pogody dzień i noc zmieniają się od razu, a średnia dobowa
+stopniowo. Ciepło z dnia nie przechodzi wprost do nocy: nocne oddawanie ciepła
+jest wpisane w `D_k`, a nie liczone. Średnia z Tmax i Tmin różni się od średniej
+dobowej o maks. 0,35°C (normy miesięczne). Do zastąpienia krokiem godzinowym (v0.3).
+
+**Wskaźniki:** pola z dniem upalnym (Tmax ≥ 30°C) i z nocą tropikalną
+(Tmin ≥ 20°C). „Przegrzane pola” nadal liczą się ze średniej dobowej.
+
 ## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 
 ### 5.1. Przypisanie typów terenu i modyfikatory
@@ -374,6 +442,8 @@ zabudowa średnia 10–25 m, przemysł 5–15 m (LCZ 10: 5–15 m).
 | anomalia synoptyczna | σ 2,2 (lato) / 3,8°C (zima), φ = 0,8 | szacunek | dane IMGW / ERA5 (v0.2) |
 | losowe fale (szansa na sezon) | upały 60%, mrozy 40%; siła i czas jak w p. 4.6 | szacunek | statystyka fal IMGW (v0.2) |
 | kara za cień | 0 (było −1°C) | wyłączona: wartości LCZ już zawierają zacienienie ulic, a −1°C na ok. 20% pól przewyższało różnice między klasami | położenie Słońca (v0.3) |
+| amplituda dobowa tła | normy Tmax i Tmin (p. 4.8) | **dane** (normy 1991–2020) | wybór miasta (v0.2) |
+| amplituda terenów, pogody i materiałów | p. 4.8 | szacunek | pomiary Tmax/Tmin dla LCZ, kalibracja (v0.4) |
 | próg przegrzania | 30°C | umowny, nieaktualny dla średniej dobowej | decyzja otwarta |
 
 Wartości z tabeli są domyślne. Każdą z nich (i wysokości typów terenu) można
@@ -439,8 +509,8 @@ mniej latem niż w tabeli D1, bo w losowaniu pól jest już łąka.
 
 ## 8. Znane ograniczenia
 
-1. Brak cyklu dobowego — nocne maksimum UHI (kilka °C) nie jest widoczne
-   w średniej dobowej (v0.3).
+1. Brak kroku godzinowego — dzień i noc wynikają ze średniej dobowej
+   i szacowanej amplitudy (p. 4.8), a nie z bilansu ciepła (v0.3).
 2. Zależność UHI od pogody (p. 4.6) ma postać z literatury, ale wartości są
    szacunkowe i dotyczą średniej dobowej; kierunek wiatru i adwekcja — v0.3.
 3. Siedem z dziesięciu modyfikatorów to szacunki z literatury; trzy pochodzą
@@ -460,14 +530,18 @@ mniej latem niż w tabeli D1, bo w losowaniu pól jest już łąka.
 ## Bibliografia
 
 - Bowler D.E., Buyung-Ali L., Knight T.M., Pullin A.S. (2010). Urban greening to cool towns and cities: A systematic review of the empirical evidence. *Landscape and Urban Planning* 97(3), 147–155.
+- Dai A., Trenberth K.E., Karl T.R. (1999). Effects of Clouds, Soil Moisture, Precipitation, and Water Vapor on Diurnal Temperature Range. *Journal of Climate* 12(8), 2451–2473.
 - Demuzere M., Bechtel B., Middel A., Mills G. (2019). Mapping Europe into local climate zones. *PLoS ONE* 14(4), e0214474. doi:10.1371/journal.pone.0214474
 - Geletič J., Lehnert M., Dobrovolný P. (2016). Land Surface Temperature Differences within Local Climate Zones, Based on Two Central European Cities. *Remote Sensing* 8, 788. doi:10.3390/rs8100788
+- Krayenhoff E.S., Broadbent A.M., Zhao L. i in. (2021). Cooling hot cities: a systematic and critical review of the numerical modelling literature. *Environmental Research Letters* 16(5), 053007. doi:10.1088/1748-9326/abdcf1
 - Kłysik K., Fortuniak K. (1999). Temporal and spatial characteristics of the urban heat island of Łódź, Poland. *Atmospheric Environment* 33(24–25), 3885–3895.
 - Knight T., Price S., Bowler D. i in. (2021). How effective is 'greening' of urban areas in reducing human exposure to ground-level ozone concentrations, UV exposure and the 'urban heat island effect'? An updated systematic review. *Environmental Evidence* 10, 12. doi:10.1186/s13750-021-00226-y
 - Oke T.R. (1998). An algorithmic scheme to estimate hourly heat island magnitude. *2nd Urban Environment Symposium*, Albuquerque, AMS, 80–83.
 - Santamouris M. (2014). Cooling the cities – A review of reflective and green roof mitigation technologies to fight heat island and improve comfort in urban environments. *Solar Energy* 103, 682–703. doi:10.1016/j.solener.2012.07.003
 - Skarbit N., Stewart I.D., Unger J., Gál T. (2017). Employing an urban meteorological network to monitor air temperature conditions in the 'local climate zones' of Szeged, Hungary. *International Journal of Climatology* 37(S1), 582–596. doi:10.1002/joc.5023
+- Skarbit N. Streszczenie rozprawy doktorskiej, Uniwersytet w Szegedzie: https://doktori.bibl.u-szeged.hu/id/eprint/9746/
 - Stewart I.D., Oke T.R. (2012). Local Climate Zones for urban temperature studies. *Bulletin of the American Meteorological Society* 93(12), 1879–1900.
 - Theeuwes N.E., Solcerová A., Steeneveld G.J. (2013). Modeling the influence of open water surfaces on the summertime temperature and thermal comfort in the city. *Journal of Geophysical Research: Atmospheres* 118, 8881–8896. doi:10.1002/jgrd.50704
 - Völker S., Baumeister H., Claßen T., Hornberg C., Kistemann T. (2013). Evidence for the temperature-mitigating capacity of urban blue space – a health geographic perspective. *Erdkunde* 67(4), 355–371. doi:10.3112/erdkunde.2013.04.05
+- Normy Tmax i Tmin 1991–2020, stacja 12375 Warszawa, za WetterKontor: https://www.wetterkontor.de/de/klima/klima2.asp?land=PL&stat=12375
 - Normy klimatyczne WMO 1991–2020, stacja 12375 Warszawa-Okęcie (dane IMGW-PIB, za JMA ClimatView).

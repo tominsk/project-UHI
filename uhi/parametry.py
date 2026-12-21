@@ -60,6 +60,8 @@ def _lista_parametrow(m):
         P("tlo.amplituda", m.klimat_tla, "amplituda", 0, 30, "°C"),
         P("tlo.dzienMaksimum", m.klimat_tla, "dzienMaksimum", 1, 366, "d"),
 
+        P("tlo.mnoznikAmplitudyDobowej", m.doba, "MNOZNIK", 0, 3),
+
         # wymiana ciepła z sąsiadami i teren podmiejski
         P("wymiana.dyfuzja", m.wymiana, "WSPOLCZYNNIK_DYFUZJI", 0, 1, "1/d"),
         WagaNaroznikow("wymiana.wagaNaroznikow", m.kierunki, "", 0, 1),
@@ -78,6 +80,7 @@ def _lista_parametrow(m):
             lista += [
                 P(f"pogoda.{klucz}.modyfikator", wpis, "modyfikator", -20, 20, "°C"),
                 P(f"pogoda.{klucz}.natezenieUHI", wpis, "natezenieUHI", 0, 10),
+                P(f"pogoda.{klucz}.amplitudaDobowa", wpis, "amplitudaDobowa", 0, 10),
                 P(f"pogoda.{klucz}.waga", wpis, "waga", 0, 100),
             ]
 
@@ -94,12 +97,15 @@ def _lista_parametrow(m):
     lista += [
         # progi i cień
         P("progi.przegrzanie", m.config, "PROG_PRZEGRZANIA", -50, 60, "°C"),
+        P("progi.upal", m.config, "PROG_UPALU", -50, 60, "°C"),
+        P("progi.nocTropikalna", m.config, "PROG_NOCY_TROPIKALNEJ", -50, 60, "°C"),
         P("progi.wysokoscCienia", m.config, "PROG_WYSOKOSCI_CIENIA", 0, 1000, "m"),
         P("progi.karaCienia", m.config, "KARA_CIENIA", -10, 10, "°C"),
 
         # materiały dachów, nawierzchni i elewacji
         P("materialy.wplywAlbedoLato", m.wplyw_albedo, "lato", 0, 20, "°C"),
         P("materialy.wplywAlbedoZima", m.wplyw_albedo, "zima", 0, 20, "°C"),
+        P("materialy.skutekNocny", m.skutek_dobowy, "NOC", 0, 2),
         P("materialy.naslonecznienieElewacjiLato", m.elewacja, "naslonecznienieLato", 0, 2),
         P("materialy.naslonecznienieElewacjiZima", m.elewacja, "naslonecznienieZima", 0, 2),
         P("materialy.ucieczkaOdbitego", m.elewacja, "ucieczkaOdbitego", 0, 1),
@@ -118,6 +124,8 @@ def _lista_parametrow(m):
         lista += [
             P(f"{przedrostek}.lato", teren["modyfikator"], "lato", -10, 10, "°C"),
             P(f"{przedrostek}.zima", teren["modyfikator"], "zima", -10, 10, "°C"),
+            P(f"{przedrostek}.amplitudaLato", teren["amplituda"], "lato", -10, 10, "°C"),
+            P(f"{przedrostek}.amplitudaZima", teren["amplituda"], "zima", -10, 10, "°C"),
             P(f"{przedrostek}.pojemnosc", teren, "pojemnoscCieplna", 0, 100),
             P(f"{przedrostek}.minWysokosc", teren, "minWysokosc", 0, 1000, "m", True),
             P(f"{przedrostek}.maxWysokosc", teren, "maxWysokosc", 0, 1000, "m", True),

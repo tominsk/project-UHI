@@ -7,6 +7,11 @@ Każdy typ terenu opisuje się wyłącznie danymi:
                       w tej klasie jest wyższa niż w LCZ D (teren otwarty, niska
                       roślinność), °C, średnio dla VI–VIII i XII–II
   zrodloModyfikatora — "pomiar: ..." albo "szacunek: ..." ze źródłem
+  amplituda         — {lato, zima}: o ile różnica między dniem (maksimum) a nocą
+                      (minimum) jest większa niż w LCZ D, °C; w dzień kontrast
+                      względem LCZ D = modyfikator + amplituda/2, w nocy
+                      modyfikator − amplituda/2
+  zrodloAmplitudy   — jak zrodloModyfikatora
   tylkoPokrycie     — (opcjonalne) True = typ występuje jako część pokrycia pola,
                       ale nie da się go wybrać jako typu całego pola
   zabudowa          — czy pole liczy się do „średniej wysokości zabudowy”
@@ -29,6 +34,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; szacunek
         "modyfikator": { "lato": 0, "zima": 0 },
         "zrodloModyfikatora": "szacunek: klasa naturalna jak LCZ D; ochłodzenie względem zabudowy wynika z różnicy wartości (park ok. 0,94°C chłodniejszy od zabudowy w dzień: Bowler i in. 2010)",
+        "amplituda": { "lato": -0.6, "zima": 0 },
+        "zrodloAmplitudy": "szacunek: korony drzew zacieniają w dzień i osłaniają w nocy, słabiej niż w lesie",
         "zabudowa": False,
         "minWysokosc": 0,
         "maxWysokosc": 0,
@@ -45,6 +52,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; szacunek
         "modyfikator": { "lato": -0.5, "zima": 0 },
         "zrodloModyfikatora": "szacunek: pod drzewami ok. 0,8°C chłodniej w dzień, nocą cieplej (Knight i in. 2021) — średnia dobowa lekko poniżej LCZ D latem",
+        "amplituda": { "lato": -0.6, "zima": 0 },
+        "zrodloAmplitudy": "szacunek: pod drzewami ok. 0,8°C chłodniej w dzień (Knight i in. 2021); przy średniej −0,5°C daje to noc −0,2°C",
         "zabudowa": False,
         "minWysokosc": 8,
         "maxWysokosc": 20,
@@ -61,6 +70,8 @@ TYPY_TERENU = [
         # °C względem LCZ D; łąka to sama klasa odniesienia, więc z definicji 0
         "modyfikator": { "lato": 0, "zima": 0 },
         "zrodloModyfikatora": "szacunek: niska roślinność to klasa odniesienia LCZ D (Stewart i Oke 2012), więc różnica wynosi z definicji 0",
+        "amplituda": { "lato": 0, "zima": 0 },
+        "zrodloAmplitudy": "definicja: klasa odniesienia LCZ D",
         "zabudowa": False,
         "minWysokosc": 0,
         "maxWysokosc": 0,
@@ -77,6 +88,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; szacunek
         "modyfikator": { "lato": -1.0, "zima": 0.5 },
         "zrodloModyfikatora": "szacunek: woda chłodzi w ciepłych miesiącach (ok. 2,5 K w dzień: Völker i in. 2013), nocą i jesienią ogrzewa (Theeuwes i in. 2013) — średnia dobowa: chłodniej latem, cieplej zimą",
+        "amplituda": { "lato": -3.0, "zima": -0.5 },
+        "zrodloAmplitudy": "szacunek: w dzień ok. 2,5 K chłodniej (Völker i in. 2013), nocą cieplej (Theeuwes i in. 2013)",
         "zabudowa": False,
         "minWysokosc": 0,
         "maxWysokosc": 0,
@@ -97,6 +110,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; szacunek
         "modyfikator": { "lato": 0.6, "zima": 0.3 },
         "zrodloModyfikatora": "szacunek: brak pomiarów temperatury powietrza dla LCZ E; powierzchnia nieprzepuszczalna bez zabudowy — przyjęto jak LCZ 6",
+        "amplituda": { "lato": -0.6, "zima": -0.3 },
+        "zrodloAmplitudy": "szacunek: utwardzona, odkryta powierzchnia — nocą cieplej, w dzień też trochę cieplej",
         "zabudowa": False,
         "minWysokosc": 0,
         "maxWysokosc": 0,
@@ -113,6 +128,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; pomiar
         "modyfikator": { "lato": 0.6, "zima": 0.3 },
         "zrodloModyfikatora": "pomiar: LCZ 6 (zabudowa otwarta niska): Skarbit i in. 2017, Szeged, średnie lata i zimy 2014–2015",
+        "amplituda": { "lato": -1.2, "zima": -0.6 },
+        "zrodloAmplitudy": "szacunek: −2 · modyfikator, czyli cały kontrast w nocy, a w dzień 0 (Szeged: maksima bez wyraźnych różnic między klasami, Skarbit i in. 2017)",
         "zabudowa": True,
         "minWysokosc": 3,
         "maxWysokosc": 10,
@@ -129,6 +146,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; pomiar
         "modyfikator": { "lato": 1.1, "zima": 0.7 },
         "zrodloModyfikatora": "pomiar: LCZ 2 (zabudowa zwarta średniej wysokości): Skarbit i in. 2017, Szeged",
+        "amplituda": { "lato": -2.2, "zima": -1.4 },
+        "zrodloAmplitudy": "szacunek: −2 · modyfikator, czyli cały kontrast w nocy, a w dzień 0 (Szeged: maksima bez wyraźnych różnic między klasami, Skarbit i in. 2017)",
         "zabudowa": True,
         "minWysokosc": 10,
         "maxWysokosc": 25,
@@ -145,6 +164,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; szacunek
         "modyfikator": { "lato": 0.8, "zima": 0.7 },
         "zrodloModyfikatora": "szacunek: brak pomiarów dla LCZ 4; podobny udział zieleni jak LCZ 5 — przyjęto LCZ 5 (Skarbit i in. 2017)",
+        "amplituda": { "lato": -1.6, "zima": -1.4 },
+        "zrodloAmplitudy": "szacunek: −2 · modyfikator, czyli cały kontrast w nocy, a w dzień 0 (Szeged: maksima bez wyraźnych różnic między klasami, Skarbit i in. 2017)",
         "zabudowa": True,
         "minWysokosc": 40,
         "maxWysokosc": 100,
@@ -161,6 +182,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; szacunek
         "modyfikator": { "lato": 1.1, "zima": 0.7 },
         "zrodloModyfikatora": "szacunek: brak pomiarów dla LCZ 1; LCZ 1 i 2 należą do najcieplejszych (Stewart i Oke 2012) — przyjęto LCZ 2 (Skarbit i in. 2017)",
+        "amplituda": { "lato": -2.2, "zima": -1.4 },
+        "zrodloAmplitudy": "szacunek: −2 · modyfikator, czyli cały kontrast w nocy, a w dzień 0 (Szeged: maksima bez wyraźnych różnic między klasami, Skarbit i in. 2017)",
         "zabudowa": True,
         "minWysokosc": 100,
         "maxWysokosc": 200,
@@ -177,6 +200,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; pomiar
         "modyfikator": { "lato": 0.4, "zima": 0.3 },
         "zrodloModyfikatora": "pomiar: LCZ 8 (duże budynki niskie, hale): Skarbit i in. 2017, Szeged",
+        "amplituda": { "lato": -0.8, "zima": -0.6 },
+        "zrodloAmplitudy": "szacunek: −2 · modyfikator, czyli cały kontrast w nocy, a w dzień 0 (Szeged: maksima bez wyraźnych różnic między klasami, Skarbit i in. 2017)",
         "zabudowa": True,
         "minWysokosc": 5,
         "maxWysokosc": 15,
@@ -193,6 +218,8 @@ TYPY_TERENU = [
         # °C względem LCZ D, średnia dobowa temperatura powietrza; szacunek
         "modyfikator": { "lato": 0.6, "zima": 0.3 },
         "zrodloModyfikatora": "szacunek: brak pomiarów temperatury powietrza dla LCZ E; utwardzony plac bez zabudowy — przyjęto jak drogę (LCZ 6)",
+        "amplituda": { "lato": -0.6, "zima": -0.3 },
+        "zrodloAmplitudy": "szacunek: jak droga",
         "zabudowa": False,
         "minWysokosc": 0,
         "maxWysokosc": 0,

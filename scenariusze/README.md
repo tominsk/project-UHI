@@ -116,6 +116,8 @@ są w `uhi/parametry.py`; te same parametry zmienia zakładka
 | Identyfikator | Znaczenie |
 |---|---|
 | `tlo.srednia`, `tlo.amplituda`, `tlo.dzienMaksimum` | krzywa tła klimatycznego |
+| `tlo.mnoznikAmplitudyDobowej`, `pogoda.<klucz>.amplitudaDobowa`, `teren.<typ>.amplitudaLato`, `.amplitudaZima`, `materialy.skutekNocny` | różnica między dniem a nocą (docs/model.md, p. 4.8); nie zmieniają średniej dobowej |
+| `progi.upal`, `progi.nocTropikalna` | progi dnia upalnego (Tmax) i nocy tropikalnej (Tmin) |
 | `wymiana.dyfuzja`, `wymiana.wagaNaroznikow` | wymiana ciepła z sąsiadami (`k` i waga narożnych) |
 | `wymiana.pojemnoscBrzegu`, `wymiana.modyfikatorBrzegu` | teren podmiejski (brzeg siatki) |
 | `pogoda.<klucz>.modyfikator`, `.waga`, `.natezenieUHI` | klucze z `ZACHMURZENIE` i `WIATR`, np. `pogoda.noWind.waga` |
@@ -150,4 +152,5 @@ i tę samą pogodę, więc różnica wyników pochodzi tylko z edycji.
 - `przebieg.csv` — jeden wiersz na ziarno i turę: data/pora, pogoda, tło (`tlo_C`), temperatura terenu podmiejskiego (`odniesienie_C`), średnia, **ΔT miasto − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane
 - `dzielnice.csv` — tylko gdy miasto ma dzielnice: wiersz na ziarno, turę i dzielnicę — średnia, **ΔT dzielnica − teren podmiejski (`deltaT_C`)**, minimum, maksimum, pola przegrzane, % zieleni, wody i powierzchni uszczelnionej. Porównanie scenariuszy: `python -m uhi.porownaj wyniki/<odniesienie> wyniki/<wariant>`
 - `pola_koncowe.csv` — stan każdego pola po ostatniej turze: wiersz, kolumna, **środek pola w metrach (`x_m`, `y_m`; początek w lewym dolnym rogu siatki, x na wschód, y na północ)**, teren, pokrycie, wysokość, temperatura, ΔT, temperatura docelowa, materiał dachu, nawierzchni i elewacji oraz ich łączny wpływ (`wplyw_materialow_C`)
+- we wszystkich trzech plikach CSV na końcu: **dzień (maksimum dobowe) i noc (minimum)** — `dzien_C`, `deltaT_dzien_C`, `noc_C`, `deltaT_noc_C`, a w dwóch pierwszych także `upalne_pola` (maksimum ≥ 30°C) i `tropikalne_pola` (minimum ≥ 20°C)
 - `metadane.json` — pełny scenariusz, commit modelu, siatka i rozmiar pola, wersja Pythona, czas obliczeń

@@ -142,6 +142,8 @@ def _wiersz(m, nazwa, obszar, sasiedzi):
         "deltaT_otoczenia_C": st_otoczenia["srednia"] - odniesienie if st_otoczenia else None,
         "deltaT_miasta_C": m.statystyki["delta_srednia"],
         "przegrzane_obszaru": st["przegrzane"],
+        "deltaT_obszaru_dzien_C": st["srednia_dnia"] - m.statystyki["odniesienie_dnia"],
+        "deltaT_obszaru_noc_C": st["srednia_nocy"] - m.statystyki["odniesienie_nocy"],
     }
 
 
@@ -178,7 +180,7 @@ def _podsumowanie(przebieg, opisy_obszaru, nazwy, ziarna):
         moje = [w for w in przebieg if w["wariant"] == nazwa]
         wiersz = {"wariant": nazwa}
 
-        for co in ("obszaru", "otoczenia", "miasta"):
+        for co in ("obszaru", "otoczenia", "miasta", "obszaru_dzien", "obszaru_noc"):
             klucz = f"deltaT_{co}_C"
 
             if moje[0][klucz] is None:
