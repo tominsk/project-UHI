@@ -430,6 +430,8 @@ function podlaczZdarzenia() {
         renderujWykresyMiasta();
     });
 
+    podlaczEksperta();
+
     // --- mapa: jeden nasłuch na całą planszę zamiast po dwa na każde pole ---
 
     el.board.addEventListener("click", (zdarzenie) => {
@@ -441,8 +443,11 @@ function podlaczZdarzenia() {
 
         przelaczZaznaczenie(Number(komorka.dataset.index));
         // Przy przypisywaniu pól do dzielnic zostajemy w zakładce "Dzielnice",
-        // żeby statystyki były widoczne podczas zaznaczania.
-        if (stan.panel !== "districts") {
+        // żeby statystyki były widoczne podczas zaznaczania; w "Eksperckim" —
+        // żeby porównywać składniki kolejnych pól.
+        if (stan.panel === "expert") {
+            stan.skladnikiPola = true;
+        } else if (stan.panel !== "districts") {
             stan.panel = "field";
         }
         wypelnijFormularzPokrycia();

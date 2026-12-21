@@ -598,6 +598,107 @@ canvas {
 .expert-list dd {
     margin: 2px 0 0;
     font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.expert-list dt.has-title {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+}
+
+.expert-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.expert-switch button {
+    padding: 6px 4px;
+    font-size: 13px;
+}
+
+.expert-field {
+    margin: 0 0 8px;
+    font-weight: 600;
+}
+
+.expert-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+.expert-total {
+    margin-top: 10px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+}
+
+.expert-value {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.expert-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 8px;
+    margin: 16px 0 0;
+    font-size: 13px;
+}
+
+.expert-scale {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+/* pasek składnika: zero w środku, w prawo ogrzewa, w lewo chłodzi */
+.expert-track {
+    position: relative;
+    height: 8px;
+    margin-top: 3px;
+    border-radius: 4px;
+    background: linear-gradient(var(--text-muted), var(--text-muted)) center / 1px 100% no-repeat var(--bg-bar);
+}
+
+.expert-bar,
+.expert-marker {
+    position: absolute;
+    top: 0;
+    height: 100%;
+}
+
+.expert-bar.warmer { background: var(--warmer); border-radius: 0 4px 4px 0; }
+.expert-bar.cooler { background: var(--cooler); border-radius: 4px 0 0 4px; }
+
+/* średnia miasta na pasku pola */
+.expert-marker {
+    top: -2px;
+    width: 2px;
+    height: 12px;
+    margin-left: -1px;
+    background: var(--text);
+}
+
+.expert-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.expert-link {
+    width: 100%;
+    padding: 5px 8px;
+    font-size: 13px;
+    text-align: left;
 }
 
 /* =====================================================================

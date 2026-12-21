@@ -31,6 +31,7 @@ class Operacje(TestModelu):
         self.assertEqual(stan["ziarno"], 5)
         self.assertEqual(stan["miasto"][0]["temperatura"], m.miasto[0].temperatura)
         self.assertEqual(stan["statystyki"]["deltaSrednia"], m.statystyki["delta_srednia"])
+        self.assertEqual(stan["stanModelu"]["natezenieUhi"], m.stan_modelu()["natezenie_uhi"])
         self.assertEqual(stan["statystykiDzielnic"]["bezDzielnicy"]["liczbaPol"], 400)
 
     def test_bledna_operacja_nie_zmienia_modelu(self):
@@ -111,6 +112,24 @@ class Operacje(TestModelu):
         dane = json.loads(json.dumps(wykonaj(a, "zapisz", {})["dane"]))
         self.assertEqual(wykonaj(b, "wczytaj", {"dane": dane})["naprawione"], 0)
         self.assertEqual(a.serializuj_stan(), b.serializuj_stan())
+
+    def test_po_wczytaniu_temperatur_nie_ma_rozruchu(self):
+        m = model(8)
+        plik = przez_plik(m)
+        rozruch = m.iteracje_rozruchu
+        self.assertGreater(rozruch, 0)
+
+        self.assertFalse(wykonaj(m, "wczytaj", {"dane": {"format": "inny"}})["ok"])
+        self.assertEqual(m.iteracje_rozruchu, rozruch)               # błędny plik niczego nie zmienia
+
+        stan = wykonaj(m, "wczytaj", {"dane": plik})["stan"]
+        self.assertEqual(stan["stanModelu"]["iteracjeRozruchu"], 0)
+
+        for pole in plik["miasto"]:                                  # bez temperatur: rozruch
+            pole["temperatura"] = None
+
+        stan = wykonaj(m, "wczytaj", {"dane": plik})["stan"]
+        self.assertEqual(stan["stanModelu"]["iteracjeRozruchu"], rozruch)
 
     def test_nazwy_dzielnic_gotowego_miasta_w_jezyku_strony(self):
         pl, en = Model(), Model()
@@ -234,6 +253,13 @@ class PlikiStrony(unittest.TestCase):
         html = (PROJEKT / "index.html").read_text(encoding="utf-8")
 
         for klucz in set(re.findall(r'data-i18n(?:-title)?="([^"]+)"', html)):
+            self.assertEqual(len(self.tlumaczenia(klucz)), 2, klucz)
+
+    def test_napisy_zakladki_eksperckiej_maja_tlumaczenia(self):
+        klucze = set(re.findall(r'"((?:expert|tip)[A-Z]\w+)"', skrypt("ekspercki.js")))
+        self.assertGreater(len(klucze), 25)
+
+        for klucz in klucze:
             self.assertEqual(len(self.tlumaczenia(klucz)), 2, klucz)
 
     def test_skala_kolorow_taka_jak_we_wtyczce_qgis(self):

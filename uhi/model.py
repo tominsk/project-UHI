@@ -35,6 +35,9 @@ from .miasta import MiastaMixin
 from .parametry import ParametryMixin
 from .zapis import ZapisMixin
 
+# Składniki temperatury docelowej: ich suma to pole.skladniki["docelowa"].
+SKLADNIKI = ("baza", "anomalia", "zachmurzenie", "wiatr", "teren", "materialy", "sasiedzi", "cien")
+
 
 class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, MiastaMixin):
     def __init__(self):
@@ -502,6 +505,46 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
             "dzielnice": {id_dzielnicy: opisz(indeksy) for id_dzielnicy, indeksy in grupy.items()},
             "bez_dzielnicy": opisz(bez_dzielnicy),
         }
+
+    # ---------------------------------------------------------------------
+    # Zakładka „Ekspercki”: wartości z równań modelu w obecnej turze
+    # ---------------------------------------------------------------------
+
+    def stan_modelu(self):
+        """Składniki temperatury średnio w mieście i wielkości z równań
+        (docs/model.md, p. 4). Tylko odczyt: niczego w modelu nie zmienia."""
+        liczba = len(self.miasto)
+        klimat = self.modyfikatory_klimatu()
+
+        def srednia(wartosci):
+            return sum(wartosci) / liczba
+
+        # Ile polu brakuje do temperatury docelowej (> 0: pole jest jeszcze cieplejsze).
+        odchylenia = [pole.temperatura - pole.skladniki["docelowa"] for pole in self.miasto]
+
+        return {
+            "dzien_roku": klimat["dzien_roku"],
+            "natezenie_uhi": klimat["natezenie_uhi"],
+            "skladniki": {s: srednia(pole.skladniki[s] for pole in self.miasto)
+                          for s in (*SKLADNIKI, "docelowa")},
+            "podmiejska_docelowa": self.rownowaga_podmiejska(klimat),
+            "srednie_odchylenie": srednia(abs(o) for o in odchylenia),
+            "najdalsze_pole": max(range(liczba), key=lambda i: abs(odchylenia[i])),
+            "bezwladnosc": self._grupy_bezwladnosci(),
+            "iteracje_rozruchu": self.iteracje_rozruchu,
+        }
+
+    def _grupy_bezwladnosci(self):
+        """Typy terenu o tej samej bezwładności b, od najliczniejszej grupy:
+        [{"b": 0.375, "tereny": ["park", ...]}, ...]."""
+        grupy = {}
+
+        for typ in self.typy_terenu:
+            pojemnosc = typ["pojemnoscCieplna"]
+            grupy.setdefault(pojemnosc / (pojemnosc + 2), []).append(typ["id"])
+
+        return [{"b": b, "tereny": tereny}
+                for b, tereny in sorted(grupy.items(), key=lambda g: -len(g[1]))]
 
     # ---------------------------------------------------------------------
     # Historia temperatur: jeden wpis na turę
