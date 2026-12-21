@@ -180,8 +180,9 @@ Wtyczka działa wszędzie, gdzie są dane OpenStreetMap, ale musisz zmienić dwa
 ustawienia.
 
 **1. Układ siatki.** EPSG:2180 pasuje tylko do Polski. Gdzie indziej pola nie
-miałyby prawdziwych 100 × 100 m, a wtyczka przed tym nie ostrzega. Wybierz strefę
-UTM dla danego miejsca:
+miałyby prawdziwych 100 × 100 m. Gdy błąd przekracza 1%, wtyczka pokazuje
+w dzienniku ostrzeżenie z kodem pasującej strefy UTM, ale i tak tworzy siatkę.
+Wybierz strefę UTM dla danego miejsca:
 
 | Miasto | Układ |
 |---|---|
@@ -189,6 +190,8 @@ UTM dla danego miejsca:
 | Paryż | EPSG:32631 |
 | Nowy Jork | EPSG:32618 |
 | Tokio | EPSG:32654 |
+
+Układy dla ok. 80 krajów są na liście [uklady-wspolrzednych.md](uklady-wspolrzednych.md).
 
 Dla innych miejsc policz numer strefy z długości geograficznej: (długość + 180)
 podzielone przez 6, zaokrąglone w dół, plus 1. Na północ od równika kod to 32600

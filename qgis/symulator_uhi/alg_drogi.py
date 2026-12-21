@@ -20,7 +20,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtGui import QColor
 
-from . import osm
+from . import osm, siatka
 from .alg_siatka import GRUPA, GRUPA_ID
 from .klasy_osm import KLASY_DROG
 from .typy import BOK_OCZKA_M
@@ -146,6 +146,11 @@ class DrogiZOsm(QgsProcessingAlgorithm):
                 f"Obszar ma {zasieg.width() / 1000:.1f} × {zasieg.height() / 1000:.1f} km, "
                 f"a może mieć najwyżej {MAKS_BOK_M // 1000} × {MAKS_BOK_M // 1000} km."
             )
+
+        ostrzezenie = siatka.ostrzezenie_o_ukladzie(crs, zasieg.center(), context)
+
+        if ostrzezenie:
+            feedback.pushWarning(ostrzezenie + " Drogi muszą być w tym samym układzie co siatka.")
 
         # Siatka jest wyrównana do pełnych 100 m, a narysowany zasięg nie: zapas jednego oczka.
         zasieg = zasieg.buffered(BOK_OCZKA_M)
