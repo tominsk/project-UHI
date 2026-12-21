@@ -4,7 +4,7 @@
 // Kolejność ładowania skryptów (patrz index.html):
 //   dane.js (z serwera) -> config -> utils -> terrain -> parametry -> translations -> state
 //   api                                                     (rozmowa z modelem w Pythonie)
-//   dom -> charts -> render -> anomalie -> ui               (interfejs)
+//   dom -> charts -> render -> anomalie -> warianty -> zaznaczanie -> ui             (interfejs)
 //   main                                                    (ten plik)
 //   raport
 // =====================================================================

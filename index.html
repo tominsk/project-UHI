@@ -401,6 +401,13 @@
             <button id="terrainViewButton" data-i18n="viewTerrain"></button>
             <button id="temperatureViewButton" data-i18n="viewTemperature"></button>
             <button id="districtsViewButton" data-i18n="viewDistricts"></button>
+            <!-- zaznaczanie całych grup pól (zaznaczanie.js) -->
+            <details id="selectMenu" class="menu">
+                <summary data-i18n="selectMenu" data-i18n-title="selectMenuTitle"></summary>
+                <div id="selectGroups" class="menu-content"></div>
+            </details>
+            <button id="clearSelection" data-i18n-title="clearSelectionTitle"></button>
+
             <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
         </div>
 
@@ -664,6 +671,7 @@
 <script src="javaScript/render.js"></script>
 <script src="javaScript/anomalie.js"></script>
 <script src="javaScript/warianty.js"></script>
+<script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/ui.js"></script>
 <script src="javaScript/main.js"></script>
 <script src="javaScript/raport.js"></script>

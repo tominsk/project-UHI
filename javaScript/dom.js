@@ -27,6 +27,7 @@ const WYMAGANE_ELEMENTY = [
     "districtTypeSelect", "districtName", "createDistrict",
     "districtSelect", "assignDistrict", "deleteDistrict",
     "zoomIn", "zoomOut", "resetView", "mapViewport", "board",
+    "selectMenu", "selectGroups", "clearSelection",
     "terrainLegend", "temperatureLegend", "districtsLegend", "toast",
     "analysisPanel", "fieldPanel", "chartsPanel", "expertPanel", "districtsPanel",
     "avgTemp", "minTemp", "maxTemp", "uhiStats", "uhiIntensity", "terrainStats", "buildingHeightInfo", "areaInfo",

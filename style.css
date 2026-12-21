@@ -342,6 +342,8 @@ select {
 .view-controls {
     flex: none;
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     padding: 12px 10px 0 70px;
 }
@@ -425,6 +427,30 @@ select {
         0 0 60px #ffaa00;
     z-index: 5;
 }
+
+/* wiele zaznaczonych pól: pod ramką nadal widać kolory mapy */
+#board.many-selected .cell.selected {
+    border-width: 2px;
+    box-shadow: none;
+}
+
+/* prostokąt w trakcie przeciągania */
+.cell.in-rectangle {
+    outline: 2px dashed #fff;
+    outline-offset: -3px;
+    z-index: 6;
+}
+
+/* menu „Zaznacz” nad mapą: długa lista terenów i dzielnic się przewija */
+#selectGroups {
+    left: 0;
+    right: auto;
+    width: 240px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+#selectGroups button { text-align: left; }
 
 /* Półprzezroczysta nakładka zamiast inline box-shadow — dzięki temu
    cień nie wyłącza już poświaty zaznaczenia (.selected) i podświetlenia sąsiadów. */
