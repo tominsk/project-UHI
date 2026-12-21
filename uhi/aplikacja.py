@@ -53,8 +53,7 @@ def dane_stale():
 
     return {
         "config": {klucz: m.config[klucz] for klucz in (
-            "ROZMIAR_MIASTA", "ROZMIARY_MIASTA", "ROZMIARY_GOTOWYCH_MIAST", "ROZMIAR_POLA_M",
-            "MAKS_DLUGOSC_NAZWY_DZIELNICY")},
+            "ROZMIAR_MIASTA", "ROZMIARY_MIASTA", "ROZMIAR_POLA_M", "MAKS_DLUGOSC_NAZWY_DZIELNICY")},
         "maksZiarno": MAKS_ZIARNO,
         "typyTerenu": teren.TYPY_TERENU,
         "typyDzielnic": teren.TYPY_DZIELNIC,
@@ -70,7 +69,7 @@ def dane_stale():
         "legendaPlanu": miasta.LEGENDA_PLANU,
         "gotoweMiasta": [
             {**{k: g[k] for k in ("id", "ikona", "nazwa", "opis")},
-             "plany": {n: "".join(miasta.plan_miasta(g, n)) for n in m.config["ROZMIARY_GOTOWYCH_MIAST"]}}
+             "plany": {n: "".join(miasta.plan_miasta(g, n)) for n in m.config["ROZMIARY_MIASTA"]}}
             for g in miasta.GOTOWE_MIASTA
         ],
         "parametry": [

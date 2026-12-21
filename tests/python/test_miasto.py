@@ -696,7 +696,7 @@ class GotoweMiasta(TestModelu):
 
                 self.assertEqual([len(wiersz) for wiersz in gotowe["plan"]], [N] * N)
                 self.assertLessEqual(set("".join(gotowe["plan"])), {*LEGENDA_PLANU, ULICA})
-                self.assertLessEqual(set("".join(plan_miasta(gotowe, 60))), set(LEGENDA_PLANU))
+                self.assertLessEqual(set("".join(plan_miasta(gotowe, 100))), set(LEGENDA_PLANU))
 
                 m = self.wczytaj(gotowe["id"])
                 typy = pola_planu(gotowe)
@@ -721,16 +721,16 @@ class GotoweMiasta(TestModelu):
 
     def test_duze_mapy_maja_ten_sam_srodek_i_kompletne_otoczenie(self):
         for gotowe in GOTOWE_MIASTA:
-            plan60 = plan_miasta(gotowe, 60)
+            plan100 = plan_miasta(gotowe, 100)
 
-            for n in (40, 60):
+            for n in (40, 60, 100):
                 with self.subTest(gotowe["id"], n=n):
                     plan = plan_miasta(gotowe, n)
-                    (od, od_k), duza_mapa = polozenie_planu(gotowe, n), polozenie_planu(gotowe, 60)
+                    (od, od_k), duza_mapa = polozenie_planu(gotowe, n), polozenie_planu(gotowe, 100)
                     w, k = duza_mapa[0] - od, duza_mapa[1] - od_k
                     self.assertEqual([len(wiersz) for wiersz in plan], [n] * n)
                     self.assertEqual([wiersz[od_k:od_k + N] for wiersz in plan[od:od + N]], plan_miasta(gotowe))
-                    self.assertEqual(plan, [wiersz[k:k + n] for wiersz in plan60[w:w + n]])
+                    self.assertEqual(plan, [wiersz[k:k + n] for wiersz in plan100[w:w + n]])
 
                     m = self.wczytaj(gotowe["id"], n)
                     self.assertEqual((m.n, len(m.miasto)), (n, n * n))
@@ -754,7 +754,7 @@ class GotoweMiasta(TestModelu):
                         self.assertEqual(duza.get(m.miasto[j].dzielnica), nazwy_malej.get(pole.dzielnica))
 
             # Na największej mapie widać wszystkie dzielnice otoczenia.
-            self.assertEqual(len(dzielnice_planu(gotowe, 60)),
+            self.assertEqual(len(dzielnice_planu(gotowe, 100)),
                              len(OTOCZENIA[gotowe["id"]]["dzielnice"]) + len(gotowe["dzielnice"]))
 
     def test_male_miasto_jest_niskie_a_morze_nie_dominuje(self):
@@ -766,7 +766,7 @@ class GotoweMiasta(TestModelu):
 
         nadmorskie = next(g for g in GOTOWE_MIASTA if g["id"] == "miastoNadmorskie")
 
-        for n in (20, 40, 60):
+        for n in (20, 40, 60, 100):
             plan = plan_miasta(nadmorskie, n)
             self.assertTrue(0.19 < "".join(plan).count("W") / n ** 2 <= 0.25, n)
 
@@ -865,8 +865,6 @@ class RozmiarSiatki(TestModelu):
             self.assertBlad("rozmiar", m.nowa_symulacja, None, 1, zly)
             self.assertBlad("rozmiar", m.wczytaj_gotowe_miasto, "zielone", rozmiar=zly)
 
-        # Plany gotowych miast są narysowane tylko do 60 x 60.
-        self.assertBlad("rozmiar", m.wczytaj_gotowe_miasto, "zielone", rozmiar=100)
         self.assertEqual((m.n, m.serializuj_stan()), (N, przed))
 
     def test_najwieksza_mapa_przez_plik(self):

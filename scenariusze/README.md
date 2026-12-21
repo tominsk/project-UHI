@@ -43,12 +43,13 @@ zakładka „Generator” → „Gotowe miasta”.
 | `miastoOgrod` | domy z ogrodami, małe centrum |
 | `miastoNadmorskie` | morze z prostym brzegiem, promenada, centrum |
 | `maleMiasto` | prawie same domy, rynek i kilka wyższych budynków |
-| `betonowe` | śródmieście bez zieleni (wariant A; łąki tylko za miastem, na mapie 60) |
+| `betonowe` | śródmieście bez zieleni (wariant A; łąki tylko za miastem, na mapach 60 i 100) |
 | `zielone` | to samo śródmieście po przebudowie (wariant B) |
 
-Pole `rozmiar` wybiera bok mapy: 20 (domyślnie), 40 albo 60 pól, np.
+Pole `rozmiar` wybiera bok mapy: 20 (domyślnie), 40, 60 albo 100 pól, np.
 `{ "gotowe": "stareMiasto", "rozmiar": 60 }`. Plan miasta jest zawsze ten sam, a na
-większych mapach dochodzi otoczenie: przedmieścia, osiedla, łąki, lasy, przemysł
+większych mapach dochodzi otoczenie: przedmieścia, osiedla, łąki, lasy, przemysł, a na
+największej także okoliczne wsie i miasteczka
 (`uhi/otoczenia.py`). `rozmiar` działa też z `udzialy` i z miastem losowym.
 
 W `udzialy` i w edycji `teren` nie ma drogi (`road`): pole ma 100 m, a ulica

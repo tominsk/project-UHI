@@ -8,7 +8,6 @@ CONFIG = {
     "ROZMIAR_MIASTA": 20,              # domyślna siatka: ROZMIAR x ROZMIAR pól
     "ROZMIARY_MIASTA": [20, 40, 60, 100],   # dozwolone boki siatki (2, 4, 6 i 10 km); rozmiar bieżącego
                                        # miasta to Model.n, a w pliku mapy wynika z liczby pól
-    "ROZMIARY_GOTOWYCH_MIAST": [20, 40, 60],   # plany gotowych miast są narysowane do 60 x 60 (otoczenia.py)
     "ROZMIAR_POLA_M": 100,             # m — bok pola; siatka 20 x 20 = obszar 2 x 2 km (400 ha).
                                        # Skala dzielnicy (mikroskala/lokalna); taką samą wielkość
                                        # oczek dostanie siatka z QGIS (v0.2).
