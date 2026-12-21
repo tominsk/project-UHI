@@ -26,8 +26,8 @@ CONFIG = {
                                        # w v0.3 z położeniem Słońca.
     "KIERUNEK_CIENIA": { "dx": 1, "dy": 0 }, # cień pada na pole po prawej (wschód)
 
-    "MAKS_HISTORIA_POLA": 20,          # punktów historii temperatury jednego pola
-    "MAKS_HISTORIA_MIASTA": 100,       # punktów historii średniej temperatury miasta
+    "MAKS_HISTORIA_POLA": 20,          # punktów historii pola w pliku mapy i w zakładce „Pole”
+    "MAKS_HISTORIA_MIASTA": 1096,      # punktów historii miasta i wykresu porównującego pola (3 lata)
     "MAKS_UNDO": 50,                   # operacji w stosie Cofnij
 
     "FORMAT_ZAPISU": "uhi-simulator",

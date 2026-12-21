@@ -422,6 +422,7 @@ function podlaczZdarzenia() {
             renderujStatus();
             renderujMape();
             renderujWykresyMiasta();
+            renderujPorownanie();
         });
     });
 
@@ -482,6 +483,8 @@ function podlaczZdarzenia() {
     podlaczZdarzeniaZaznaczania();      // zaznaczanie.js
     podlaczZdarzeniaMapy();             // mapa.js
     podlaczZdarzeniaPrzypietych();      // przypiete.js
+    podlaczPorownanie();                // porownanie.js
+    podlaczEksport();                   // eksport.js
 }
 
 // Czy zastąpienie miasta nowym skasuje pracę użytkownika. Świeżo wczytane
@@ -699,7 +702,7 @@ async function zapiszMiasto(zdarzenie) {
     }
 
     el.saveDialog.close();
-    const wynik = await zapytaj("zapisz");
+    const wynik = await zapytaj("zapisz", { pola: stan.przypiete.map(p => p.index) });
 
     if (wynik.ok) {
         stan.nazwaMiasta = nazwa;
@@ -710,18 +713,7 @@ async function zapiszMiasto(zdarzenie) {
 }
 
 function pobierzPlik(nazwa, tekst) {
-    const blob = new Blob([tekst], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-
-    const odnosnik = document.createElement("a");
-    odnosnik.href = url;
-    odnosnik.download = nazwa;
-
-    document.body.append(odnosnik);
-    odnosnik.click();
-    odnosnik.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    pobierzBlob(nazwa, new Blob([tekst], { type: "application/json" }));      // eksport.js
 }
 
 function pokazBladWczytania(blad) {

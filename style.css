@@ -1436,6 +1436,14 @@ label[for="districtTypeSelect"] {
     margin: 6px 0 12px;
 }
 
+/* „PNG” pod wykresem, przy prawej krawędzi */
+.chart-export {
+    display: block;
+    margin: 4px 0 10px auto;
+    padding: 3px 10px;
+    font-size: 12px;
+}
+
 .chart-tooltip {
     position: fixed;
     z-index: 1000;

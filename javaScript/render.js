@@ -999,6 +999,7 @@ function renderujPanele() {
     renderujWynikiWariantow();
 
     renderujWykresyMiasta();
+    renderujPorownanie();
 }
 
 

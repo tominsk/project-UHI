@@ -207,6 +207,21 @@ def _parametry(m, zmiany):
     m.resetuj_do_tury_zero()
 
 
+def _historia_pol(m, pola):
+    """Długa historia wybranych pól: {numer pola: [[tura, średnia, amplituda], ...]}."""
+    return {str(i): m.historia_pol.pole(i) for i in (m._sprawdz_pola(pola) if pola else [])}
+
+
+def _zapisz(m, pola=()):
+    """Mapa do pliku. pola: przypięte na stronie, zapisywane z całą historią."""
+    dane = m.serializuj_stan()
+
+    if pola:
+        dane["historiaPol"] = _historia_pol(m, pola)
+
+    return {"dane": dane}
+
+
 def _wczytaj(m, dane):
     # Plik z temperaturami nie potrzebuje rozruchu: strona ma wtedy pokazać 0,
     # a nie liczbę iteracji z poprzedniego miasta.
@@ -287,7 +302,8 @@ OPERACJE = {
 
 # Operacje, których odpowiedź nie zawiera stanu.
 OPERACJE_BEZ_STANU = {
-    "zapisz": lambda m: {"dane": m.serializuj_stan()},
+    "zapisz": _zapisz,
+    "historiaPol": lambda m, pola: {"historia": _historia_pol(m, pola)},
     "podgladUdzialow": _podglad_udzialow,
     "sprawdzParametry": lambda m, zmiany: m.sprawdz_parametry(zmiany) and None,
     "turyDoRaportu": lambda m, ile, odObecnej=False: _tury_do_raportu(m, ile, odObecnej),

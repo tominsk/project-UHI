@@ -436,6 +436,7 @@
             <button id="zoomOut" data-i18n-title="zoomOut" aria-label="-">-</button>
             <button id="fitView" data-i18n-title="fitView" aria-label="⛶">⛶</button>
             <button id="resetView" data-i18n="resetView" data-i18n-title="resetViewTitle"></button>
+            <button id="mapPng" data-i18n-title="exportMapTitle">PNG</button>
         </div>
 
         <!-- mapa, a obok niej legenda widoku (tereny, ΔT albo dzielnice) -->
@@ -646,6 +647,21 @@
                 <div id="cityOverlaySeries" class="chart-series"></div>
             </div>
 
+            <button id="cityCsv" data-i18n="cityCsv" data-i18n-title="cityCsvTitle"></button>
+
+            <!-- przypięte pola na jednym wykresie (porownanie.js) -->
+            <h3 id="compareTitle"></h3>
+            <p id="compareEmpty" class="hint" data-i18n="compareEmpty"></p>
+            <div id="compareContent">
+                <label class="chart-toggle">
+                    <input type="checkbox" id="compareDelta">
+                    <span data-i18n="compareDelta"></span>
+                </label>
+                <canvas id="compareChart"></canvas>
+                <div id="compareSeries" class="chart-series"></div>
+                <button id="compareCsv" data-i18n="compareCsv" data-i18n-title="compareCsvTitle"></button>
+            </div>
+
         </div>
 
         <!-- EKSPERCKI -->
@@ -757,6 +773,8 @@
 <script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/mapa.js"></script>
 <script src="javaScript/przypiete.js"></script>
+<script src="javaScript/porownanie.js"></script>
+<script src="javaScript/eksport.js"></script>
 <script src="javaScript/ui.js"></script>
 <script src="javaScript/autozapis.js"></script>
 <script src="javaScript/ustawienia.js"></script>

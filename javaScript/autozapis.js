@@ -87,7 +87,7 @@ async function autozapisz() {
     licznikAutozapisu = null;
 
     try {
-        const wynik = await zapytaj("zapisz");
+        const wynik = await zapytaj("zapisz", { pola: stan.przypiete.map(p => p.index) });
 
         if (!wynik.ok) {
             return false;                // komunikat pokazał już api.js
