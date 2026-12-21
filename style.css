@@ -94,6 +94,44 @@ body {
     font-weight: 600;
 }
 
+/* okienko z nazwą zapisywanego miasta */
+#saveDialog {
+    width: min(420px, calc(100vw - 32px));
+    padding: 20px;
+    background: var(--bg-panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+#saveDialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+#saveDialog h2 {
+    margin: 0 0 14px;
+    font-size: 18px;
+}
+
+.save-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 16px;
+}
+
+.save-name input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid #999;
+    border-radius: 6px;
+}
+
+.dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
 /* propozycja przywrócenia pracy: osobny wiersz pod polami stanu */
 .restore-bar {
     display: flex;

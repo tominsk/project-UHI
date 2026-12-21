@@ -368,13 +368,12 @@ function podlaczZdarzenia() {
 
     // --- zapis / odczyt ---
 
-    el.saveButton.addEventListener("click", async () => {
-        const wynik = await zapytaj("zapisz");
-
-        if (wynik.ok) {
-            pobierzPlik("miasto.json", JSON.stringify(wynik.dane));
-        }
+    el.saveButton.addEventListener("click", otworzOkienkoZapisu);
+    el.saveName.addEventListener("input", () => {
+        el.saveConfirm.disabled = !nazwaPliku(el.saveName.value);
     });
+    el.saveCancel.addEventListener("click", () => el.saveDialog.close());
+    el.saveForm.addEventListener("submit", zapiszMiasto);      // przycisk „Zapisz” i Enter
 
     el.loadButton.addEventListener("click", () => el.loadInput.click());
     el.loadInput.addEventListener("change", wczytajPlik);
@@ -384,9 +383,7 @@ function podlaczZdarzenia() {
     // --- widok ---
 
     el.terrainViewButton.addEventListener("click", () => {
-        stan.widok = "terrain";
-        renderujStatus();
-        renderujMape();
+        ustawWidok("terrain");
     });
 
     // Klik włącza widok temperatury i rozwija wybór pory doby; drugi klik zwija.
@@ -398,9 +395,7 @@ function podlaczZdarzenia() {
 
     el.temperatureViewButton.addEventListener("click", () => {
         rozwinPory(el.phaseOptions.hidden);
-        stan.widok = "temperature";
-        renderujStatus();
-        renderujMape();
+        ustawWidok("temperature");
     });
 
     el.phaseOptions.addEventListener("click", (zdarzenie) => {
@@ -424,9 +419,7 @@ function podlaczZdarzenia() {
     });
 
     el.districtsViewButton.addEventListener("click", () => {
-        stan.widok = "districts";
-        renderujStatus();
-        renderujMape();
+        ustawWidok("districts");
     });
 
     el.przyciskiPory.forEach((przycisk) => {
@@ -709,6 +702,50 @@ function zmienZoom(krok) {
     ustawRozmiarKomorki();
 }
 
+function ustawWidok(widok) {
+    stan.widok = widok;
+    renderujStatus();
+    renderujMape();
+}
+
+// --- zapis miasta do pliku pod wybraną nazwą ---
+
+// Wpisana nazwa bez końcówki .json i znaków niedozwolonych w Windows; "" = nie da się użyć.
+function nazwaPliku(tekst) {
+    return tekst.trim()
+        .replace(/\.json$/i, "")
+        .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
+        .replace(/^[. ]+|[. ]+$/g, "");
+}
+
+// Podpowiada nazwę ostatniego zapisu albo wczytanego pliku, a dla nowego
+// miasta nazwę z rozmiaru, ziarna i tury.
+function otworzOkienkoZapisu() {
+    el.saveName.value = stan.nazwaMiasta ?? t("saveNameDefault", { n: stan.rozmiar, ziarno: stan.ziarno, tura: stan.tura });
+    el.saveConfirm.disabled = false;
+    el.saveDialog.showModal();
+    el.saveName.select();
+}
+
+async function zapiszMiasto(zdarzenie) {
+    zdarzenie.preventDefault();
+    const nazwa = nazwaPliku(el.saveName.value);
+
+    if (!nazwa) {
+        return;
+    }
+
+    el.saveDialog.close();
+    const wynik = await zapytaj("zapisz");
+
+    if (wynik.ok) {
+        stan.nazwaMiasta = nazwa;
+        zaplanujAutozapis();             // nazwa jest też w autozapisie
+        pobierzPlik(nazwa + ".json", JSON.stringify(wynik.dane));
+        pokazKomunikat(t("saveDone", { nazwa: nazwa + ".json" }));
+    }
+}
+
 function pobierzPlik(nazwa, tekst) {
     const blob = new Blob([tekst], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -760,7 +797,9 @@ async function wczytajPlik(zdarzenie) {
             return;
         }
 
-        await wczytajZapis(dane);
+        if (await wczytajZapis(dane)) {
+            stan.nazwaMiasta = nazwaPliku(plik.name) || null;
+        }
     } finally {
         zdarzenie.target.value = "";
     }

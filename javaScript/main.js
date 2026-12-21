@@ -4,7 +4,8 @@
 // Kolejność ładowania skryptów (patrz index.html):
 //   dane.js (z serwera) -> config -> utils -> terrain -> parametry -> translations -> state
 //   api                                                     (rozmowa z modelem w Pythonie)
-//   dom -> charts -> render -> anomalie -> warianty -> zaznaczanie -> ui -> autozapis (interfejs)
+//   dom -> charts -> render -> anomalie -> warianty -> zaznaczanie -> ui -> autozapis
+//   -> ustawienia -> skroty                                 (interfejs)
 //   main                                                    (ten plik)
 //   raport
 // =====================================================================
@@ -13,11 +14,14 @@ async function uruchom() {
     document.body.inert = true;             // bez klikania, dopóki nie ma miasta
 
     zbudujDom();
+    wczytajUstawienia();
     zbudujZakladkeAnomalii();
     zbudujWykresyMiasta();
     podlaczDymkiWykresow();
     podlaczZdarzenia();
     podlaczAutozapis();
+    podlaczUstawienia();
+    podlaczSkroty();
 
     const wynik = await zapytaj("nowaSymulacja");
 
