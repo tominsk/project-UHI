@@ -5,7 +5,7 @@
 //   dane.js (z serwera) -> config -> utils -> terrain -> parametry -> translations -> state
 //   api                                                     (rozmowa z modelem w Pythonie)
 //   dom -> charts -> render -> anomalie -> warianty -> zaznaczanie -> mapa -> przypiete -> schowek -> porownanie -> eksport -> ui -> autozapis
-//   -> ustawienia -> skroty                                 (interfejs)
+//   -> ustawienia -> skroty -> menu                         (interfejs)
 //   main                                                    (ten plik)
 //   raport
 // =====================================================================
@@ -22,6 +22,7 @@ async function uruchom() {
     podlaczAutozapis();
     podlaczUstawienia();
     podlaczSkroty();
+    podlaczMenu();
 
     const wynik = await zapytaj("nowaSymulacja");
 
@@ -33,7 +34,11 @@ async function uruchom() {
     odswiezJezyk();
     wypelnijFormularzPokrycia();
     document.body.inert = false;
-    wlaczAutozapis();
+    await wlaczAutozapis();                 // menu pokazuje też pracę do przywrócenia
+
+    if (stan.menuPrzyStarcie) {
+        otworzMenu();
+    }
 }
 
 uruchom();

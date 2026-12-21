@@ -285,12 +285,14 @@ function renderujListy() {
 
     renderujListeMaterialow();
 
-    wypelnijSelect(
-        el.cityPreset,
-        DANE.gotoweMiasta.map(miasto => ({ wartosc: miasto.id, etykieta: `${miasto.ikona} ${miasto.nazwa[stan.lang]}` }))
-    );
+    for (const lista of [el.cityPreset, el.menuPreset]) {
+        wypelnijSelect(
+            lista,
+            DANE.gotoweMiasta.map(miasto => ({ wartosc: miasto.id, etykieta: `${miasto.ikona} ${miasto.nazwa[stan.lang]}` }))
+        );
+    }
 
-    for (const lista of [el.cityPresetSize, el.generatorSize]) {
+    for (const lista of [el.cityPresetSize, el.generatorSize, el.menuSize]) {
         wypelnijSelect(lista, CONFIG.ROZMIARY_MIASTA.map(n => ({
             wartosc: String(n),
             etykieta: t("mapSizeOption", { n, km: fmt(n * CONFIG.ROZMIAR_POLA_M / 1000, 0) })
