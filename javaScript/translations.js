@@ -311,7 +311,7 @@ const texts = {
         tabAnalysis: "Analiza",
         tabField: "Pole",
         tabCharts: "Wykresy",
-        tabExpert: "Ekspercki",
+        tabExpert: "Panel ekspercki",
 
         analysisTitle: "Analiza środowiskowa",
         statAverage: "Średnia",
@@ -805,7 +805,7 @@ const texts = {
         tabAnalysis: "Analysis",
         tabField: "Field",
         tabCharts: "Charts",
-        tabExpert: "Expert",
+        tabExpert: "Expert panel",
 
         analysisTitle: "Environmental analysis",
         statAverage: "Average",

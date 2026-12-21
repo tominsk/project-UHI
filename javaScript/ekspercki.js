@@ -1,5 +1,5 @@
 // =====================================================================
-// ekspercki.js — zakładka „Ekspercki”
+// ekspercki.js — zakładka „Panel ekspercki”
 //
 //   „Skąd ta temperatura”  składniki temperatury docelowej: średnio w mieście
 //                          albo w wybranym polu

@@ -507,7 +507,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         }
 
     # ---------------------------------------------------------------------
-    # Zakładka „Ekspercki”: wartości z równań modelu w obecnej turze
+    # Zakładka „Panel ekspercki”: wartości z równań modelu w obecnej turze
     # ---------------------------------------------------------------------
 
     def stan_modelu(self):
