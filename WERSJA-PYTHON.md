@@ -13,8 +13,8 @@ on odeśle. Program działa tylko na tym komputerze i nie potrzebuje internetu.
   (Python 3.9 lub nowszy, bez dodatkowych bibliotek).
 
 Otworzy się przeglądarka z mapą. Okno programu musi zostać otwarte; jego
-zamknięcie kończy pracę. Mapa jest w pamięci programu, więc przed zamknięciem
-okna albo odświeżeniem strony zapisz ją przyciskiem „Zapisz”.
+zamknięcie kończy pracę. Strona zapisuje pracę w przeglądarce i po odświeżeniu albo
+ponownym uruchomieniu proponuje ją przywrócić; ważne mapy zapisuj też do pliku („Zapisz”).
 
 Sam plik `index.html`, otwarty z dysku, już nie działa.
 

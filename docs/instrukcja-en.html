@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Urban Heat Island Simulator – user guide</title>
+<link rel="stylesheet" href="instrukcja.css">
+</head>
+<body>
+
+<h1>Urban Heat Island Simulator – user guide</h1>
+
+<p>The simulator shows a city as a grid of 100 × 100 m fields: 20 × 20, 40 × 40 or 60 × 60 fields.
+You change land use and watch how it affects air temperature. The model is simplified and has not
+yet been calibrated against measurements from a particular city. Use it to compare variants, not to
+forecast temperature.</p>
+
+<h2>Getting started</h2>
+<ul>
+<li><b>Windows:</b> double-click <code>uruchom.bat</code>.</li>
+<li><b>Other systems:</b> run <code>python -m uhi</code> in the project folder (Python 3.9 or newer).</li>
+</ul>
+<p>The page opens in your browser. Keep the program window open. Opening <code>index.html</code> directly
+from disk does not work. Switch the language with the <b>English</b> button.</p>
+
+<h2>Quick start</h2>
+<ol>
+<li>Click a field on the map, or drag with the left button to select a rectangle.</li>
+<li>In the <b>Edit</b> tab choose a terrain, e.g. Park, and click <b>Change terrain</b>.</li>
+<li>Click <b>Temperature</b> above the map.</li>
+<li>Click <b>Next turn</b> a few times. One turn is one day, and temperatures approach their new values gradually.</li>
+</ol>
+
+<h2>Map</h2>
+<table>
+<tr><th>Action</th><th>How</th></tr>
+<tr><td>Selecting</td><td>A click adds a field or deselects it. Dragging does the same with a rectangle.
+The <b>Select</b> menu adds all fields, one terrain type or one district. <b>Clear</b> or Esc deselects everything.</td></tr>
+<tr><td>Zooming</td><td>Mouse wheel, or the <b>+</b> and <b>−</b> buttons. The <b>⛶</b> button fits the whole map in the window, and <b>Reset</b> restores the default size.</td></tr>
+<tr><td>Moving</td><td>Drag with the right mouse button.</td></tr>
+<tr><td>Views</td><td><b>Terrain</b>, <b>Temperature</b> (daily mean, day or night) and <b>Districts</b>. Temperature colours show ΔT, the difference from the rural surroundings.</td></tr>
+<tr><td>Field details</td><td>On hover: terrain, temperature, ΔT, district and height. On click: the full description in the <b>Field</b> tab.</td></tr>
+<tr><td>Pinning</td><td><b>Pin</b> in the <b>Field</b> tab, or the P key. The <b>Pinned</b> menu takes you to the chosen field.</td></tr>
+</table>
+
+<h2>Editing the city</h2>
+<p>The <b>Edit</b> tab (left) changes all selected fields at once. They stay selected, so you can change something else in them.
+To change one field, use the <b>Field</b> tab (right).</p>
+<ul>
+<li><b>Terrain type:</b> sets the default coverage, a random height typical of the terrain and standard materials.</li>
+<li><b>Field coverage:</b> your own percentages, 100% in total. The height is drawn again.</li>
+<li><b>Paste properties:</b> click a field, use <b>Copy properties</b> (Ctrl+C), select other fields and paste (Ctrl+V).
+This copies coverage, materials and height; the district does not change.</li>
+<li><b>Height:</b> in metres, for all selected fields.</li>
+<li><b>Field materials:</b> roofs, pavements and facades. Light and green surfaces lower the temperature, most of all in summer with sun and calm air.</li>
+<li><b>Undo / Redo:</b> cover field changes, assigning districts, deleting a district and creating one from selected fields.</li>
+</ul>
+
+<h2>Districts</h2>
+<ul>
+<li>Select fields, choose a type, enter a name (optional) and click <b>Create from selected fields</b>. With nothing selected, an empty district is created.</li>
+<li>In the <b>Assign district</b> section you can add more fields, change the name and colour, or delete the district.</li>
+<li>A district does not affect temperature. It is for comparisons: statistics are in the <b>Districts</b> tab on the right.</li>
+</ul>
+
+<h2>New city</h2>
+<p>The <b>Generator</b> tab has ready-made cities and a random generator with a chosen share of each terrain type. The random seed
+lets you recreate the same city and the same weather. The <b>QGIS import</b> button loads a grid of a real area;
+<code>docs/wtyczka-qgis.md</code> (in Polish) describes how to prepare one.</p>
+
+<h2>Time and weather</h2>
+<ul>
+<li><b>Next turn:</b> the next day, with weather determined by the seed.</li>
+<li><b>Simulate:</b> the entered number of turns at once. <b>Stop</b> or Esc ends a long simulation, and the turns already calculated stay.</li>
+<li><b>Simulate + report:</b> the same, plus a CSV file with the results of every turn. A stopped run creates no report.</li>
+<li><b>Time:</b> jump to the next season or go back to turn 0.</li>
+<li><b>Weather</b> (left tab): fixed or random weather, a different seed, and triggering a heat or cold wave.</li>
+<li><b>Parameters</b> (left tab): change any number in the model. The simulation then returns to turn 0.</li>
+</ul>
+
+<h2>Results</h2>
+<table>
+<tr><th>Tab</th><th>What it shows</th></tr>
+<tr><td>Analysis</td><td>Mean, minimum and maximum, city ΔT, overheated fields, hot days and tropical nights, terrain structure, building height.</td></tr>
+<tr><td>Field</td><td>Details, editing and temperature history of the clicked field.</td></tr>
+<tr><td>Charts</td><td>City temperatures over time and a comparison of pinned fields. Hover over a line to see the date and value.</td></tr>
+<tr><td>Expert panel</td><td>What makes up the temperature of the city or of the chosen field, and the state of the model.</td></tr>
+<tr><td>Districts</td><td>Statistics of each district.</td></tr>
+<tr><td>Variants</td><td>Results of the variant comparison.</td></tr>
+</table>
+
+<h2>Comparing variants</h2>
+<p>Variants answer the question “what if this area were changed?”. They all get the same weather, so the difference in results is the effect of the change alone.</p>
+<ol>
+<li>Select an area on the map and click <b>Set from selection</b> in the <b>Variants</b> tab.</li>
+<li>Add variants (10 at most): coverage, materials or height. The ✎, ⧉ and ✕ buttons edit, copy and delete a variant.</li>
+<li>Enter the seeds (20 at most) and the number of turns (366 at most), then click <b>Compare variants</b>.</li>
+</ol>
+
+<h2>Images and data</h2>
+<ul>
+<li><b>PNG</b> below the Reset button saves the map with its legend, scale bar and pinned fields. <b>PNG</b> below a chart saves that chart. Images have a white background.</li>
+<li><b>City data (CSV)</b> and <b>Field data (CSV)</b> in the <b>Charts</b> tab save the numbers behind the charts: daily mean, day and night.</li>
+<li>Charts keep the last 1096 turns. The city file holds such a long history only for pinned fields, so pin the important ones before saving.</li>
+</ul>
+
+<h2>Saving and loading</h2>
+<ul>
+<li><b>Save</b> asks for a name and downloads a JSON file. <b>Load</b> opens it again. You can also drop the file onto the page.</li>
+<li>The simulator saves your work in the browser about a second after every change. After reloading the page or restarting the
+program, click <b>Restore</b> in the bar at the top. The undo history does not come back.</li>
+<li>Autosave works only in the same browser and at the same address. Save important cities to a file.</li>
+</ul>
+
+<h2>Keyboard shortcuts</h2>
+<table>
+<tr><th>Key</th><th>Action</th></tr>
+<tr><td>Ctrl+Z, Ctrl+Y</td><td>Undo, redo</td></tr>
+<tr><td>Ctrl+S</td><td>Save the city</td></tr>
+<tr><td>Ctrl+C, Ctrl+V</td><td>Copy field properties, paste into selected fields</td></tr>
+<tr><td>N or Space</td><td>Next turn</td></tr>
+<tr><td>P</td><td>Pin or unpin the field</td></tr>
+<tr><td>1, 2, 3</td><td>Terrain, temperature, districts</td></tr>
+<tr><td>Esc</td><td>Clear the selection, stop the simulation, close a window</td></tr>
+<tr><td>?</td><td>List of shortcuts</td></tr>
+</table>
+
+<h2>Model limitations</h2>
+<ul>
+<li>The result is the daily mean air temperature. Day and night are estimated from it, not calculated hour by hour.</li>
+<li>Wind direction is not taken into account.</li>
+<li>By default the shade of tall buildings does not change the temperature. You can turn this on in the parameters.</li>
+<li>Some parameters are estimates from the literature. Equations, sources and the full list of limitations: <code>docs/model.md</code> (in Polish).</li>
+</ul>
+
+</body>
+</html>

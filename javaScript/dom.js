@@ -31,6 +31,9 @@ const WYMAGANE_ELEMENTY = [
     "zoomIn", "zoomOut", "fitView", "resetView", "mapViewport", "board",
     "saveDialog", "saveForm", "saveName", "saveCancel", "saveConfirm",
     "restoreBar", "restoreInfo", "restoreButton", "discardButton",
+    "pasteInfo", "pasteButton", "fieldCopy", "heightInput", "applyHeight", "heightMessage",
+    "districtEdit", "districtRename", "districtColor", "districtRenameApply",
+    "variantForm", "variantFormTitle", "variantCancel", "helpButton", "helpDialog", "helpList",
     "compareTitle", "compareEmpty", "compareContent", "compareDelta", "compareChart", "compareSeries", "compareCsv",
     "mapPng", "cityCsv",
     "pinMenu", "pinSummary", "pinList", "fieldPin", "fieldPinName", "fieldPinToggle",
@@ -74,7 +77,7 @@ function zbudujDom() {
     el.zakladkiLewe = Array.from(document.querySelectorAll(".left-tabs button"));
     el.paneleLewe = Array.from(document.querySelectorAll(".left-panel > div[data-left-panel]"));
 
-    el.districtName.maxLength = CONFIG.MAKS_DLUGOSC_NAZWY_DZIELNICY;
+    el.districtName.maxLength = el.districtRename.maxLength = CONFIG.MAKS_DLUGOSC_NAZWY_DZIELNICY;
 
     el.pokrycieWejscia = zbudujFormularzPokrycia(el.coverageRows, "coverage-");
     el.poleWejscia = zbudujFormularzPokrycia(el.fieldCoverageRows, "field-coverage-");

@@ -1,0 +1,28 @@
+/* Instrukcje obsługi do druku (instrukcja-pl.html, instrukcja-en.html).
+   PDF w głównym folderze powstają z nich w przeglądarce: Drukuj -> Zapisz jako PDF,
+   bez nagłówków i stopek. Po zmianie tekstu trzeba zapisać PDF na nowo. */
+
+@page {
+    size: A4;
+    margin: 20mm 20mm 18mm;
+}
+
+body {
+    max-width: 170mm;
+    margin: 0 auto;
+    color: #111;
+    font: 10.5pt/1.45 Arial, "Segoe UI Symbol", sans-serif;
+}
+
+h1 { font-size: 21pt; line-height: 1.2; margin: 0 0 10pt; }
+h2 { font-size: 14pt; margin: 16pt 0 5pt; break-after: avoid; }
+p { margin: 0 0 7pt; }
+ul, ol { margin: 0 0 7pt; padding-left: 18pt; }
+li { margin-bottom: 3pt; break-inside: avoid; }
+code { color: #15803d; font: 0.95em Consolas, monospace; }
+
+table { break-inside: avoid; width: 100%; margin: 0 0 8pt; border-collapse: collapse; }
+tr { break-inside: avoid; }
+th, td { padding: 4pt 6pt; border-bottom: 0.5pt solid #bbb; text-align: left; vertical-align: top; }
+th { border-bottom: 1pt solid #111; }
+td:first-child { width: 27%; font-weight: bold; }

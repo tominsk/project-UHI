@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Symulator miejskiej wyspy ciepła – instrukcja obsługi</title>
+<link rel="stylesheet" href="instrukcja.css">
+</head>
+<body>
+
+<h1>Symulator miejskiej wyspy ciepła – instrukcja obsługi</h1>
+
+<p>Symulator pokazuje miasto jako siatkę pól 100 × 100 m: 20 × 20, 40 × 40 albo 60 × 60 pól.
+Zmieniasz zagospodarowanie terenu i obserwujesz, jak wpływa to na temperaturę powietrza.
+Model jest uproszczony i nie był jeszcze kalibrowany na pomiarach z konkretnego miasta. Służy
+do porównywania wariantów, a nie do prognozowania temperatury.</p>
+
+<h2>Uruchomienie</h2>
+<ul>
+<li><b>Windows:</b> kliknij dwa razy plik <code>uruchom.bat</code>.</li>
+<li><b>Inny system:</b> w folderze projektu wpisz <code>python -m uhi</code> (Python 3.9 lub nowszy).</li>
+</ul>
+<p>Strona otworzy się w przeglądarce. Okno programu musi zostać otwarte. Sam plik <code>index.html</code>
+otwarty z dysku nie działa. Język zmienia przycisk <b>English</b>.</p>
+
+<h2>Szybki start</h2>
+<ol>
+<li>Kliknij pole na mapie albo przeciągnij lewym przyciskiem, żeby zaznaczyć prostokąt.</li>
+<li>W zakładce <b>Edycja</b> wybierz teren, np. Park, i kliknij <b>Zmień teren</b>.</li>
+<li>Kliknij <b>Temperatura</b> nad mapą.</li>
+<li>Kliknij <b>Następna tura</b> kilka razy. Jedna tura to jeden dzień, a temperatury dochodzą do nowych wartości stopniowo.</li>
+</ol>
+
+<h2>Mapa</h2>
+<table>
+<tr><th>Czynność</th><th>Jak</th></tr>
+<tr><td>Zaznaczanie</td><td>Kliknięcie dodaje pole albo je odznacza. Przeciągnięcie robi to samo z prostokątem.
+Menu <b>Zaznacz</b> dodaje wszystkie pola, jeden typ terenu albo jedną dzielnicę. <b>Wyczyść</b> lub Esc odznacza wszystko.</td></tr>
+<tr><td>Przybliżanie</td><td>Kółko myszy albo przyciski <b>+</b> i <b>−</b>. Przycisk <b>⛶</b> mieści całą mapę w oknie, a <b>Reset</b> przywraca domyślny rozmiar.</td></tr>
+<tr><td>Przesuwanie</td><td>Przeciągnięcie prawym przyciskiem myszy.</td></tr>
+<tr><td>Widoki</td><td><b>Tereny</b>, <b>Temperatura</b> (średnia dobowa, dzień albo noc) i <b>Dzielnice</b>. Kolory temperatury oznaczają ΔT, czyli różnicę względem terenu podmiejskiego.</td></tr>
+<tr><td>Szczegóły pola</td><td>Po najechaniu: teren, temperatura, ΔT, dzielnica i wysokość. Po kliknięciu: pełny opis w zakładce <b>Pole</b>.</td></tr>
+<tr><td>Przypinanie</td><td><b>Przypnij</b> w zakładce <b>Pole</b> albo klawisz P. Menu <b>Przypięte</b> przenosi do wybranego pola.</td></tr>
+</table>
+
+<h2>Edycja miasta</h2>
+<p>Zakładka <b>Edycja</b> (po lewej) zmienia wszystkie zaznaczone pola naraz. Pola zostają zaznaczone, więc można zmienić w nich
+coś jeszcze. Jedno pole zmienisz w zakładce <b>Pole</b> (po prawej).</p>
+<ul>
+<li><b>Typ terenu:</b> nadaje domyślne pokrycie, losową wysokość typową dla terenu i materiały standardowe.</li>
+<li><b>Pokrycie pola:</b> własne udziały procentowe, w sumie 100%. Wysokość jest losowana na nowo.</li>
+<li><b>Wklej właściwości:</b> kliknij pole, użyj <b>Kopiuj właściwości</b> (Ctrl+C), zaznacz inne pola i wklej (Ctrl+V).
+Kopiują się pokrycie, materiały i wysokość, a dzielnica się nie zmienia.</li>
+<li><b>Wysokość:</b> w metrach, dla wszystkich zaznaczonych pól.</li>
+<li><b>Materiały pola:</b> dachy, nawierzchnie i elewacje. Jasne i zielone powierzchnie obniżają temperaturę, najbardziej latem przy słońcu i ciszy.</li>
+<li><b>Cofnij / Ponów:</b> obejmują zmiany pól, przypisanie do dzielnic, usunięcie dzielnicy i utworzenie jej z zaznaczonych pól.</li>
+</ul>
+
+<h2>Dzielnice</h2>
+<ul>
+<li>Zaznacz pola, wybierz typ, wpisz nazwę (opcjonalnie) i kliknij <b>Utwórz z zaznaczonych pól</b>. Bez zaznaczenia powstanie pusta dzielnica.</li>
+<li>W sekcji <b>Przypisz dzielnicę</b> dodasz do niej kolejne pola, zmienisz jej nazwę i kolor albo ją usuniesz.</li>
+<li>Dzielnica nie wpływa na temperaturę. Służy do porównań: statystyki są w zakładce <b>Dzielnice</b> po prawej.</li>
+</ul>
+
+<h2>Nowe miasto</h2>
+<p>Zakładka <b>Generator</b> ma gotowe miasta i generator losowy z zadanym udziałem typów terenu. Ziarno losowania pozwala
+odtworzyć to samo miasto i tę samą pogodę. Przycisk <b>Import QGIS</b> wczytuje siatkę prawdziwego obszaru; jak ją przygotować,
+opisuje <code>docs/wtyczka-qgis.md</code>.</p>
+
+<h2>Czas i pogoda</h2>
+<ul>
+<li><b>Następna tura:</b> kolejny dzień z pogodą wynikającą z ziarna.</li>
+<li><b>Symuluj:</b> wpisana liczba tur naraz. Długą symulację zatrzyma <b>Przerwij</b> lub Esc, a policzone tury zostaną.</li>
+<li><b>Symuluj + raport:</b> to samo oraz plik CSV z wynikami każdej tury. Przerwany raport nie powstaje.</li>
+<li><b>Czas:</b> przejście do następnej pory roku i powrót do tury 0.</li>
+<li><b>Pogoda</b> (zakładka po lewej): stała albo losowa pogoda, zmiana ziarna oraz wywołanie fali upałów lub mrozów.</li>
+<li><b>Parametry</b> (zakładka po lewej): zmiana każdej liczby modelu. Symulacja wraca wtedy do tury 0.</li>
+</ul>
+
+<h2>Wyniki</h2>
+<table>
+<tr><th>Zakładka</th><th>Co pokazuje</th></tr>
+<tr><td>Analiza</td><td>Średnia, minimum i maksimum, ΔT miasta, pola przegrzane, dni upalne i noce tropikalne, struktura terenu, wysokość zabudowy.</td></tr>
+<tr><td>Pole</td><td>Szczegóły, edycja i historia temperatury klikniętego pola.</td></tr>
+<tr><td>Wykresy</td><td>Przebieg temperatur miasta i porównanie przypiętych pól. Najechanie na linię pokazuje datę i wartość.</td></tr>
+<tr><td>Panel ekspercki</td><td>Z czego składa się temperatura miasta albo wybranego pola oraz stan modelu.</td></tr>
+<tr><td>Dzielnice</td><td>Statystyki każdej dzielnicy.</td></tr>
+<tr><td>Warianty</td><td>Wyniki porównania wariantów.</td></tr>
+</table>
+
+<h2>Porównanie wariantów</h2>
+<p>Warianty odpowiadają na pytanie „co by było, gdyby zmienić ten obszar?”. Wszystkie mają tę samą pogodę, więc różnica wyników to sam efekt zmiany.</p>
+<ol>
+<li>Zaznacz obszar na mapie i w zakładce <b>Warianty</b> kliknij <b>Ustal z zaznaczenia</b>.</li>
+<li>Dodaj warianty (najwyżej 10): pokrycie, materiały albo wysokość. Przyciski ✎, ⧉ i ✕ edytują, kopiują i usuwają wariant.</li>
+<li>Wpisz ziarna (najwyżej 20) i liczbę tur (najwyżej 366), a potem kliknij <b>Porównaj warianty</b>.</li>
+</ol>
+
+<h2>Obrazy i dane do pracy</h2>
+<ul>
+<li><b>PNG</b> pod przyciskiem Reset zapisuje mapę z legendą, podziałką i przypiętymi polami. <b>PNG</b> pod wykresem zapisuje ten wykres. Obrazy mają białe tło.</li>
+<li><b>Dane miasta (CSV)</b> i <b>Dane pól (CSV)</b> w zakładce <b>Wykresy</b> zapisują liczby z wykresów: średnią dobową, dzień i noc.</li>
+<li>Wykresy pamiętają 1096 ostatnich tur. Plik miasta zawiera tak długą historię tylko dla pól przypiętych, więc przypnij ważne pola przed zapisaniem.</li>
+</ul>
+
+<h2>Zapis i wczytywanie</h2>
+<ul>
+<li><b>Zapisz</b> pyta o nazwę i pobiera plik JSON. <b>Wczytaj</b> otwiera go z powrotem. Plik można też upuścić na stronę.</li>
+<li>Symulator zapisuje pracę w przeglądarce około sekundy po każdej zmianie. Po odświeżeniu strony lub ponownym uruchomieniu
+programu kliknij <b>Przywróć</b> na pasku u góry. Historia Cofnij nie wraca.</li>
+<li>Autozapis działa tylko w tej samej przeglądarce i pod tym samym adresem. Ważne miasta zapisuj do pliku.</li>
+</ul>
+
+<h2>Skróty klawiszowe</h2>
+<table>
+<tr><th>Klawisz</th><th>Działanie</th></tr>
+<tr><td>Ctrl+Z, Ctrl+Y</td><td>Cofnij, ponów</td></tr>
+<tr><td>Ctrl+S</td><td>Zapisz miasto</td></tr>
+<tr><td>Ctrl+C, Ctrl+V</td><td>Kopiuj właściwości pola, wklej do zaznaczonych</td></tr>
+<tr><td>N albo spacja</td><td>Następna tura</td></tr>
+<tr><td>P</td><td>Przypnij albo odepnij pole</td></tr>
+<tr><td>1, 2, 3</td><td>Tereny, temperatura, dzielnice</td></tr>
+<tr><td>Esc</td><td>Wyczyść zaznaczenie, przerwij symulację, zamknij okienko</td></tr>
+<tr><td>?</td><td>Lista skrótów</td></tr>
+</table>
+
+<h2>Ograniczenia modelu</h2>
+<ul>
+<li>Wynikiem jest średnia dobowa temperatura powietrza. Dzień i noc są z niej szacowane, a nie liczone godzina po godzinie.</li>
+<li>Kierunek wiatru nie jest uwzględniany.</li>
+<li>Cień wysokich budynków domyślnie nie zmienia temperatury. Można to włączyć w parametrach.</li>
+<li>Część parametrów to szacunki z literatury. Równania, źródła i pełna lista ograniczeń: <code>docs/model.md</code>.</li>
+</ul>
+
+</body>
+</html>

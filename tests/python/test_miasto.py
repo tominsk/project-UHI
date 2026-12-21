@@ -505,6 +505,41 @@ class Wysokosc(TestModelu):
             self.assertEqual(m.miasto[0].wysokosc, dobra)
 
 
+class Wklejanie(TestModelu):
+    def test_wklejone_pola_sa_jak_wzor(self):
+        m = model(1)
+        a = m.utworz_dzielnice("green", "", [3])
+        m.zastosuj_pokrycie([0], {"park": 30, "block": 60, "road": 10})
+        m.zmien_materialy([0], {"dach": "coolRoof"})
+        m.zmien_wysokosc([0], 12.5)
+        przed = przez_plik(m)
+        w = m.miasto[0]
+
+        m.wklej_pole([3, 4], w.pokrycie, w.materialy, w.wysokosc)
+
+        for i in (3, 4):
+            p = m.miasto[i]
+            self.assertEqual((p.teren["id"], p.pokrycie, p.materialy, p.wysokosc),
+                             ("block", w.pokrycie, w.materialy, 12.5))
+            self.assertIsNot(p.pokrycie, w.pokrycie)
+
+        self.assertEqual(m.miasto[3].dzielnica, a.id)     # dzielnica zostaje
+        self.assertTrue(m.cofnij())                       # jedna operacja
+        self.assertEqual(przez_plik(m), przed)
+
+    def test_zly_wzor_niczego_nie_zmienia(self):
+        m = model(1)
+        p = m.miasto[0]
+        przed = przez_plik(m)
+
+        self.assertBlad("suma", m.wklej_pole, [1], {"park": 50}, p.materialy, 1)
+        self.assertBlad("material", m.wklej_pole, [1], p.pokrycie, {"dach": "coolRoof"}, 1)
+        self.assertBlad("material", m.wklej_pole, [1], p.pokrycie, {**p.materialy, "dach": "zloto"}, 1)
+        self.assertBlad("fieldHeight", m.wklej_pole, [1], p.pokrycie, p.materialy, -1)
+        self.assertBlad("brakZaznaczenia", m.wklej_pole, [], p.pokrycie, p.materialy, 1)
+        self.assertEqual(przez_plik(m), przed)
+
+
 class Dzielnice(TestModelu):
     def test_tworzenie_przypisanie_statystyki_i_usuwanie(self):
         m = model(1)
@@ -545,6 +580,35 @@ class Dzielnice(TestModelu):
         self.assertFalse(m.mozna_cofnac)
         self.assertEqual({p.dzielnica for p in m.miasto}, {None})
         self.assertEqual(m.dzielnice, [a, b, c])
+
+    def test_dzielnica_od_razu_z_polami(self):
+        m = model(1)
+        a = m.utworz_dzielnice("green", "Stara")
+        m.przypisz_dzielnice([0, 1], a.id)
+        przed = przez_plik(m)
+
+        b = m.utworz_dzielnice("residential", "Nowa", [1, 2, 2])
+        self.assertEqual([m.miasto[i].dzielnica for i in range(4)], [a.id, b.id, b.id, None])
+        self.assertEqual(m.statystyki_dzielnic["dzielnice"][b.id]["liczba_pol"], 2)
+        po = przez_plik(m)
+
+        self.assertTrue(m.cofnij())
+        self.assertEqual(przez_plik(m), przed)
+        self.assertTrue(m.ponow())
+        self.assertEqual(przez_plik(m), po)
+
+        self.assertBlad("poleSpozaSiatki", m.utworz_dzielnice, "green", "", [-1])
+        self.assertEqual(przez_plik(m), po)               # błąd nie zostawia pustej dzielnicy
+
+    def test_zmiana_nazwy_i_koloru(self):
+        m = model(1)
+        a = m.utworz_dzielnice("green", "Park", [5])
+        m.zmien_dzielnice(a.id, "  Park   Miejski ", "#ABCDEF")
+        self.assertEqual((a.nazwa, a.kolor, a.numer), ("Park Miejski", "#abcdef", 1))
+
+        self.assertBlad("kolorDzielnicy", m.zmien_dzielnice, a.id, "X", "red")
+        self.assertBlad("dzielnica", m.zmien_dzielnice, 99, "X", "#000000")
+        self.assertEqual(a.nazwa, "Park Miejski")
 
     def test_cofniecie_usuniecia_pustej_dzielnicy(self):
         m = model(1)

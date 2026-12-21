@@ -2,10 +2,12 @@
 
 Operacja na stosie przechowuje pełną migawkę każdego pola przed i po zmianie.
 Edycja nie zmienia temperatur, tylko temperatury docelowe; pola dochodzą do nich
-w kolejnych turach. Przypisanie pól do dzielnicy i usunięcie dzielnicy też są
-w stosie Cofnij, utworzenie dzielnicy — NIE.
+w kolejnych turach. W stosie Cofnij są też: przypisanie pól do dzielnicy, jej
+usunięcie i utworzenie od razu z polami. NIE ma w nim utworzenia pustej
+dzielnicy ani zmiany nazwy i koloru.
 """
 
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -57,6 +59,7 @@ class Edycja:
 
     zmiany: list                             # [(numer pola, migawka przed, migawka po)]
     usunieta: Optional[Dzielnica] = None     # dzielnica usunięta w tej operacji
+    utworzona: Optional[Dzielnica] = None    # albo utworzona razem z polami
     miejsce: int = 0                         # jej miejsce na liście Model.dzielnice
 
 
@@ -117,10 +120,9 @@ class EdycjeMixin:
         del self._stos_cofnij[:-self.config["MAKS_UNDO"]]
         self._stos_ponow = []
 
-    def _przywroc_dzielnice(self, edycja):
-        """Usunięta dzielnica wraca na swoje miejsce. Nowa dzielnica mogła
+    def _przywroc_dzielnice(self, dzielnica, miejsce):
+        """Dzielnica wraca na swoje miejsce. Nowa dzielnica mogła
         w międzyczasie dostać jej numer albo kolor; wtedy wracająca ma nowe."""
-        dzielnica = edycja.usunieta
 
         if any(d.typ == dzielnica.typ and d.numer == dzielnica.numer for d in self.dzielnice):
             dzielnica.numer = kolejny_numer(self.dzielnice, dzielnica.typ)
@@ -128,7 +130,7 @@ class EdycjeMixin:
         if any(d.kolor == dzielnica.kolor for d in self.dzielnice):
             dzielnica.kolor = wybierz_kolor([d.kolor for d in self.dzielnice], dzielnica.id)
 
-        self.dzielnice.insert(edycja.miejsce, dzielnica)
+        self.dzielnice.insert(miejsce, dzielnica)
 
     @property
     def mozna_cofnac(self):
@@ -146,10 +148,13 @@ class EdycjeMixin:
         edycja = self._stos_cofnij.pop()
 
         if edycja.usunieta:
-            self._przywroc_dzielnice(edycja)
+            self._przywroc_dzielnice(edycja.usunieta, edycja.miejsce)
 
         for i, przed, _ in edycja.zmiany:
             self._przywroc(self.miasto[i], przed)
+
+        if edycja.utworzona:
+            self.dzielnice.remove(edycja.utworzona)
 
         self._stos_ponow.append(edycja)
         self.odswiez()
@@ -161,6 +166,9 @@ class EdycjeMixin:
             return False
 
         edycja = self._stos_ponow.pop()
+
+        if edycja.utworzona:
+            self._przywroc_dzielnice(edycja.utworzona, edycja.miejsce)
 
         for i, _, po in edycja.zmiany:
             self._przywroc(self.miasto[i], po)
@@ -215,10 +223,8 @@ class EdycjeMixin:
 
         self._wykonaj_edycje(self._sprawdz_pola(indeksy), zmien)
 
-    def zastosuj_pokrycie(self, indeksy, pokrycie, zachowaj_wysokosc=False):
-        """Własne pokrycie {id terenu: %}, suma 100. Z zachowaj_wysokosc pola
-        zostają tak wysokie jak przed edycją (warianty jednego obszaru różnią
-        się wtedy tylko pokryciem, a nie cieniem)."""
+    def _czyste_pokrycie(self, pokrycie):
+        """Sprawdzone pokrycie {id terenu: %} bez zer."""
         if not isinstance(pokrycie, dict):
             raise BladModelu("suma", suma=0)
 
@@ -244,6 +250,14 @@ class EdycjeMixin:
 
         if abs(suma - 100) > 1e-6:
             raise BladModelu("suma", suma=zaokraglij(suma, 2))
+
+        return czyste
+
+    def zastosuj_pokrycie(self, indeksy, pokrycie, zachowaj_wysokosc=False):
+        """Własne pokrycie {id terenu: %}, suma 100. Z zachowaj_wysokosc pola
+        zostają tak wysokie jak przed edycją (warianty jednego obszaru różnią
+        się wtedy tylko pokryciem, a nie cieniem)."""
+        czyste = self._czyste_pokrycie(pokrycie)
 
         self._wykonaj_edycje(
             self._sprawdz_pola(indeksy),
@@ -284,12 +298,32 @@ class EdycjeMixin:
     def zmien_wysokosc(self, indeksy, wysokosc):
         """Wysokość w metrach. Obowiązuje do następnej zmiany terenu albo
         pokrycia pola, które losują wysokość na nowo."""
+        self._sprawdz_wysokosc(wysokosc)
+
+        def zmien(pole, _):
+            pole.wysokosc = bez_ulamka(wysokosc)
+
+        self._wykonaj_edycje(self._sprawdz_pola(indeksy), zmien)
+
+    def _sprawdz_wysokosc(self, wysokosc):
         maks = self.config["MAKS_WYSOKOSC"]
 
         if not jest_liczba(wysokosc) or not 0 <= wysokosc <= maks:
             raise BladModelu("fieldHeight", maks=maks)
 
-        def zmien(pole, _):
+    def wklej_pole(self, indeksy, pokrycie, materialy, wysokosc):
+        """Właściwości skopiowane z innego pola: pokrycie, wszystkie trzy materiały
+        i wysokość, w jednej operacji Cofnij. Dzielnica pól się nie zmienia."""
+        czyste = self._czyste_pokrycie(pokrycie)
+        self._sprawdz_wysokosc(wysokosc)
+
+        if not isinstance(materialy, dict) or set(materialy) != set(standardowe_materialy()) \
+                or not all(znany_material(r, m) for r, m in materialy.items()):
+            raise BladModelu("material")
+
+        def zmien(pole, strumien):
+            self._ustaw_pokrycie(pole, czyste, strumien, zachowaj_wysokosc=True)
+            pole.materialy = dict(materialy)
             pole.wysokosc = bez_ulamka(wysokosc)
 
         self._wykonaj_edycje(self._sprawdz_pola(indeksy), zmien)
@@ -308,10 +342,14 @@ class EdycjeMixin:
 
         return " ".join(nazwa.split())[:self.config["MAKS_DLUGOSC_NAZWY_DZIELNICY"]].strip()
 
-    def utworz_dzielnice(self, typ, nazwa=""):
-        """Nowa, pusta dzielnica; pola dodaje przypisz_dzielnice()."""
+    def utworz_dzielnice(self, typ, nazwa="", indeksy=()):
+        """Nowa dzielnica, pusta albo od razu z polami. Z polami „Cofnij” usuwa
+        ją i przywraca im poprzednie dzielnice."""
         if typ not in TYPY_DZIELNIC:
             raise BladModelu("typDzielnicy", typ=typ)
+
+        if indeksy:
+            indeksy = self._sprawdz_pola(indeksy)
 
         dzielnica = Dzielnica(
             id=self._nastepny_id_dzielnicy,
@@ -323,9 +361,28 @@ class EdycjeMixin:
 
         self._nastepny_id_dzielnicy += 1
         self.dzielnice.append(dzielnica)
-        self._policz_statystyki_dzielnic()
+
+        if indeksy:
+            self.przypisz_dzielnice(indeksy, dzielnica.id)
+            self._stos_cofnij[-1].utworzona = dzielnica
+            self._stos_cofnij[-1].miejsce = len(self.dzielnice) - 1
+        else:
+            self._policz_statystyki_dzielnic()
 
         return dzielnica
+
+    def zmien_dzielnice(self, id_dzielnicy, nazwa, kolor):
+        """Nowa nazwa ("" = domyślna z typu i numeru) i kolor "#rrggbb"."""
+        dzielnica = self.dzielnica_po_id(id_dzielnicy)
+
+        if not dzielnica:
+            raise BladModelu("dzielnica", id=id_dzielnicy)
+
+        if not isinstance(kolor, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", kolor):
+            raise BladModelu("kolorDzielnicy")
+
+        dzielnica.nazwa = self._czysta_nazwa(nazwa)
+        dzielnica.kolor = kolor.lower()
 
     def usun_dzielnice(self, id_dzielnicy):
         """Pola usuniętej dzielnicy zostają bez dzielnicy. Zwraca ich liczbę.
@@ -345,7 +402,7 @@ class EdycjeMixin:
 
         miejsce = self.dzielnice.index(dzielnica)
         self.dzielnice.remove(dzielnica)
-        self._zapamietaj(Edycja(zmiany, dzielnica, miejsce))
+        self._zapamietaj(Edycja(zmiany, usunieta=dzielnica, miejsce=miejsce))
         self._policz_statystyki_dzielnic()
 
         return len(zmiany)
