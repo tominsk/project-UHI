@@ -9,7 +9,7 @@
 
 <h1>Symulator miejskiej wyspy ciepła – instrukcja obsługi</h1>
 
-<p>Symulator pokazuje miasto jako siatkę pól 100 × 100 m: 20 × 20, 40 × 40 albo 60 × 60 pól.
+<p>Symulator pokazuje miasto jako siatkę pól 100 × 100 m: 20 × 20, 40 × 40, 60 × 60 albo 100 × 100 pól (od 2 × 2 do 10 × 10 km).
 Zmieniasz zagospodarowanie terenu i obserwujesz, jak wpływa to na temperaturę powietrza.
 Model jest uproszczony i nie był jeszcze kalibrowany na pomiarach z konkretnego miasta. Służy
 do porównywania wariantów, a nie do prognozowania temperatury.</p>
@@ -39,6 +39,7 @@ zamyka je i zostawia losowe miasto. Menu wraca po kliknięciu <b>☰ Menu</b>, a
 Menu <b>Zaznacz</b> dodaje wszystkie pola, jeden typ terenu albo jedną dzielnicę. <b>Wyczyść</b> lub Esc odznacza wszystko.</td></tr>
 <tr><td>Przybliżanie</td><td>Kółko myszy albo przyciski <b>+</b> i <b>−</b>. Przycisk <b>⛶</b> mieści całą mapę w oknie, a <b>Reset</b> przywraca domyślny rozmiar.</td></tr>
 <tr><td>Przesuwanie</td><td>Przeciągnięcie prawym przyciskiem myszy.</td></tr>
+<tr><td>Więcej miejsca</td><td>Wąskie paski <b>‹</b> i <b>›</b> po bokach mapy zwijają i rozwijają lewy i prawy panel. To samo robią klawisze [ i ].</td></tr>
 <tr><td>Widoki</td><td><b>Tereny</b>, <b>Temperatura</b> (średnia dobowa, dzień albo noc) i <b>Dzielnice</b>. Kolory temperatury oznaczają ΔT, czyli różnicę względem terenu podmiejskiego.</td></tr>
 <tr><td>Szczegóły pola</td><td>Po najechaniu: teren, temperatura, ΔT, dzielnica i wysokość. Po kliknięciu: pełny opis w zakładce <b>Pole</b>.</td></tr>
 <tr><td>Przypinanie</td><td><b>Przypnij</b> w zakładce <b>Pole</b> albo klawisz P. Menu <b>Przypięte</b> przenosi do wybranego pola.</td></tr>
@@ -66,7 +67,7 @@ Kopiują się pokrycie, materiały i wysokość, a dzielnica się nie zmienia.</
 </ul>
 
 <h2>Nowe miasto</h2>
-<p>Zakładka <b>Generator</b> ma gotowe miasta i generator losowy z zadanym udziałem typów terenu. Ziarno losowania pozwala
+<p>Zakładka <b>Generator</b> ma gotowe miasta (do 6 × 6 km) i generator losowy z zadanym udziałem typów terenu. Ziarno losowania pozwala
 odtworzyć to samo miasto i tę samą pogodę. Przycisk <b>Import QGIS</b> wczytuje siatkę prawdziwego obszaru; jak ją przygotować,
 opisuje <code>docs/wtyczka-qgis.md</code>.</p>
 
@@ -123,6 +124,7 @@ programu wybierz w menu <b>Kontynuuj ostatnią pracę</b> albo kliknij <b>Przywr
 <tr><td>N albo spacja</td><td>Następna tura</td></tr>
 <tr><td>P</td><td>Przypnij albo odepnij pole</td></tr>
 <tr><td>1, 2, 3</td><td>Tereny, temperatura, dzielnice</td></tr>
+<tr><td>[, ]</td><td>Zwiń albo rozwiń lewy, prawy panel</td></tr>
 <tr><td>Esc</td><td>Wyczyść zaznaczenie, przerwij symulację, zamknij okienko</td></tr>
 <tr><td>?</td><td>Lista skrótów</td></tr>
 </table>

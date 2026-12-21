@@ -78,7 +78,7 @@
     <!-- LEWY PANEL -->
     <!-- ===================================== -->
 
-    <aside class="left-panel">
+    <aside class="left-panel" id="leftPanel">
 
         <div class="left-tabs">
             <button id="editTab" data-left-panel="edit" data-i18n="editTab"></button>
@@ -428,6 +428,9 @@
 
     </aside>
 
+    <!-- zwijanie paneli (panele.js) -->
+    <button id="leftToggle" class="panel-toggle" type="button" aria-controls="leftPanel"></button>
+
     <!-- ===================================== -->
     <!-- ŚRODEK: MAPA -->
     <!-- ===================================== -->
@@ -496,11 +499,13 @@
 
     </main>
 
+    <button id="rightToggle" class="panel-toggle" type="button" aria-controls="rightPanel"></button>
+
     <!-- ===================================== -->
     <!-- PRAWY PANEL -->
     <!-- ===================================== -->
 
-    <aside class="right-panel">
+    <aside class="right-panel" id="rightPanel">
 
         <div class="panel-tabs">
             <button id="analysisTab" data-panel="analysis" data-i18n="tabAnalysis"></button>
@@ -862,6 +867,7 @@
 <script src="javaScript/warianty.js"></script>
 <script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/mapa.js"></script>
+<script src="javaScript/panele.js"></script>
 <script src="javaScript/przypiete.js"></script>
 <script src="javaScript/drogi.js"></script>
 <script src="javaScript/schowek.js"></script>

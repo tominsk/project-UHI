@@ -292,8 +292,12 @@ function renderujListy() {
         );
     }
 
-    for (const lista of [el.cityPresetSize, el.generatorSize, el.menuSize]) {
-        wypelnijSelect(lista, CONFIG.ROZMIARY_MIASTA.map(n => ({
+    for (const [lista, rozmiary] of [
+        [el.cityPresetSize, CONFIG.ROZMIARY_GOTOWYCH_MIAST],
+        [el.generatorSize, CONFIG.ROZMIARY_MIASTA],
+        [el.menuSize, CONFIG.ROZMIARY_MIASTA]
+    ]) {
+        wypelnijSelect(lista, rozmiary.map(n => ({
             wartosc: String(n),
             etykieta: t("mapSizeOption", { n, km: fmt(n * CONFIG.ROZMIAR_POLA_M / 1000, 0) })
         })));
@@ -1066,6 +1070,7 @@ function odswiezJezyk() {
     pokazKomunikatGeneratora("");
     renderujStanParametrow();
     renderujPaneleLewe();
+    renderujZwinieciePaneli();
     renderujPasekPrzywracania();
     renderujWszystko();
 }

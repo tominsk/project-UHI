@@ -26,7 +26,8 @@ from .klasy_osm import KLASY_DROG
 from .typy import BOK_OCZKA_M
 from .zgodnosc import pole
 
-MAKS_BOK_M = 10_000         # większy obszar przeciążyłby serwer; siatka ma najwyżej 6 km
+MAKS_BOK_M = 12_000         # większy obszar przeciążyłby serwer; siatka ma najwyżej 10 km,
+                            # a jej zasięg przeliczony z innego układu jest trochę większy
 
 
 class StylDrog(QgsProcessingLayerPostProcessorInterface):

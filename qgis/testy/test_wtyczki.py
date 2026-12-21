@@ -224,9 +224,9 @@ def _():
             poprzednio = pole_sumy
 
 
-@test("rozmiary 4 i 6 km: ten sam środek, pokrycie i wysokość we właściwych oczkach, import")
+@test("rozmiary 4, 6 i 10 km: ten sam środek, pokrycie i wysokość we właściwych oczkach, import")
 def _():
-    for nr, n in [(1, 40), (2, 60)]:
+    for nr, n in [(1, 40), (2, 60), (3, 100)]:
         sciezka = os.path.join(TMP, f"siatka_{n}.csv")
         uruchom("symulatoruhi:siatka_z_warstw", {
             "ZASIEG": zasieg, "UKLAD": CRS, "ROZMIAR": nr, "WARSTWA_PARK": park, "WARSTWA_WATER": woda,
@@ -620,7 +620,7 @@ def _():
     assert [k.value() for k in w.renderer().categories()] == list(KLASY)
 
     for parametry, fragment in [({"UKLAD": "EPSG:4326"}, "metryczny"),
-                                ({"ZASIEG": f"{X0},{X0 + 50000},{Y0 - 100},{Y0} [{CRS}]"}, "najwyżej 10")]:
+                                ({"ZASIEG": f"{X0},{X0 + 50000},{Y0 - 100},{Y0} [{CRS}]"}, "najwyżej 12")]:
         try:
             uruchom("symulatoruhi:drogi_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": same, **parametry})
         except Exception as blad:  # noqa: BLE001

@@ -564,14 +564,15 @@ class MiastaMixin:
         Plan, pokrycie, wysokości, materiały, dzielnice, data startowa i fala
         upałów; tura 0 po rozruchu. Ziarno zmienia pogodę i losowane wysokości,
         nie plan miasta, a jezyk ("pl" | "en") — nazwy dzielnic. Zmienione
-        parametry modelu zostają. rozmiar — bok siatki (20, 40 albo 60). Przy błędzie
-        (BladModelu) stan zostaje nietknięty.
+        parametry modelu zostają. rozmiar — bok siatki
+        (ROZMIARY_GOTOWYCH_MIAST). Przy błędzie (BladModelu) stan zostaje nietknięty.
         """
         gotowe = next((g for g in GOTOWE_MIASTA if g["id"] == id_miasta), None)
 
         if gotowe is None:
             raise BladModelu("miasto", id=id_miasta)
 
+        rozmiar = self._sprawdz_rozmiar(rozmiar, "ROZMIARY_GOTOWYCH_MIAST")
         self.nowa_symulacja(None, ziarno, rozmiar)      # czyści cały stan
 
         dzielnice = [

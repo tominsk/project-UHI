@@ -62,18 +62,20 @@ Sam przycisk (bez strzałki) nie włącza rysowania, tylko wpisuje cały widoczn
 fragment mapy.
 
 > **Liczy się środek prostokąta, a nie jego wielkość.** Siatka ma zawsze
-> 2, 4 albo 6 km boku i staje na środku zaznaczenia.
+> 2, 4, 6 albo 10 km boku i staje na środku zaznaczenia.
 
 ### 4. Wybierz rozmiar i plik
 
-1. W polu *Rozmiar siatki* wybierz 2 × 2, 4 × 4 albo 6 × 6 km.
+1. W polu *Rozmiar siatki* wybierz 2 × 2, 4 × 4, 6 × 6 albo 10 × 10 km.
 2. Przewiń formularz do pola *Siatka dla symulatora* i podaj plik z końcówką
    `.geojson`, np. `C:\siatki\moje-miasto.geojson`. Puste pole tworzy tylko
    warstwę tymczasową, której symulator nie otworzy.
 3. Kliknij *Uruchom*.
 
 Pobieranie trwa zwykle do minuty, a obliczenia od kilku sekund (2 × 2 km) do ok.
-minuty (6 × 6 km).
+minuty (6 × 6 km). Przy 10 × 10 km oba etapy trwają dłużej, a publiczny serwer
+OpenStreetMap może nie zdążyć z odpowiedzią. Spróbuj wtedy później albo wybierz
+mniejszą siatkę.
 
 ### 5. Obejrzyj siatkę
 
@@ -135,7 +137,7 @@ w układzie siatki. Grubość ustala tekstowe pole `klasa` (`glowna`, `zbiorcza`
 | Pole | Co robi | Co zwykle wybrać |
 |---|---|---|
 | Obszar badań | wyznacza środek siatki | narysuj na mapie |
-| Rozmiar siatki | 20 × 20, 40 × 40 albo 60 × 60 pól | 2 × 2 km na początek |
+| Rozmiar siatki | 20 × 20, 40 × 40, 60 × 60 albo 100 × 100 pól | 2 × 2 km na początek |
 | Układ siatki | układ współrzędnych, musi być w metrach | w Polsce EPSG:2180 |
 | Część oczka bez żadnej klasy | typ dla terenu, którego OSM nie opisuje | łąka (domyślnie) |
 | nDSM, NMPT, NMT | raster z wysokościami, zamiast wysokości z OSM | zostaw puste |
@@ -266,7 +268,7 @@ Wszystkie ustawienia scenariusza opisuje
 | Siatka stoi w złym miejscu albo jest zniekształcona | Sprawdź układ siatki; poza Polską wybierz strefę UTM. |
 | Ostrzeżenie o brzegu morza | OSM nie opisuje morza jako powierzchni, więc te pola zmieniają się w łąkę. W symulatorze zaznacz je i zmień na wodę. |
 | Dużo łąki tam, gdzie stoją domy | Budynków nie ma w OSM. Popraw pola w symulatorze albo użyj innych danych, np. Urban Atlas. |
-| Symulator: „oczekiwano siatki 400, 1600, 3600 pól, w pliku jest 0” | Masz starszą wersję symulatora. Użyj przycisku *Import QGIS*. |
+| Symulator: „oczekiwano siatki 400, 1600, 3600, 10000 pól, w pliku jest 0” | Masz starszą wersję symulatora. Użyj przycisku *Import QGIS*. |
 | Symulator: „znane tylko …% pokrycia” | Utwórz siatkę ponownie i wybierz typ dla części bez klasy. |
 | Symulator: „ma bok … zamiast 100 m” | Plik zapisano w stopniach. Użyj pliku utworzonego przez wtyczkę, bez eksportowania go ponownie w WGS 84. |
 | Symulator: „drogi leżą poza planszą” | Wczytano inne miasto albo plik zapisano w stopniach. Użyj pliku utworzonego przez wtyczkę dla tego miasta. |

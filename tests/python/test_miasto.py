@@ -849,7 +849,7 @@ class RozmiarSiatki(TestModelu):
     def test_generator_w_kazdym_rozmiarze(self):
         m = Model()
 
-        for n in (60, 20, 40):
+        for n in (60, 100, 20, 40):
             m.nowa_symulacja({"park": 25, "block": 75}, 3, n)
             self.assertEqual((m.n, m.statystyki["powierzchnia_ha"]), (n, n * n))
             self.assertEqual(sum(p.teren["id"] == "park" for p in m.miasto), n * n // 4)
@@ -865,7 +865,16 @@ class RozmiarSiatki(TestModelu):
             self.assertBlad("rozmiar", m.nowa_symulacja, None, 1, zly)
             self.assertBlad("rozmiar", m.wczytaj_gotowe_miasto, "zielone", rozmiar=zly)
 
+        # Plany gotowych miast są narysowane tylko do 60 x 60.
+        self.assertBlad("rozmiar", m.wczytaj_gotowe_miasto, "zielone", rozmiar=100)
         self.assertEqual((m.n, m.serializuj_stan()), (N, przed))
+
+    def test_najwieksza_mapa_przez_plik(self):
+        m = Model()
+        m.nowa_symulacja(None, 3, 100)
+        m.nastepna_tura()
+        kopia = odtworzony(przez_plik(m))
+        self.assertEqual((kopia.n, kopia.serializuj_stan()), (100, m.serializuj_stan()))
 
     def test_zapis_duzej_mapy_i_zla_liczba_pol(self):
         m = Model()

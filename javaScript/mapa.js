@@ -111,7 +111,7 @@ function zmienZoomPrzyciskiem(krok) {
 }
 
 // Największe pola, przy których widać całą mapę bez przewijania.
-function dopasujMape() {
+function rozmiarDopasowany() {
     const odstepy = (element, ...strony) => strony
         .reduce((suma, strona) => suma + parseFloat(getComputedStyle(element)["padding" + strona]), 0);
     const miejsce = (calosc, ...strony) =>
@@ -123,10 +123,14 @@ function dopasujMape() {
         miejsce(el.mapViewport.offsetHeight, "Top", "Bottom")
     );
 
-    stan.rozmiarKomorki = Math.min(
+    return Math.min(
         CONFIG.ROZMIARY_KOMORKI.at(-1),
         Math.max(CONFIG.NAJMNIEJSZA_KOMORKA, Math.floor(bok / stan.rozmiar))
     );
+}
+
+function dopasujMape() {
+    stan.rozmiarKomorki = rozmiarDopasowany();
     ustawRozmiarKomorki();
 }
 
