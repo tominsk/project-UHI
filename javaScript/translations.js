@@ -303,11 +303,10 @@ const texts = {
         assignDistrict: "Przypisz zaznaczone pola",
         noDistrictOption: "— bez dzielnicy (odepnij pola) —",
         districtCreated: "Utworzono dzielnicę: {nazwa}.",
-        districtDeleted: "Usunięto dzielnicę: {nazwa}.",
+        districtDeleted: "Usunięto dzielnicę: {nazwa}. „Cofnij” (Ctrl+Z) ją przywróci.",
         districtAssigned: "Przypisano pola do dzielnicy {nazwa}: {n}.",
         districtUnassigned: "Odpięto pola od dzielnic: {n}.",
         pickDistrictFirst: "Najpierw wybierz dzielnicę z listy.",
-        confirmDeleteDistrict: "Usunąć dzielnicę „{nazwa}”?\nJej pola ({n}) zostaną bez dzielnicy. Tej operacji nie można cofnąć.",
 
         // prawy panel: zakładka "Dzielnice"
         tabDistricts: "Dzielnice",
@@ -329,7 +328,8 @@ const texts = {
         districtSealed: "Powierzchnie uszczelnione",
 
         // mapa
-        zoomIn: "Przybliż",
+        zoomIn: "Przybliż (kółko myszy)",
+        fitView: "Dopasuj mapę do okna",
         zoomOut: "Oddal",
         resetView: "Reset",
         resetViewTitle: "Przywróć domyślny rozmiar pól",
@@ -431,17 +431,11 @@ const texts = {
         expertParams: "Parametry zmienione ręcznie",
 
         // tooltip pola
-        tipCoverage: "Pokrycie powierzchni pola",
         tipBase: "Tło klimatyczne (Warszawa, normy 1991–2020)",
         tipAnomaly: "Masa powietrza (anomalia)",
         tipTerrain: "Teren (pokrycie)",
-        tipWeather: "Pogoda",
-        tipWind: "Wiatr",
         tipNeighbors: "Wymiana ciepła z sąsiadami",
         tipShade: "Cień",
-        tipRecent: "Ostatnie temperatury",
-        tipHeatStorage: "Akumulacja ciepła",
-        tipTarget: "temperatura docelowa",
         legendDeltaT: "ΔT względem terenu podmiejskiego ({t}°C)",
         statUhiIntensity: "Średnie ΔT (miasto – teren podmiejski)",
         statUhiIntensityTitle: "Intensywność miejskiej wyspy ciepła: o ile miasto jest średnio cieplejsze od terenu podmiejskiego (brzegu siatki)",
@@ -832,11 +826,10 @@ const texts = {
         assignDistrict: "Assign selected fields",
         noDistrictOption: "— no district (unassign fields) —",
         districtCreated: "District created: {nazwa}.",
-        districtDeleted: "District deleted: {nazwa}.",
+        districtDeleted: "District deleted: {nazwa}. Undo (Ctrl+Z) brings it back.",
         districtAssigned: "Fields assigned to {nazwa}: {n}.",
         districtUnassigned: "Fields removed from districts: {n}.",
         pickDistrictFirst: "Pick a district from the list first.",
-        confirmDeleteDistrict: "Delete district \"{nazwa}\"?\nIts {n} fields will be left without a district. This cannot be undone.",
 
         // right panel: "Districts" tab
         tabDistricts: "Districts",
@@ -857,7 +850,8 @@ const texts = {
         districtWater: "Water",
         districtSealed: "Sealed surfaces",
 
-        zoomIn: "Zoom in",
+        zoomIn: "Zoom in (mouse wheel)",
+        fitView: "Fit the map to the window",
         zoomOut: "Zoom out",
         resetView: "Reset",
         resetViewTitle: "Restore the default cell size",
@@ -957,17 +951,11 @@ const texts = {
         expertShowField: "Select the field and show its components",
         expertParams: "Parameters changed by hand",
 
-        tipCoverage: "Field surface coverage",
         tipBase: "Climate background (Warsaw, 1991–2020 normals)",
         tipAnomaly: "Air mass (anomaly)",
         tipTerrain: "Terrain (coverage)",
-        tipWeather: "Weather",
-        tipWind: "Wind",
         tipNeighbors: "Heat exchange with neighbours",
         tipShade: "Shade",
-        tipRecent: "Recent temperatures",
-        tipHeatStorage: "Heat storage",
-        tipTarget: "target temperature",
         legendDeltaT: "ΔT relative to rural surroundings ({t}°C)",
         statUhiIntensity: "Mean ΔT (city – rural)",
         statUhiIntensityTitle: "Urban heat island intensity: how much warmer the city is on average than its rural surroundings (grid boundary)",

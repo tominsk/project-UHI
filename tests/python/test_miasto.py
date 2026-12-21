@@ -523,9 +523,45 @@ class Dzielnice(TestModelu):
 
         self.assertEqual(m.usun_dzielnice(a.id), 40)
         self.assertBlad("dzielnica", m.przypisz_dzielnice, [0], a.id)
+
+    def test_cofniecie_usuniecia_dzielnicy(self):
+        m = model(1)
+        a, b, c = (m.utworz_dzielnice("residential", nazwa) for nazwa in "ABC")
+        m.przypisz_dzielnice(range(40), a.id)
+        m.przypisz_dzielnice(range(40, 50), b.id)
+        przed = przez_plik(m)
+
+        m.usun_dzielnice(b.id)
+        po = przez_plik(m)
+        self.assertTrue(m.cofnij())
+        self.assertEqual(przez_plik(m), przed)            # też kolejność, nazwa, numer i kolor
+        self.assertEqual(m.statystyki_dzielnic["dzielnice"][b.id]["liczba_pol"], 10)
+        self.assertTrue(m.ponow())
+        self.assertEqual(przez_plik(m), po)
+
+        # Wcześniejsze edycje są cofalne dalej, bez pól wskazujących na nieistniejącą dzielnicę.
+        for _ in range(3):
+            self.assertTrue(m.cofnij())
+        self.assertFalse(m.mozna_cofnac)
+        self.assertEqual({p.dzielnica for p in m.miasto}, {None})
+        self.assertEqual(m.dzielnice, [a, b, c])
+
+    def test_cofniecie_usuniecia_pustej_dzielnicy(self):
+        m = model(1)
+        a = m.utworz_dzielnice("green")
+        self.assertEqual(m.usun_dzielnice(a.id), 0)
+        self.assertTrue(m.cofnij())
+        self.assertEqual(m.dzielnice, [a])
+
+    def test_przywrocona_dzielnica_nie_powtarza_numeru_i_koloru(self):
+        m = model(1)
+        a = m.utworz_dzielnice("residential")
+        m.usun_dzielnice(a.id)
+        b = m.utworz_dzielnice("residential")             # ten sam numer i kolor co usunięta
         m.cofnij()
-        m.ponow()      # dzielnica już nie istnieje — pola zostają bez niej
-        self.assertIsNone(m.miasto[0].dzielnica)
+        self.assertEqual({d.id for d in m.dzielnice}, {a.id, b.id})
+        self.assertEqual(len({d.numer for d in m.dzielnice}), 2)
+        self.assertEqual(len({d.kolor for d in m.dzielnice}), 2)
 
     def test_stary_zapis_z_typem_zamiast_id(self):
         plik = przez_plik(model(1))

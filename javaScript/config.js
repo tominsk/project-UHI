@@ -12,6 +12,7 @@ const CONFIG = {
     KOSTKA: 24,                          // liczba ścianek kostki "Rzuć kostką"
 
     ROZMIARY_KOMORKI: [12, 16, 24, 32, 40, 48, 56, 64, 72],   // px — kroki zoomu
+    NAJMNIEJSZA_KOMORKA: 4,              // px — przy dopasowaniu mapy do małego okna
     DOMYSLNE_ROZMIARY_KOMORKI: { 20: 40, 40: 24, 60: 12 },    // bok siatki -> px
     MAKS_LICZBA_TUR: 3653,               // 10 lat symulacji (z latami przestępnymi)
     MAKS_POL_Z_POSWIATA: 10,             // przy większym zaznaczeniu pola mają samą ramkę

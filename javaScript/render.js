@@ -624,53 +624,6 @@ function ustawRozmiarKomorki() {
     el.board.classList.toggle("small-cells", stan.rozmiarKomorki < CONFIG.NAJMNIEJSZA_KOMORKA_Z_LICZBA);
 }
 
-function tekstTooltipu(index) {
-    const pole = stan.miasto[index];
-    const s = pole.skladniki;
-
-    const linie = [
-        `${t("tipCoverage")}:`,
-        ...opisPokrycia(pole),
-        ...opisMaterialow(pole),
-        "",
-        `${t("height")}: ${pole.wysokosc} m`
-    ];
-
-    if (pole.district !== null) {
-        linie.push(`${t("district")}: ${opisDzielnicyPola(pole)}`);
-    }
-
-    linie.push(
-        "",
-        `${t("tipBase")}: ${fmt(s.baza)}°C`,
-        ...(s.anomalia ? [`${t("tipAnomaly")}: ${fmtZnak(s.anomalia)}°C`] : []),
-        `${t("tipTerrain")}: ${fmtZnak(s.teren)}°C`,
-        ...(s.materialy ? [`${t("tipMaterials")}: ${fmtZnak(s.materialy)}°C`] : []),
-        `${t("tipWeather")}: ${fmtZnak(s.zachmurzenie)}°C`,
-        `${t("tipWind")}: ${fmtZnak(s.wiatr)}°C`,
-        `${t("tipNeighbors")}: ${fmtZnak(s.sasiedzi)}°C`,
-        `${t("tipHeatStorage")}: ${fmt(s.bezwladnosc * 100, 0)}%`
-    );
-
-    if (s.cien) {
-        linie.push(`${t("tipShade")}: ${fmtZnak(s.cien)}°C`);
-    }
-
-    linie.push(
-        `= ${fmt(s.docelowa)}°C (${t("tipTarget")})`,
-        `${t("tipCurrent")}: ${opisTemperatury(pole, "mean")}`,
-        `${t("phaseDay")}: ${opisTemperatury(pole, "day")}`,
-        `${t("phaseNight")}: ${opisTemperatury(pole, "night")}`,
-        "",
-        `${t("tipRecent")}:`,
-        ...pole.historiaTemperatur
-            .slice(-5)
-            .map(w => t("turnEntry", { n: w.tura, temp: fmt(w.temperatura) }))
-    );
-
-    return linie.join("\n");
-}
-
 // Osiem pól dookoła, z którymi pole wymienia ciepło (mniej przy krawędzi mapy).
 function podswietlSasiadow(index) {
     const n = stan.rozmiar;
@@ -732,11 +685,7 @@ function renderujMape() {
         komorka.classList.toggle("shaded", pole.wCieniu);
     });
 
-    // Tooltip pozostałych komórek liczy się leniwie przy najechaniu;
-    // komórka pod kursorem odświeża się od razu.
-    if (najechanePole >= 0) {
-        komorki[najechanePole].title = tekstTooltipu(najechanePole);
-    }
+    renderujDymekPola();                // mapa.js
 
     el.terrainLegend.hidden = stan.widok !== "terrain";
     el.temperatureLegend.hidden = stan.widok !== "temperature";
