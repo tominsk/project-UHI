@@ -23,7 +23,7 @@ const WYMAGANE_ELEMENTY = [
     "coverageRows", "coverageSum", "applyCoverage", "coverageMessage",
     "roofSelect", "pavementSelect", "facadeSelect", "applyMaterials", "materialsMessage",
     "selectedInfo", "districtSelectedInfo", "result",
-    "terrainViewButton", "temperatureViewButton", "districtsViewButton",
+    "terrainViewButton", "temperatureViewButton", "temperatureMenu", "phaseOptions", "districtsViewButton",
     "dayTemp", "dayDelta", "nightTemp", "nightDelta", "hotFields", "hotFieldsLabel", "tropicalFields", "tropicalFieldsLabel",
     "weatherEffects",
     "districtTypeSelect", "districtName", "createDistrict",

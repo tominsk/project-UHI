@@ -498,6 +498,7 @@ function renderujStatus() {
     el.terrainViewButton.classList.toggle("active", stan.widok === "terrain");
     el.temperatureViewButton.classList.toggle("active", stan.widok === "temperature");
     el.districtsViewButton.classList.toggle("active", stan.widok === "districts");
+    el.temperatureViewButton.textContent = `${t("viewTemperature")}: ${t(TEKSTY_PORY[stan.poraDoby])} ▾`;
 
     el.przyciskiPory.forEach((przycisk) => {
         const wybrany = przycisk.dataset.pora === stan.poraDoby;

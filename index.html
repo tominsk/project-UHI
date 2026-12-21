@@ -399,13 +399,16 @@
 
         <div class="view-controls">
             <button id="terrainViewButton" data-i18n="viewTerrain"></button>
-            <button id="temperatureViewButton" data-i18n="viewTemperature"></button>
-            <button id="districtsViewButton" data-i18n="viewDistricts"></button>
-            <div class="phase-controls" role="group" data-i18n-title="phaseTitle">
-                <button data-pora="mean" data-i18n="phaseMean"></button>
-                <button data-pora="day" data-i18n="phaseDay"></button>
-                <button data-pora="night" data-i18n="phaseNight"></button>
+            <!-- włącza widok temperatury i rozwija wybór pory doby -->
+            <div id="temperatureMenu" class="menu">
+                <button id="temperatureViewButton" aria-expanded="false" aria-controls="phaseOptions" data-i18n-title="phaseTitle"></button>
+                <div id="phaseOptions" class="menu-content" role="group" hidden>
+                    <button data-pora="mean" data-i18n="phaseMean"></button>
+                    <button data-pora="day" data-i18n="phaseDay"></button>
+                    <button data-pora="night" data-i18n="phaseNight"></button>
+                </div>
             </div>
+            <button id="districtsViewButton" data-i18n="viewDistricts"></button>
             <!-- zaznaczanie całych grup pól (zaznaczanie.js) -->
             <details id="selectMenu" class="menu">
                 <summary data-i18n="selectMenu" data-i18n-title="selectMenuTitle"></summary>

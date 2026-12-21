@@ -348,11 +348,17 @@ select {
     padding: 12px 10px 0 88px;      /* miejsce na przyciski zoomu */
 }
 
-/* Średnia dobowa / dzień / noc: osobna grupa obok wyboru widoku */
-.phase-controls {
-    display: flex;
-    gap: 4px;
-    margin-left: 12px;
+/* Dobowa / dzień / noc: lista pod przyciskiem „Temperatura” */
+#phaseOptions {
+    left: 0;
+    right: auto;
+    width: 100%;
+    min-width: 130px;
+}
+
+/* display: grid nadpisałby atrybut hidden */
+#phaseOptions[hidden] {
+    display: none;
 }
 
 .map-toolbar {
