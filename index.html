@@ -27,6 +27,8 @@
 
     <header class="top-bar">
 
+        <button id="menuButton" data-i18n="menuButton" data-i18n-title="menuButtonTitle"></button>
+
         <div class="app-title" id="appTitle"></div>
 
         <div class="simulation-status">
@@ -754,6 +756,41 @@
 
 </div>
 
+<!-- menu startowe (menu.js) -->
+<dialog id="startMenu" aria-labelledby="startMenuTitle">
+    <h2 id="startMenuTitle" data-i18n="title"></h2>
+    <p class="menu-intro" data-i18n="menuIntro"></p>
+
+    <button id="menuContinue" type="button" class="menu-continue" hidden>
+        <strong data-i18n="menuContinue"></strong>
+        <span id="menuContinueInfo"></span>
+    </button>
+
+    <h3 data-i18n="menuNew"></h3>
+    <div class="menu-grid">
+        <label for="menuSize" data-i18n="mapSize"></label>
+        <select id="menuSize"></select>
+        <button id="menuRandom" type="button" data-i18n="menuRandom"></button>
+
+        <label for="menuPreset" data-i18n="cityPresetsTitle"></label>
+        <select id="menuPreset"></select>
+        <button id="menuLoadPreset" type="button" data-i18n="menuLoadPreset"></button>
+    </div>
+
+    <h3 data-i18n="menuFile"></h3>
+    <div class="menu-row">
+        <button id="menuLoad" type="button" data-i18n="menuLoad"></button>
+        <button id="menuImport" type="button" data-i18n="importQgis" data-i18n-title="importQgisTitle"></button>
+    </div>
+
+    <form method="dialog" class="menu-footer">
+        <label><input type="checkbox" id="menuShow"> <span data-i18n="menuShow"></span></label>
+        <button id="menuLang" type="button" data-i18n="button"></button>
+        <button id="menuHelp" type="button" data-i18n-title="helpTitle" aria-label="?">?</button>
+        <button data-i18n="menuClose"></button>
+    </form>
+</dialog>
+
 <!-- nazwa pliku przy zapisie miasta -->
 <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
     <form id="saveForm">
@@ -818,6 +855,7 @@
 <script src="javaScript/autozapis.js"></script>
 <script src="javaScript/ustawienia.js"></script>
 <script src="javaScript/skroty.js"></script>
+<script src="javaScript/menu.js"></script>
 <script src="javaScript/main.js"></script>
 <script src="javaScript/raport.js"></script>
 

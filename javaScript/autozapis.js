@@ -134,17 +134,23 @@ async function zaproponujPrzywrocenie() {
     renderujPasekPrzywracania();
 }
 
+function opisPropozycji() {
+    return t("restoreInfo", {
+        czas: new Date(propozycja.czas).toLocaleString(stan.lang === "pl" ? "pl-PL" : "en-GB",
+            { dateStyle: "short", timeStyle: "short" }),
+        n: propozycja.rozmiar,
+        tura: propozycja.tura
+    });
+}
+
 function renderujPasekPrzywracania() {
     el.restoreBar.hidden = !propozycja;
 
     if (propozycja) {
-        el.restoreInfo.textContent = t("restoreInfo", {
-            czas: new Date(propozycja.czas).toLocaleString(stan.lang === "pl" ? "pl-PL" : "en-GB",
-                { dateStyle: "short", timeStyle: "short" }),
-            n: propozycja.rozmiar,
-            tura: propozycja.tura
-        });
+        el.restoreInfo.textContent = opisPropozycji();
     }
+
+    renderujMenu();                      // menu.js: „Kontynuuj ostatnią pracę”
 }
 
 async function przywrocSesje() {
@@ -194,8 +200,8 @@ function podlaczAutozapis() {
     });
 }
 
-// Koniec startu strony (main.js).
+// Koniec startu strony (main.js). Obietnica spełnia się, gdy wiadomo, czy jest co przywrócić.
 function wlaczAutozapis() {
     autozapisWlaczony = true;
-    zaproponujPrzywrocenie();
+    return zaproponujPrzywrocenie();
 }

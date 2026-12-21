@@ -33,6 +33,8 @@ const WYMAGANE_ELEMENTY = [
     "restoreBar", "restoreInfo", "restoreButton", "discardButton",
     "pasteInfo", "pasteButton", "fieldCopy", "heightInput", "applyHeight", "heightMessage",
     "districtEdit", "districtRename", "districtColor", "districtRenameApply",
+    "menuButton", "startMenu", "menuContinue", "menuContinueInfo", "menuSize", "menuRandom", "menuPreset", "menuLoadPreset",
+    "menuLoad", "menuImport", "menuShow", "menuLang", "menuHelp",
     "variantForm", "variantFormTitle", "variantCancel", "helpButton", "helpDialog", "helpList",
     "compareTitle", "compareEmpty", "compareContent", "compareDelta", "compareChart", "compareSeries", "compareCsv",
     "mapPng", "cityCsv",

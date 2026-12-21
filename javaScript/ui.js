@@ -568,9 +568,10 @@ function zgodaNaWczytanie(plik) {
     return !jestCoStracic() || window.confirm(t("confirmLoad", { plik }));
 }
 
+// Zwraca true, gdy miasto jest wczytane.
 async function wczytajWybraneMiasto() {
     if (jestCoStracic() && !window.confirm(t("confirmCityPreset"))) {
-        return;
+        return false;
     }
 
     const id = el.cityPreset.value;
@@ -578,7 +579,7 @@ async function wczytajWybraneMiasto() {
     const rozmiar = Number(el.cityPresetSize.value);
 
     if (!(await zapytaj("gotoweMiasto", { id, jezyk: stan.lang, rozmiar })).ok) {
-        return;
+        return false;
     }
 
     nietknieteGotoweMiasto = odciskMiasta();
@@ -588,6 +589,8 @@ async function wczytajWybraneMiasto() {
 
     el.cityPresetMessage.textContent = t("cityPresetDone", { nazwa: gotoweMiastoPoId(id).nazwa[stan.lang] });
     el.cityPresetMessage.className = "message ok";
+
+    return true;
 }
 
 // Wpisane ziarno jako liczba albo null, gdy jest błędne.
@@ -827,13 +830,14 @@ async function otworzPlik(plik) {
 // Plik przeciągnięty z folderu i upuszczony gdziekolwiek na stronie.
 function podlaczUpuszczanie() {
     const zPlikiem = zdarzenie => zdarzenie.dataTransfer?.types.includes("Files");
+    const moznaUpuscic = () => !stronaZajeta() || el.startMenu.open;      // plik zamiast wyboru w menu
     const podswietl = wlacz => document.body.classList.toggle("file-over", wlacz);
 
     // Bez preventDefault przeglądarka otworzyłaby plik zamiast strony.
     window.addEventListener("dragover", (zdarzenie) => {
         if (zPlikiem(zdarzenie)) {
             zdarzenie.preventDefault();
-            podswietl(!stronaZajeta());
+            podswietl(moznaUpuscic());
         }
     });
 
@@ -848,7 +852,8 @@ function podlaczUpuszczanie() {
             zdarzenie.preventDefault();
             podswietl(false);
 
-            if (!stronaZajeta()) {
+            if (moznaUpuscic()) {
+                el.startMenu.close();
                 otworzPlik(zdarzenie.dataTransfer.files[0]);
             }
         }

@@ -94,7 +94,8 @@ body {
     font-weight: 600;
 }
 
-/* okienka: nazwa zapisywanego miasta, skróty klawiszowe */
+/* okienka: menu startowe, nazwa zapisywanego miasta, skróty klawiszowe */
+#startMenu,
 #saveDialog,
 #helpDialog {
     width: min(420px, calc(100vw - 32px));
@@ -105,13 +106,70 @@ body {
     border-radius: 12px;
 }
 
+#startMenu::backdrop,
 #saveDialog::backdrop,
 #helpDialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 
+#startMenu h2,
 #saveDialog h2,
 #helpDialog h2 {
     margin: 0 0 14px;
     font-size: 18px;
+}
+
+#startMenu { width: min(600px, calc(100vw - 32px)); padding: 24px; }
+#startMenu h2 { margin-bottom: 6px; font-size: 22px; }
+#startMenu h3 { margin: 20px 0 8px; font-size: 15px; }
+#startMenu button { padding: 10px 14px; }
+
+.menu-intro {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.menu-continue {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    margin-top: 18px;
+    border-color: var(--accent);
+    text-align: left;
+}
+
+.menu-continue strong { font-size: 15px; }
+.menu-continue span { font-size: 13px; color: var(--text-muted); }
+
+/* etykieta, lista, przycisk; w wąskim oknie jedno pod drugim */
+.menu-grid {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 14px;
+}
+
+.menu-row,
+.menu-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.menu-row button { flex: 1; }
+
+.menu-footer {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 14px;
+}
+
+.menu-footer label { margin-right: auto; }
+
+@media (max-width: 560px) {
+    .menu-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .save-name {

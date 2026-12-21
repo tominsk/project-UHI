@@ -62,6 +62,7 @@ const stan = {
     skladnikiPola: false,    // zakładka "Panel ekspercki": składniki wybranego pola zamiast średniej miasta
     panelLewy: "edit",       // aktywna karta lewego panelu: "edit" | "districts" | "weather" | "generator" | "params"
     liczbaTur: 100,          // pole obok przycisku „Symuluj” (raport.js)
+    menuPrzyStarcie: true,   // menu startowe po otwarciu strony (menu.js)
     przypiete: [],           // [{ index, nazwa, ukryte? }] — przypięte pola (przypiete.js); ukryte: bez linii na wykresie
     nazwaMiasta: null,       // nazwa ostatniego zapisu albo wczytanego pliku, bez .json
     ostatniRzut: "-",
