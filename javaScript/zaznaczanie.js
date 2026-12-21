@@ -214,7 +214,7 @@ function podlaczZdarzeniaZaznaczania() {
         } else if (el.selectMenu.open) {
             el.selectMenu.open = false;
             el.selectMenu.querySelector("summary").focus();
-        } else if (stan.zaznaczone.length && !zdarzenie.target.closest("input, select, .menu")) {
+        } else if (stan.zaznaczone.length && !zdarzenie.target.closest("input, select, .menu, dialog")) {
             wyczyscZaznaczenie();
             renderujZaznaczenie();
         }

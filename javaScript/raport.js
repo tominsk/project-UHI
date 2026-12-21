@@ -5,8 +5,6 @@
 // postęp. W index.html wczytaj ten plik PO main.js.
 // =====================================================================
 
-const DOMYSLNA_LICZBA_TUR = 100;
-const MAKS_LICZBA_TUR = 3653;      // 10 lat symulacji (z latami przestępnymi)
 const TUR_NARAZ = 30;              // po tylu turach odświeża się licznik postępu
 
 // Nazwa z tłumaczeń bez emoji (czytelniejsze dane w arkuszu / QGIS).
@@ -81,15 +79,16 @@ function pobierzCsv(nazwa, tekst) {
 async function symulujTury(przycisk, pole, zRaportem) {
     const liczbaTur = Number(pole.value);
 
-    if (!Number.isInteger(liczbaTur) || liczbaTur < 1 || liczbaTur > MAKS_LICZBA_TUR) {
+    if (!Number.isInteger(liczbaTur) || liczbaTur < 1 || liczbaTur > CONFIG.MAKS_LICZBA_TUR) {
         pokazKomunikat(stan.lang === "pl"
-            ? `Wpisz liczbę całkowitą od 1 do ${MAKS_LICZBA_TUR}`
-            : `Enter a whole number from 1 to ${MAKS_LICZBA_TUR}`, "error");
+            ? `Wpisz liczbę całkowitą od 1 do ${CONFIG.MAKS_LICZBA_TUR}`
+            : `Enter a whole number from 1 to ${CONFIG.MAKS_LICZBA_TUR}`, "error");
         return;
     }
 
     // Zasłona blokuje klikanie w trakcie (edycja mapy zmieniłaby wyniki).
     const zaslona = document.createElement("div");
+    zaslona.className = "simulation-overlay";          // skroty.js: klawisze też czekają
     zaslona.style.cssText =
         "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);color:#fff;" +
         "display:flex;align-items:center;justify-content:center;font-size:24px";
@@ -146,9 +145,9 @@ async function symulujTury(przycisk, pole, zRaportem) {
     const pole = document.createElement("input");
     pole.type = "number";
     pole.min = "1";
-    pole.max = String(MAKS_LICZBA_TUR);
+    pole.max = String(CONFIG.MAKS_LICZBA_TUR);
     pole.step = "1";
-    pole.value = String(DOMYSLNA_LICZBA_TUR);
+    pole.value = String(stan.liczbaTur);
 
     const [symuluj, raport] = [false, true].map(zRaportem => {
         const przycisk = document.createElement("button");
@@ -168,6 +167,9 @@ async function symulujTury(przycisk, pole, zRaportem) {
     };
 
     podpisz();
+    pole.addEventListener("input", () => {
+        stan.liczbaTur = Number(pole.value);         // zła liczba nie wróci po odświeżeniu (ustawienia.js)
+    });
     pole.addEventListener("keydown", (zdarzenie) => {
         if (zdarzenie.key === "Enter") {
             raport.click();

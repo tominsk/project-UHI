@@ -29,6 +29,7 @@ const WYMAGANE_ELEMENTY = [
     "districtTypeSelect", "districtName", "createDistrict",
     "districtSelect", "assignDistrict", "deleteDistrict",
     "zoomIn", "zoomOut", "resetView", "mapViewport", "board",
+    "saveDialog", "saveForm", "saveName", "saveCancel", "saveConfirm",
     "restoreBar", "restoreInfo", "restoreButton", "discardButton",
     "selectMenu", "selectGroups", "clearSelection",
     "terrainLegend", "temperatureLegend", "districtsLegend", "toast",

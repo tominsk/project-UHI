@@ -40,7 +40,7 @@
 
         <!-- czas symulacji; raport.js dokłada tu liczbę tur, „Symuluj” i „Symuluj + raport” -->
         <div class="time-controls">
-            <button id="nextTurnButton" data-i18n="nextTurn"></button>
+            <button id="nextTurnButton" data-i18n="nextTurn" data-i18n-title="nextTurnTitle"></button>
 
             <details id="timeMenu" class="menu">
                 <summary data-i18n="timeMenu"></summary>
@@ -54,9 +54,9 @@
         </div>
 
         <div class="top-actions">
-            <button id="undoButton" data-i18n="undo"></button>
-            <button id="redoButton" data-i18n="redo"></button>
-            <button id="saveButton" data-i18n="save"></button>
+            <button id="undoButton" data-i18n="undo" data-i18n-title="undoTitle"></button>
+            <button id="redoButton" data-i18n="redo" data-i18n-title="redoTitle"></button>
+            <button id="saveButton" data-i18n="save" data-i18n-title="saveTitle"></button>
             <button id="loadButton" data-i18n="load"></button>
             <button id="importButton" data-i18n="importQgis" data-i18n-title="importQgisTitle"></button>
             <button id="langButton"></button>
@@ -405,7 +405,7 @@
     <main class="map-panel">
 
         <div class="view-controls">
-            <button id="terrainViewButton" data-i18n="viewTerrain"></button>
+            <button id="terrainViewButton" data-i18n="viewTerrain" data-i18n-title="viewTerrainTitle"></button>
             <!-- włącza widok temperatury i rozwija wybór pory doby -->
             <div id="temperatureMenu" class="menu">
                 <button id="temperatureViewButton" aria-expanded="false" aria-controls="phaseOptions" data-i18n-title="phaseTitle"></button>
@@ -415,7 +415,7 @@
                     <button data-pora="night" data-i18n="phaseNight"></button>
                 </div>
             </div>
-            <button id="districtsViewButton" data-i18n="viewDistricts"></button>
+            <button id="districtsViewButton" data-i18n="viewDistricts" data-i18n-title="viewDistrictsTitle"></button>
             <!-- zaznaczanie całych grup pól (zaznaczanie.js) -->
             <details id="selectMenu" class="menu">
                 <summary data-i18n="selectMenu" data-i18n-title="selectMenuTitle"></summary>
@@ -698,6 +698,22 @@
 
 </div>
 
+<!-- nazwa pliku przy zapisie miasta -->
+<dialog id="saveDialog" aria-labelledby="saveDialogTitle">
+    <form id="saveForm">
+        <h2 id="saveDialogTitle" data-i18n="saveDialogTitle"></h2>
+        <label for="saveName" data-i18n="saveNameLabel"></label>
+        <div class="save-name">
+            <input id="saveName" type="text" maxlength="100" autocomplete="off">
+            <span>.json</span>
+        </div>
+        <div class="dialog-buttons">
+            <button id="saveCancel" type="button" data-i18n="cancel"></button>
+            <button id="saveConfirm" type="submit" data-i18n="saveConfirm"></button>
+        </div>
+    </form>
+</dialog>
+
 <input type="file" id="loadInput" accept=".json,.geojson,.csv,application/json,application/geo+json,text/csv" hidden>
 <input type="file" id="paramsInput" accept=".json,application/json" hidden>
 <input type="file" id="importInput" accept=".csv,.geojson,.json,text/csv,application/geo+json" hidden>
@@ -730,6 +746,8 @@
 <script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/ui.js"></script>
 <script src="javaScript/autozapis.js"></script>
+<script src="javaScript/ustawienia.js"></script>
+<script src="javaScript/skroty.js"></script>
 <script src="javaScript/main.js"></script>
 <script src="javaScript/raport.js"></script>
 

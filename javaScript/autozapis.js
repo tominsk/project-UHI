@@ -98,6 +98,7 @@ async function autozapisz() {
             czas: Date.now(),
             tura: wynik.dane.tura,
             rozmiar: stan.rozmiar,
+            nazwaMiasta: stan.nazwaMiasta,
             dane: wynik.dane,
             obszarBadany: stan.obszarBadany,
             warianty: stan.warianty
@@ -159,6 +160,7 @@ async function przywrocSesje() {
 
     stan.obszarBadany = zapis.obszarBadany;
     stan.warianty = zapis.warianty;
+    stan.nazwaMiasta = zapis.nazwaMiasta ?? null;
     renderujWszystko();
 
     // Od teraz to praca tej karty; stary zapis znika dopiero, gdy jest nowy.
