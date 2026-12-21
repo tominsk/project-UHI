@@ -172,7 +172,7 @@ async function symulujTury(przycisk, pole, zRaportem) {
     });
     pole.addEventListener("keydown", (zdarzenie) => {
         if (zdarzenie.key === "Enter") {
-            raport.click();
+            symuluj.click();             // raport pobiera plik, więc tylko na wyraźne kliknięcie
         }
     });
     el.langButton.addEventListener("click", podpisz);
