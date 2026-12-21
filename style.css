@@ -508,6 +508,78 @@ select {
     z-index: 6;
 }
 
+/* przypięte pole: pinezka w rogu; małe pole ma na nią za mało miejsca, więc jest
+   czerwone z białą obwódką */
+.cell.pinned {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8z' fill='%23e11d48' stroke='white' stroke-width='2'/%3E%3Ccircle cx='12' cy='9' r='3' fill='white'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: top 1px right 1px;
+    background-size: 45%;
+    z-index: 4;
+}
+
+#board.small-cells .cell.pinned {
+    background-image: linear-gradient(#e11d48, #e11d48);
+    background-size: cover;
+    outline: 3px solid #fff;
+    box-shadow: 0 0 0 5px #0f172a;
+}
+
+/* pole znalezione z listy przypiętych: pulsujący obrys widoczny też na małej mapie */
+.cell.found {
+    z-index: 11;
+    animation: found 0.7s ease-out 3;
+}
+
+@keyframes found {
+    from { box-shadow: 0 0 0 3px #fff, 0 0 0 40px rgba(250, 204, 21, 0.75); }
+    to   { box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(250, 204, 21, 0.9); }
+}
+
+/* menu „Przypięte”: nazwa, teren i temperatura, obok przycisk odpięcia */
+#pinList {
+    width: 270px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.pin-item {
+    display: flex;
+    gap: 6px;
+}
+
+.pin-item .pin-go {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.pin-go span {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* przypinanie w zakładce „Pole” */
+.field-pin {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.field-pin[hidden] { display: none; }
+
+.field-pin input {
+    flex: 1 1 100%;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid #999;
+    border-radius: 6px;
+}
+
 /* menu „Zaznacz” nad mapą: długa lista terenów i dzielnic się przewija */
 #selectGroups {
     left: 0;

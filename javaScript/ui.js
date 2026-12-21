@@ -481,6 +481,7 @@ function podlaczZdarzenia() {
     podlaczZdarzeniaWariantow();        // warianty.js
     podlaczZdarzeniaZaznaczania();      // zaznaczanie.js
     podlaczZdarzeniaMapy();             // mapa.js
+    podlaczZdarzeniaPrzypietych();      // przypiete.js
 }
 
 // Czy zastąpienie miasta nowym skasuje pracę użytkownika. Świeżo wczytane
@@ -493,7 +494,7 @@ function odciskMiasta() {
 }
 
 function jestCoStracic() {
-    return stan.tura > 0 || stan.moznaCofnac ||
+    return stan.tura > 0 || stan.moznaCofnac || stan.przypiete.length > 0 ||
         ((stan.dzielnice.length > 0 || stan.anomalie.length > 0) && odciskMiasta() !== nietknieteGotoweMiasto);
 }
 
@@ -691,7 +692,7 @@ async function zapiszMiasto(zdarzenie) {
     if (wynik.ok) {
         stan.nazwaMiasta = nazwa;
         zaplanujAutozapis();             // nazwa jest też w autozapisie
-        pobierzPlik(nazwa + ".json", JSON.stringify(wynik.dane));
+        pobierzPlik(nazwa + ".json", JSON.stringify(zPrzypieciami(wynik.dane)));
         pokazKomunikat(t("saveDone", { nazwa: nazwa + ".json" }));
     }
 }
@@ -763,6 +764,8 @@ async function wczytajZapis(dane) {
         pokazBladWczytania(wynik);
         return false;
     }
+
+    stan.przypiete = odczytajPrzypiete(dane);
 
     wypelnijFormularzPokrycia();
     wypelnijFormularzParametrow();     // plik w wersji 5 ustawia też parametry

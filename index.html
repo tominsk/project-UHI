@@ -422,6 +422,11 @@
                 <div id="selectGroups" class="menu-content"></div>
             </details>
             <button id="clearSelection" data-i18n-title="clearSelectionTitle"></button>
+            <!-- przypięte pola (przypiete.js) -->
+            <details id="pinMenu" class="menu">
+                <summary id="pinSummary" data-i18n-title="pinMenuTitle"></summary>
+                <div id="pinList" class="menu-content"></div>
+            </details>
 
             <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
         </div>
@@ -535,6 +540,11 @@
         <div id="fieldPanel" data-panel="field" hidden>
 
             <h2 data-i18n="fieldTitle"></h2>
+
+            <div id="fieldPin" class="field-pin" hidden>
+                <input type="text" id="fieldPinName" autocomplete="off" data-i18n-title="pinNamePlaceholder">
+                <button id="fieldPinToggle" data-i18n-title="pinToggleTitle"></button>
+            </div>
 
             <div id="fieldDetails"></div>
 
@@ -746,6 +756,7 @@
 <script src="javaScript/warianty.js"></script>
 <script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/mapa.js"></script>
+<script src="javaScript/przypiete.js"></script>
 <script src="javaScript/ui.js"></script>
 <script src="javaScript/autozapis.js"></script>
 <script src="javaScript/ustawienia.js"></script>

@@ -5,6 +5,7 @@
 //   Ctrl+Y, Ctrl+Shift+Z  ponów
 //   Ctrl+S              zapisz miasto
 //   N albo spacja       następna tura
+//   P                   przypnij albo odepnij pole z zakładki „Pole”
 //   1, 2, 3             widok: tereny, temperatura, dzielnice
 //   Esc                 wyczyść zaznaczenie (zaznaczanie.js)
 //
@@ -55,6 +56,8 @@ function obsluzSkrot(zdarzenie) {
         if (!zdarzenie.repeat) {         // przytrzymany klawisz to jedna tura
             el.nextTurnButton.click();
         }
+    } else if (klawisz === "p" && !zdarzenie.repeat) {
+        przelaczPrzypiecie();
     } else if (klawisz in SKROTY_WIDOKOW) {
         ustawWidok(SKROTY_WIDOKOW[klawisz]);
     }

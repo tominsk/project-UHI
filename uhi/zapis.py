@@ -25,6 +25,9 @@ Wersje zapisu:
   7        — jak 6 + pole.materialy: { dach, nawierzchnia } (materialy.py).
              Brak albo nieznany materiał = "standard".
   8        — jak 7 + pole.materialy.elewacja. Starsze pliki: "standard".
+
+Strona dopisuje do pliku "przypiete": [{ index, nazwa }] (javaScript/przypiete.js).
+To zakładki na mapie, a nie dane modelu, więc model pomija ten klucz.
 """
 
 import json

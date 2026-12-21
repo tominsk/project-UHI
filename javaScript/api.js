@@ -65,6 +65,7 @@ async function wyslij(operacja, tresc) {
             stan.obszarBadany = [];          // warianty dotyczyły poprzedniego miasta
             stan.wynikWariantow = null;
             stan.nazwaMiasta = null;
+            stan.przypiete = [];
         }
     }
 

@@ -669,6 +669,7 @@ function renderujMape() {
 
     const zaznaczone = new Set(stan.zaznaczone);
     const obszar = new Set(stan.obszarBadany);
+    const przypiete = new Set(stan.przypiete.map(p => p.index));
     const koloryDzielnic = new Map(stan.dzielnice.map(d => [d.id, d.kolor]));
     const komorki = el.board.children;
 
@@ -683,6 +684,7 @@ function renderujMape() {
         komorka.classList.toggle("selected", zaznaczone.has(index));
         komorka.classList.toggle("study-area", obszar.has(index));
         komorka.classList.toggle("shaded", pole.wCieniu);
+        komorka.classList.toggle("pinned", przypiete.has(index));
     });
 
     renderujDymekPola();                // mapa.js
@@ -1022,6 +1024,7 @@ function renderujWszystko() {
     renderujPanelWariantow();
     renderujMape();
     renderujPanele();
+    renderujPrzypiete();
 }
 
 // Zmiana języka: napisy statyczne, listy, legendy i cały widok od nowa.
