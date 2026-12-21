@@ -31,6 +31,7 @@ const WYMAGANE_ELEMENTY = [
     "zoomIn", "zoomOut", "fitView", "resetView", "mapViewport", "board",
     "saveDialog", "saveForm", "saveName", "saveCancel", "saveConfirm",
     "restoreBar", "restoreInfo", "restoreButton", "discardButton",
+    "pinMenu", "pinSummary", "pinList", "fieldPin", "fieldPinName", "fieldPinToggle",
     "selectMenu", "selectGroups", "clearSelection",
     "terrainLegend", "temperatureLegend", "districtsLegend", "toast",
     "analysisPanel", "fieldPanel", "chartsPanel", "expertPanel", "districtsPanel",

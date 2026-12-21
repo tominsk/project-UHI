@@ -23,6 +23,10 @@ function trescDymkaPola(pole) {
         nowyWezel("div", "", `ΔT ${fmtZnak(temperaturaPola(pole) - odniesieniePory())}°C${pora}`)
     ];
 
+    if (przypiecie(najechanePole)?.nazwa) {
+        wiersze.unshift(nowyWezel("div", "", `📌 ${przypiecie(najechanePole).nazwa}`));
+    }
+
     if (pole.district !== null) {
         wiersze.push(nowyWezel("div", "field-tooltip-note", opisDzielnicyPola(pole)));
     }
