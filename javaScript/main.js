@@ -4,7 +4,7 @@
 // Kolejność ładowania skryptów (patrz index.html):
 //   dane.js (z serwera) -> config -> utils -> terrain -> parametry -> translations -> state
 //   api                                                     (rozmowa z modelem w Pythonie)
-//   dom -> charts -> render -> anomalie -> warianty -> zaznaczanie -> ui             (interfejs)
+//   dom -> charts -> render -> anomalie -> warianty -> zaznaczanie -> ui -> autozapis (interfejs)
 //   main                                                    (ten plik)
 //   raport
 // =====================================================================
@@ -17,6 +17,7 @@ async function uruchom() {
     zbudujWykresyMiasta();
     podlaczDymkiWykresow();
     podlaczZdarzenia();
+    podlaczAutozapis();
 
     const wynik = await zapytaj("nowaSymulacja");
 
@@ -28,6 +29,7 @@ async function uruchom() {
     odswiezJezyk();
     wypelnijFormularzPokrycia();
     document.body.inert = false;
+    wlaczAutozapis();
 }
 
 uruchom();

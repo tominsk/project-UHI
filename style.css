@@ -94,6 +94,22 @@ body {
     font-weight: 600;
 }
 
+/* propozycja przywrócenia pracy: osobny wiersz pod polami stanu */
+.restore-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    order: 2;
+    flex: 0 0 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.restore-bar[hidden] { display: none; }
+
 /* Pola stanu zajmują cały drugi wiersz paska i mają stałe szerokości bazowe
    (na najdłuższy możliwy tekst, po polsku i angielsku), więc układ zależy
    tylko od szerokości okna, a nie od bieżącej pogody czy liczby cyfr. */
