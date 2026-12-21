@@ -59,6 +59,15 @@ CONFIG = {
     "MIN_ROK": 1000                    # najwcześniejszy rok symulacji i anomalii
 }
 
+# Historia miasta (zakładka „Wykresy”): klucz wpisu -> pole Model.statystyki.
+# Dla średniej dobowej, dnia i nocy: średnia miasta, najchłodniejsze
+# i najcieplejsze pole oraz tło, czyli teren podmiejski.
+HISTORIA_MIASTA = {
+    "temperatura": "srednia", "min": "min", "max": "max", "tlo": "odniesienie",
+    "dzien": "srednia_dnia", "dzienMin": "min_dnia", "dzienMax": "max_dnia", "dzienTlo": "odniesienie_dnia",
+    "noc": "srednia_nocy", "nocMin": "min_nocy", "nocMax": "max_nocy", "nocTlo": "odniesienie_nocy"
+}
+
 # --- Tło klimatyczne ------------------------------------------------------------
 # Temperatura tła w dniu roku d (1 = 1 stycznia):
 #

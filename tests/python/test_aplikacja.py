@@ -11,6 +11,7 @@ import unittest
 from uhi import Model
 from uhi.aplikacja import OPERACJE, OPERACJE_BEZ_STANU, ZleZapytanie, dane_stale, udzialy_po_rowno, wykonaj
 from uhi.bledy import KOMUNIKATY
+from uhi.config import HISTORIA_MIASTA
 from uhi.serwer import Serwer, Sesje, utworz_serwer
 from wspolne import PROJEKT, TestModelu, model, przez_plik, tury
 
@@ -248,6 +249,10 @@ class PlikiStrony(unittest.TestCase):
 
                 for tekst in teksty:
                     self.assertEqual(set(re.findall(r"\{(\w+)\}", tekst)), pola, klucz)
+
+    def test_wykresy_miasta_korzystaja_z_kluczy_historii(self):
+        klucze = re.findall(r'(?:mean|day|night): "(\w+)"', skrypt("charts.js"))
+        self.assertEqual(sorted(klucze), sorted(HISTORIA_MIASTA))
 
     def test_napisy_z_html_maja_tlumaczenia(self):
         html = (PROJEKT / "index.html").read_text(encoding="utf-8")

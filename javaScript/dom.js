@@ -24,7 +24,6 @@ const WYMAGANE_ELEMENTY = [
     "roofSelect", "pavementSelect", "facadeSelect", "applyMaterials", "materialsMessage",
     "selectedInfo", "districtSelectedInfo", "result",
     "terrainViewButton", "temperatureViewButton", "districtsViewButton",
-    "phaseMeanButton", "phaseDayButton", "phaseNightButton",
     "dayTemp", "dayDelta", "nightTemp", "nightDelta", "hotFields", "hotFieldsLabel", "tropicalFields", "tropicalFieldsLabel",
     "weatherEffects",
     "districtTypeSelect", "districtName", "createDistrict",
@@ -39,7 +38,7 @@ const WYMAGANE_ELEMENTY = [
     "fieldNoSurface", "fieldRoof", "fieldPavement", "fieldFacade", "fieldMaterialsApply",
     "fieldDistrict", "fieldDistrictApply", "fieldHeight", "fieldHeightHint", "fieldHeightApply",
     "fieldDetails", "temperatureHistory", "temperatureChart",
-    "chartsOverlay", "cityCharts", "cityOverlay", "cityOverlayChart", "cityOverlaySeries",
+    "chartsOverlay", "cityCharts", "cityOverlay", "cityOverlayTitle", "chartsPhaseHint", "cityOverlayChart", "cityOverlaySeries",
     "expertCity", "expertField", "expertComponents", "expertContent", "districtsSummary", "districtsStats",
     "weatherSelect", "windSelect", "applyClimate", "randomClimate",
     "variantsAreaInfo", "variantsSetArea", "variantsClearArea", "variantName", "variantCoverageRows", "variantCoverageSum",
@@ -66,6 +65,7 @@ function zbudujDom() {
 
     el.zakladki = Array.from(document.querySelectorAll(".panel-tabs button"));
     el.panele = Array.from(document.querySelectorAll(".right-panel > div[data-panel]"));
+    el.przyciskiPory = Array.from(document.querySelectorAll("button[data-pora]"));     // nad mapą i w „Wykresach”
     el.zakladkiLewe = Array.from(document.querySelectorAll(".left-tabs button"));
     el.paneleLewe = Array.from(document.querySelectorAll(".left-panel > div[data-left-panel]"));
 

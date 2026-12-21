@@ -499,9 +499,11 @@ function renderujStatus() {
     el.temperatureViewButton.classList.toggle("active", stan.widok === "temperature");
     el.districtsViewButton.classList.toggle("active", stan.widok === "districts");
 
-    el.phaseMeanButton.classList.toggle("active", stan.poraDoby === "mean");
-    el.phaseDayButton.classList.toggle("active", stan.poraDoby === "day");
-    el.phaseNightButton.classList.toggle("active", stan.poraDoby === "night");
+    el.przyciskiPory.forEach((przycisk) => {
+        const wybrany = przycisk.dataset.pora === stan.poraDoby;
+        przycisk.classList.toggle("active", wybrany);
+        przycisk.setAttribute("aria-pressed", String(wybrany));
+    });
 }
 
 function odczytajPokrycieZFormularza(wejscia = el.pokrycieWejscia) {
