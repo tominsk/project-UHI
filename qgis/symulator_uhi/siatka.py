@@ -8,11 +8,15 @@ import math
 
 from qgis.core import (
     Qgis,
+    QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
+    QgsCsException,
+    QgsDistanceArea,
     QgsFeature,
     QgsFeatureRequest,
     QgsGeometry,
     QgsGeometryParameters,
+    QgsPointXY,
     QgsRectangle,
     QgsSpatialIndex,
 )
@@ -20,6 +24,7 @@ from qgis.core import (
 from .typy import BOK_OCZKA_M, ID_TYPOW, KOLEJNOSC_NAKLADANIA, LICZBA_OCZEK
 
 OCZEK_W_KAFLU = 4
+TOLERANCJA_BOKU = 0.01       # dopuszczalny błąd prawdziwej długości boku oczka (1%)
 
 # Współrzędne w działaniach na geometriach zaokrąglane do 1 mm. Bez tego GEOS
 # przy prawie pokrywających się krawędziach (częste w OSM) potrafi po cichu
@@ -68,6 +73,59 @@ def oczka_siatki(x0, y0, n=LICZBA_OCZEK):
 def zasieg_siatki(x0, y0, n=LICZBA_OCZEK):
     bok = n * BOK_OCZKA_M
     return QgsRectangle(x0, y0 - bok, x0 + bok, y0)
+
+
+# ---------------------------------------------------------------------
+# Czy układ pasuje do miejsca
+# ---------------------------------------------------------------------
+
+def strefa_utm(dlugosc, szerokosc):
+    """Kod strefy UTM (WGS 84) dla punktu w stopniach; None poza zasięgiem UTM."""
+    if not -80 <= szerokosc <= 84:
+        return None
+
+    strefa = min(60, math.floor((dlugosc + 180) / 6) + 1)
+    return f"EPSG:{(32600 if szerokosc >= 0 else 32700) + strefa}"
+
+
+def ostrzezenie_o_ukladzie(crs, srodek, kontekst):
+    """
+    Mierzy na elipsoidzie bok oczka w środku obszaru. Zwraca tekst ostrzeżenia,
+    gdy różni się od 100 m o więcej niż TOLERANCJA_BOKU, a None, gdy układ pasuje.
+    Wyłapuje m.in. EPSG:2180 poza Polską, EPSG:3857 i układy w stopach.
+    """
+    wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
+    na_stopnie = QgsCoordinateTransform(crs, wgs84, kontekst.transformContext())
+    miara = QgsDistanceArea()
+    miara.setSourceCrs(wgs84, kontekst.transformContext())
+    miara.setEllipsoid("EPSG:7030")       # elipsoida WGS 84
+    pol = BOK_OCZKA_M / 2
+    x, y = srodek.x(), srodek.y()
+
+    try:
+        punkt = na_stopnie.transform(srodek)
+        boki = [
+            miara.measureLine(na_stopnie.transform(QgsPointXY(x - dx, y - dy)),
+                              na_stopnie.transform(QgsPointXY(x + dx, y + dy)))
+            for dx, dy in ((pol, 0), (0, pol))
+        ]
+    except QgsCsException:
+        boki = [math.nan]
+
+    if not all(math.isfinite(bok) for bok in boki):
+        return f"Układ {crs.authid()} nie pasuje do tego miejsca: nie da się w nim zmierzyć oczka."
+
+    bok = max(boki, key=lambda b: abs(b - BOK_OCZKA_M))
+
+    if abs(bok - BOK_OCZKA_M) <= TOLERANCJA_BOKU * BOK_OCZKA_M:
+        return None
+
+    utm = strefa_utm(punkt.x(), punkt.y())
+    return (
+        f"Układ {crs.authid()} nie pasuje do tego miejsca: bok oczka ma w terenie {bok:.1f} m "
+        f"zamiast {BOK_OCZKA_M:g} m."
+        + (f" Wybierz układ dla tego miejsca, np. {utm}." if utm else "")
+    )
 
 
 # ---------------------------------------------------------------------

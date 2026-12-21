@@ -22,7 +22,7 @@ sys.path.insert(1, KATALOG_PROJEKTU)                         # pakiet uhi
 
 from qgis.core import (  # noqa: E402
     QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry,
-    QgsProcessingContext, QgsProcessingFeedback, QgsProject, QgsRasterLayer,
+    QgsCoordinateTransform, QgsPointXY, QgsProcessingContext, QgsProcessingFeedback, QgsProject, QgsRasterLayer,
     QgsRectangle, QgsVectorLayer,
 )
 
@@ -324,6 +324,37 @@ def _():
         raise AssertionError("brak błędu")
 
 
+@test("układ niepasujący do miejsca daje ostrzeżenie ze strefą UTM, a pasujący nie")
+def _():
+    kontekst = QgsProcessingContext()
+    wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
+
+    def ostrzezenie(uklad, dlugosc, szerokosc):
+        crs = QgsCoordinateReferenceSystem(uklad)
+        do_ukladu = QgsCoordinateTransform(wgs84, crs, kontekst.transformContext())
+        return siatka.ostrzezenie_o_ukladzie(crs, do_ukladu.transform(QgsPointXY(dlugosc, szerokosc)), kontekst)
+
+    warszawa, nowy_jork, sydney = (21.01, 52.23), (-74.01, 40.71), (151.21, -33.87)
+
+    for uklad, miejsce in [(CRS, warszawa), (CRS, (14.55, 53.43)), ("EPSG:32618", nowy_jork),
+                           ("EPSG:7856", sydney), ("EPSG:5514", (14.42, 50.08)), ("EPSG:2154", (2.35, 48.86))]:
+        assert ostrzezenie(uklad, *miejsce) is None, (uklad, ostrzezenie(uklad, *miejsce))
+
+    for uklad, miejsce, bok, utm in [
+        (CRS, nowy_jork, "65.", "EPSG:32618"),
+        (CRS, (2.35, 48.86), "98.", "EPSG:32631"),
+        ("EPSG:3857", warszawa, "61.", "EPSG:32634"),
+        ("EPSG:3857", sydney, "82.7", "EPSG:32756"),
+        ("EPSG:2263", nowy_jork, "30.", "EPSG:32618"),          # stopy
+    ]:
+        tekst = ostrzezenie(uklad, *miejsce)
+        assert tekst and f"w terenie {bok}" in tekst and utm in tekst, (uklad, tekst)
+
+    assert siatka.strefa_utm(180, 0) == "EPSG:32660" and siatka.strefa_utm(0, 85) is None
+    daleko = siatka.ostrzezenie_o_ukladzie(QgsCoordinateReferenceSystem(CRS), QgsPointXY(1e12, 1e12), kontekst)
+    assert daleko and "nie pasuje" in daleko, daleko
+
+
 def siatka_pelna():
     """Siatka z wszystkich warstw testowych, część bez klasy = zabudowa jednorodzinna."""
     sciezka = os.path.join(TMP, "siatka_pelna.csv")
@@ -596,6 +627,36 @@ def _():
             assert fragment in str(blad), blad
         else:
             raise AssertionError("brak błędu")
+
+
+@test("ostrzeżenie o układzie trafia do dziennika siatki i dróg")
+def _():
+    from unittest.mock import patch
+
+    class Dziennik(QgsProcessingFeedback):
+        def __init__(self):
+            super().__init__()
+            self.ostrzezenia = []
+
+        def pushWarning(self, tekst):
+            self.ostrzezenia.append(tekst)
+
+    las = plik_osm("uklad", [
+        ({"landuse": "forest"}, ramka_osm(-3000, -5000, 5000, 3000), True),
+        ({"highway": "primary"}, [(0, -900), (2000, -900)], False),
+    ])
+
+    for uklad, ile in [(CRS, 0), ("EPSG:3857", 1)]:
+        for algorytm in ("siatka_z_osm", "drogi_z_osm"):
+            kontekst, dziennik = QgsProcessingContext(), Dziennik()
+            kontekst.setProject(QgsProject.instance())
+            with patch.object(osm, "pobierz", return_value=las):
+                processing.run(f"symulatoruhi:{algorytm}", {
+                    "ZASIEG": zasieg, "UKLAD": uklad,
+                    "WYNIK": os.path.join(TMP, f"{algorytm}_{uklad[5:]}.geojson"),
+                }, context=kontekst, feedback=dziennik)
+            trafione = [t for t in dziennik.ostrzezenia if "nie pasuje" in t]
+            assert len(trafione) == ile, (algorytm, uklad, dziennik.ostrzezenia)
 
 
 @test("zły wybór rastrów wysokości jest zgłaszany przed pobieraniem danych")

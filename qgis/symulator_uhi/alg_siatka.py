@@ -181,6 +181,10 @@ class BazaSiatki(QgsProcessingAlgorithm):
             f"Siatka {n} × {n} oczek po {BOK_OCZKA_M:g} m, "
             f"lewy górny róg ({x0:.0f}, {y0:.0f}), {crs.authid()}"
         )
+        ostrzezenie = siatka.ostrzezenie_o_ukladzie(crs, zasieg.center(), context)
+
+        if ostrzezenie:
+            feedback.pushWarning(ostrzezenie)
 
         szerokosc = 0.0
         if self.parameterDefinition(self.SZEROKOSC_LINII) is not None:
