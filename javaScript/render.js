@@ -870,42 +870,6 @@ function renderujPole() {
     }
 }
 
-function renderujEksperta() {
-    const s = stan.statystyki;
-
-    const opisPola = (index) => {
-        const pole = stan.miasto[index];
-        return `#${index} · ${pole.teren.ikona} ${nazwaTerenu(pole.teren)} · ${fmt(pole.temperatura)}°C`;
-    };
-
-    const wiersze = [
-        [t("expertAverage"), `${fmt(s.srednia)}°C`],
-        [t("expertHottest"), opisPola(s.maxIndeks)],
-        [t("expertColdest"), opisPola(s.minIndeks)],
-        [t("expertOverheated"), `${s.przegrzane} (${fmt(s.procentPrzegrzanych)}%)`],
-        [
-            t("expertParams"),
-            Object.entries(stan.parametry)
-                .map(([id, wartosc]) => `${opisParametru(id)} = ${fmtParametr(wartosc)} (${t("paramDefault", { v: fmtParametr(PARAMETRY_PO_ID[id].domyslna) })})`)
-                .join("; ") || "—"
-        ]
-    ];
-
-    const wezly = [];
-
-    for (const [nazwa, wartosc] of wiersze) {
-        const dt = document.createElement("dt");
-        const dd = document.createElement("dd");
-
-        dt.textContent = nazwa;
-        dd.textContent = wartosc;
-
-        wezly.push(dt, dd);
-    }
-
-    el.expertContent.replaceChildren(...wezly);
-}
-
 // Karta statystyk jednej dzielnicy (albo pól bez dzielnicy).
 // stat === null — dzielnica jest pusta, więc nie ma czego liczyć.
 function kartaDzielnicy(nazwa, kolor, stat) {

@@ -383,6 +383,11 @@ Model z takimi zmianami jest wariantem do analizy wrażliwości, nie modelem
 opisanym w tym dokumencie; lista zmian zapisuje się w pliku mapy (wersja 5),
 w panelu eksperckim i w `metadane.json`.
 
+Zakładka „Ekspercki” pokazuje też wielkości z rozdz. 4 w bieżącej turze:
+składniki `R_i` i wymiany z sąsiadami (średnio w mieście albo w wybranym polu),
+`f_UHI`, `T_podm` i `R_podm`, bezwładność `b` oraz odległość pól od temperatury
+docelowej (`Model.stan_modelu()` w `uhi/model.py`).
+
 ## 7. Weryfikacja
 
 Automatyczne testy (`python -m unittest discover tests/python`), m.in.:

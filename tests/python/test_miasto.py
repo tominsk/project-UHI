@@ -7,6 +7,7 @@ import unittest
 from uhi import Model
 from uhi.materialy import MATERIALY, POWIERZCHNIE_TERENU, standardowe_materialy
 from uhi.miasta import GOTOWE_MIASTA, LEGENDA_PLANU, ULICA, dodaj_ulice, dzielnice_planu, plan_miasta, pola_planu, polozenie_planu, ulice_planu
+from uhi.model import SKLADNIKI
 from uhi.otoczenia import OTOCZENIA
 from uhi.teren import KLASY_LCZ
 
@@ -534,6 +535,48 @@ class Dzielnice(TestModelu):
         m = odtworzony(plik)
         self.assertEqual([d.typ for d in m.dzielnice], ["cityCenter", "industrial"])
         self.assertEqual([p.dzielnica for p in m.miasto[:3]], [2, 1, None])
+
+
+class StanModelu(TestModelu):
+    """Zakładka „Ekspercki”: Model.stan_modelu()."""
+
+    def miasto(self):
+        m = model(3)
+        m.config["KARA_CIENIA"] = -1       # domyślnie 0: cień nie byłby sprawdzony
+        m.zmien_materialy([0, 1, 2], {"dach": "coolRoof"})
+        tury(m, 5)
+        return m
+
+    def test_skladniki_sumuja_sie_do_docelowej(self):
+        m = self.miasto()
+        srednie = m.stan_modelu()["skladniki"]
+
+        for s in (srednie, *(pole.skladniki for pole in m.miasto)):
+            self.assertAlmostEqual(sum(s[k] for k in SKLADNIKI), s["docelowa"], 9)
+
+        for k in (*SKLADNIKI, "docelowa"):
+            self.assertAlmostEqual(srednie[k], srednia(pole.skladniki[k] for pole in m.miasto), 9)
+
+    def test_wielkosci_z_rownan(self):
+        m = self.miasto()
+        stan = m.stan_modelu()
+        odchylenia = [abs(pole.temperatura - pole.skladniki["docelowa"]) for pole in m.miasto]
+
+        self.assertEqual(stan["dzien_roku"], 157)                    # tura 5 = 6 czerwca
+        self.assertEqual(stan["natezenie_uhi"], m.wspolczynnik_uhi(m.klimat.zachmurzenie, m.klimat.wiatr))
+        self.assertEqual(stan["podmiejska_docelowa"], m.rownowaga_podmiejska())
+        self.assertEqual(odchylenia[stan["najdalsze_pole"]], max(odchylenia))
+        self.assertAlmostEqual(stan["srednie_odchylenie"], srednia(odchylenia), 9)
+
+        lad, woda = stan["bezwladnosc"]
+        self.assertAlmostEqual(lad["b"], 0.375)
+        self.assertEqual((len(lad["tereny"]), woda["tereny"]), (len(m.typy_terenu) - 1, ["water"]))
+
+    def test_tylko_odczyt(self):
+        m = self.miasto()
+        przed = przez_plik(m)
+        m.stan_modelu()
+        self.assertEqual(przez_plik(m), przed)
 
 
 class GotoweMiasta(TestModelu):
