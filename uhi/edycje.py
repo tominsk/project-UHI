@@ -2,8 +2,8 @@
 
 Operacja na stosie przechowuje pełną migawkę każdego pola przed i po zmianie.
 Edycja nie zmienia temperatur, tylko temperatury docelowe; pola dochodzą do nich
-w kolejnych turach. Tworzenie i usuwanie dzielnic NIE jest w stosie Cofnij,
-przypisanie pól do dzielnicy — jest.
+w kolejnych turach. Przypisanie pól do dzielnicy i usunięcie dzielnicy też są
+w stosie Cofnij, utworzenie dzielnicy — NIE.
 """
 
 from dataclasses import dataclass, field
@@ -51,6 +51,15 @@ class Dzielnica:
     kolor: str     # "#rrggbb"
 
 
+@dataclass
+class Edycja:
+    """Jedna operacja na stosie Cofnij / Ponów."""
+
+    zmiany: list                             # [(numer pola, migawka przed, migawka po)]
+    usunieta: Optional[Dzielnica] = None     # dzielnica usunięta w tej operacji
+    miejsce: int = 0                         # jej miejsce na liście Model.dzielnice
+
+
 def wybierz_kolor(uzyte, id_dzielnicy):
     """Pierwszy kolor z palety, którego nie ma wśród użytych; potem od początku."""
     uzyte = {kolor.lower() for kolor in uzyte}
@@ -79,14 +88,13 @@ class EdycjeMixin:
             "dzielnica": pole.dzielnica,
         }
 
-    def _przywroc(self, pole, migawka):
+    @staticmethod
+    def _przywroc(pole, migawka):
         pole.teren = migawka["teren"]
         pole.pokrycie = dict(migawka["pokrycie"])
         pole.materialy = dict(migawka["materialy"])
         pole.wysokosc = migawka["wysokosc"]
-
-        # Dzielnica z migawki mogła w międzyczasie zostać usunięta.
-        pole.dzielnica = migawka["dzielnica"] if self.dzielnica_po_id(migawka["dzielnica"]) else None
+        pole.dzielnica = migawka["dzielnica"]
 
     def _wykonaj_edycje(self, indeksy, zmien):
         """zmien(pole, strumien) dla każdego pola. Losowe elementy edycji biorą
@@ -101,10 +109,26 @@ class EdycjeMixin:
             zmiany.append((i, przed, self._migawka(pole)))
 
         self.licznik_edycji = strumien.licznik
-        self._stos_cofnij.append(zmiany)
+        self._zapamietaj(Edycja(zmiany))
+        self.odswiez()
+
+    def _zapamietaj(self, edycja):
+        self._stos_cofnij.append(edycja)
         del self._stos_cofnij[:-self.config["MAKS_UNDO"]]
         self._stos_ponow = []
-        self.odswiez()
+
+    def _przywroc_dzielnice(self, edycja):
+        """Usunięta dzielnica wraca na swoje miejsce. Nowa dzielnica mogła
+        w międzyczasie dostać jej numer albo kolor; wtedy wracająca ma nowe."""
+        dzielnica = edycja.usunieta
+
+        if any(d.typ == dzielnica.typ and d.numer == dzielnica.numer for d in self.dzielnice):
+            dzielnica.numer = kolejny_numer(self.dzielnice, dzielnica.typ)
+
+        if any(d.kolor == dzielnica.kolor for d in self.dzielnice):
+            dzielnica.kolor = wybierz_kolor([d.kolor for d in self.dzielnice], dzielnica.id)
+
+        self.dzielnice.insert(edycja.miejsce, dzielnica)
 
     @property
     def mozna_cofnac(self):
@@ -119,12 +143,15 @@ class EdycjeMixin:
         if not self._stos_cofnij:
             return False
 
-        zmiany = self._stos_cofnij.pop()
+        edycja = self._stos_cofnij.pop()
 
-        for i, przed, _ in zmiany:
+        if edycja.usunieta:
+            self._przywroc_dzielnice(edycja)
+
+        for i, przed, _ in edycja.zmiany:
             self._przywroc(self.miasto[i], przed)
 
-        self._stos_ponow.append(zmiany)
+        self._stos_ponow.append(edycja)
         self.odswiez()
         return True
 
@@ -133,12 +160,15 @@ class EdycjeMixin:
         if not self._stos_ponow:
             return False
 
-        zmiany = self._stos_ponow.pop()
+        edycja = self._stos_ponow.pop()
 
-        for i, _, po in zmiany:
+        for i, _, po in edycja.zmiany:
             self._przywroc(self.miasto[i], po)
 
-        self._stos_cofnij.append(zmiany)
+        if edycja.usunieta:
+            self.dzielnice.remove(edycja.usunieta)
+
+        self._stos_cofnij.append(edycja)
         self.odswiez()
         return True
 
@@ -298,23 +328,27 @@ class EdycjeMixin:
         return dzielnica
 
     def usun_dzielnice(self, id_dzielnicy):
-        """Pola usuniętej dzielnicy zostają bez dzielnicy. Zwraca ich liczbę."""
+        """Pola usuniętej dzielnicy zostają bez dzielnicy. Zwraca ich liczbę.
+        „Cofnij” przywraca dzielnicę razem z polami."""
         dzielnica = self.dzielnica_po_id(id_dzielnicy)
 
         if not dzielnica:
             raise BladModelu("dzielnica", id=id_dzielnicy)
 
-        uwolnione = 0
+        zmiany = []
 
-        for pole in self.miasto:
+        for i, pole in enumerate(self.miasto):
             if pole.dzielnica == id_dzielnicy:
+                przed = self._migawka(pole)
                 pole.dzielnica = None
-                uwolnione += 1
+                zmiany.append((i, przed, self._migawka(pole)))
 
+        miejsce = self.dzielnice.index(dzielnica)
         self.dzielnice.remove(dzielnica)
+        self._zapamietaj(Edycja(zmiany, dzielnica, miejsce))
         self._policz_statystyki_dzielnic()
 
-        return uwolnione
+        return len(zmiany)
 
     def przypisz_dzielnice(self, indeksy, id_dzielnicy):
         """id_dzielnicy = None odpina pola od dzielnic."""

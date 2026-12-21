@@ -107,13 +107,7 @@ async function usunWybranaDzielnice() {
         return;
     }
 
-    const liczbaPol = stan.miasto.filter(pole => pole.district === dzielnica.id).length;
     const nazwa = etykietaDzielnicy(dzielnica);
-
-    // Usunięcie dzielnicy nie jest w stosie Cofnij, więc pytamy o potwierdzenie.
-    if (!window.confirm(t("confirmDeleteDistrict", { nazwa, n: liczbaPol }))) {
-        return;
-    }
 
     if (await wykonajIOdswiez("usunDzielnice", { id: dzielnica.id })) {
         pokazKomunikat(t("districtDeleted", { nazwa }));
@@ -431,14 +425,6 @@ function podlaczZdarzenia() {
         });
     });
 
-    el.zoomIn.addEventListener("click", () => zmienZoom(1));
-    el.zoomOut.addEventListener("click", () => zmienZoom(-1));
-
-    el.resetView.addEventListener("click", () => {
-        stan.rozmiarKomorki = CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[stan.rozmiar];
-        ustawRozmiarKomorki();
-    });
-
     // --- zakładki prawego panelu ---
 
     el.zakladki.forEach((przycisk) => {
@@ -484,30 +470,6 @@ function podlaczZdarzenia() {
         renderujWszystko();
     });
 
-    el.board.addEventListener("mouseover", (zdarzenie) => {
-        const komorka = zdarzenie.target.closest(".cell");
-
-        if (!komorka) {
-            return;
-        }
-
-        const index = Number(komorka.dataset.index);
-
-        if (index === najechanePole || przeciaganie) {
-            return;
-        }
-
-        czyscPodswietlenie();
-        najechanePole = index;
-        komorka.title = tekstTooltipu(index);
-        podswietlSasiadow(index);
-    });
-
-    el.board.addEventListener("mouseleave", () => {
-        najechanePole = -1;
-        czyscPodswietlenie();
-    });
-
     // Ręczna pogoda zostaje zablokowana na kolejne tury.
     el.applyClimate.addEventListener("click", () => wykonajIOdswiez("pogoda", {
         zachmurzenie: el.weatherSelect.value,
@@ -518,6 +480,7 @@ function podlaczZdarzenia() {
 
     podlaczZdarzeniaWariantow();        // warianty.js
     podlaczZdarzeniaZaznaczania();      // zaznaczanie.js
+    podlaczZdarzeniaMapy();             // mapa.js
 }
 
 // Czy zastąpienie miasta nowym skasuje pracę użytkownika. Świeżo wczytane
@@ -687,19 +650,6 @@ async function wczytajPlikParametrow(zdarzenie) {
     } finally {
         zdarzenie.target.value = "";
     }
-}
-
-function zmienZoom(krok) {
-    const rozmiary = CONFIG.ROZMIARY_KOMORKI;
-    let pozycja = rozmiary.indexOf(stan.rozmiarKomorki);
-
-    if (pozycja < 0) {
-        pozycja = rozmiary.indexOf(CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[stan.rozmiar]);
-    }
-
-    pozycja = Math.min(rozmiary.length - 1, Math.max(0, pozycja + krok));
-    stan.rozmiarKomorki = rozmiary[pozycja];
-    ustawRozmiarKomorki();
 }
 
 function ustawWidok(widok) {

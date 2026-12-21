@@ -118,7 +118,7 @@ function przeciagnij(zdarzenie) {
     }
 
     przeciaganie.koniec = index;
-    czyscPodswietlenie();
+    opuscPole();                         // dymek i sąsiedzi zasłanialiby prostokąt
     czyscProstokat();
 
     for (const pole of polaProstokata(przeciaganie.poczatek, index)) {
