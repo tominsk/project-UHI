@@ -489,13 +489,25 @@ function podlaczZdarzenia() {
 // dopiero zmiana pól, dzielnic, anomalii albo upływ czasu.
 let nietknieteGotoweMiasto = null;
 
+// Numer zmiany (autozapis.js) tuż po wczytaniu pliku. Dopóki się nie zmieni,
+// całe miasto jest w pliku, nawet gdy ma historię wielu tur.
+let zmianaPoWczytaniu = null;
+
 function odciskMiasta() {
     return JSON.stringify([stan.dzielnice, stan.anomalie, stan.georeferencja]);
 }
 
 function jestCoStracic() {
+    if (numerZmiany === zmianaPoWczytaniu) {
+        return false;
+    }
+
     return stan.tura > 0 || stan.moznaCofnac || stan.przypiete.length > 0 ||
         ((stan.dzielnice.length > 0 || stan.anomalie.length > 0) && odciskMiasta() !== nietknieteGotoweMiasto);
+}
+
+function zgodaNaWczytanie(plik) {
+    return !jestCoStracic() || window.confirm(t("confirmLoad", { plik }));
 }
 
 async function wczytajWybraneMiasto() {
@@ -748,8 +760,13 @@ async function wczytajPlik(zdarzenie) {
             return;
         }
 
+        if (!zgodaNaWczytanie(plik.name)) {
+            return;
+        }
+
         if (await wczytajZapis(dane)) {
             stan.nazwaMiasta = nazwaPliku(plik.name) || null;
+            zmianaPoWczytaniu = numerZmiany;
         }
     } finally {
         zdarzenie.target.value = "";
@@ -798,12 +815,18 @@ async function importujPlikQgis(zdarzenie) {
 }
 
 async function importujSiatke(tekst, nazwa) {
+    if (!zgodaNaWczytanie(nazwa)) {
+        return;
+    }
+
     const wynik = await zapytaj("importuj", { tekst, nazwa });
 
     if (!wynik.ok) {
         pokazKomunikat(`${t("importErrorPrefix")}: ${opisBledu(wynik)}`, "error");
         return;
     }
+
+    zmianaPoWczytaniu = numerZmiany;
 
     const r = wynik.raport;
     const czesci = [t("importOk", { n: r.liczbaPol, ziarno: r.ziarno })];
