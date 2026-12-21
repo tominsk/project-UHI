@@ -95,6 +95,17 @@ def zapytanie_overpass(ramka):
     )
 
 
+def zapytanie_o_drogi(ramka):
+    """Zapytanie o same drogi i tory (klasy_osm.DROGI). ramka: QgsRectangle w WGS 84."""
+    bbox = f"({ramka.yMinimum():.6f},{ramka.xMinimum():.6f},{ramka.yMaximum():.6f},{ramka.xMaximum():.6f})"
+    linie = {}
+    for klucz, wartosc in klasy_osm.DROGI:
+        linie.setdefault(klucz, set()).add(wartosc)
+
+    czesci = [f'way["{klucz}"~"{_wzorzec(wartosci)}"]{bbox};' for klucz, wartosci in linie.items()]
+    return f"[out:xml][timeout:{LIMIT_CZASU_S}];({''.join(czesci)});(._;>;);out body;"
+
+
 def _sprawdz_odpowiedz(tresc):
     """Overpass zgłasza przekroczenie czasu lub pamięci w treści, z kodem 200."""
     if b"<html" in tresc[:500]:
@@ -132,13 +143,16 @@ def _odczekaj(sekundy, feedback):
         time.sleep(0.2)
 
 
-def pobierz(zasieg, crs_siatki, kontekst, feedback=None, katalog=KATALOG_PLIKOW):
-    """Pobiera dane dla zasięgu siatki i zwraca ścieżkę pliku .osm (świeży plik jest używany ponownie)."""
+def pobierz(zasieg, crs_siatki, kontekst, feedback=None, katalog=KATALOG_PLIKOW, zapytanie=zapytanie_overpass):
+    """
+    Pobiera dane dla zasięgu siatki i zwraca ścieżkę pliku .osm (świeży plik jest używany
+    ponownie). zapytanie: funkcja ramka WGS 84 -> tekst zapytania.
+    """
     do_wgs84 = QgsCoordinateTransform(
         crs_siatki, QgsCoordinateReferenceSystem("EPSG:4326"), kontekst.transformContext(),
     )
-    zapytanie = zapytanie_overpass(do_wgs84.transformBoundingBox(zasieg))
-    skrot = hashlib.sha256(zapytanie.encode()).hexdigest()[:16]
+    tekst = zapytanie(do_wgs84.transformBoundingBox(zasieg))
+    skrot = hashlib.sha256(tekst.encode()).hexdigest()[:16]
     sciezka = os.path.join(katalog, f"{skrot}.osm")
 
     if os.path.exists(sciezka) and time.time() - os.path.getmtime(sciezka) < WAZNOSC_PLIKU_S:
@@ -158,7 +172,7 @@ def pobierz(zasieg, crs_siatki, kontekst, feedback=None, katalog=KATALOG_PLIKOW)
             feedback.pushInfo(f"Pobieranie danych OSM: {QUrl(serwer).host()}…")
 
         try:
-            tresc = _zapytaj(serwer, zapytanie, feedback)
+            tresc = _zapytaj(serwer, tekst, feedback)
         except BladOsm as blad:
             bledy[QUrl(serwer).host()] = str(blad)
             continue
@@ -208,6 +222,33 @@ def _obiekty(sciezka, nazwa_warstwy, crs_siatki, kontekst, feedback):
         if feedback is not None and feedback.isCanceled():
             return
         yield _tagi(obiekt, nazwy_pol), obiekt.geometry()
+
+
+# ---------------------------------------------------------------------
+# Drogi na planszę
+# ---------------------------------------------------------------------
+
+UPROSZCZENIE_DROG_M = 1.0       # na planszy 1 m to 1% boku pola
+
+
+def drogi_osm(sciezka, crs_siatki, zasieg, kontekst, feedback=None):
+    """Plik .osm -> [(klasa, nazwa ulicy albo None, wieloczęściowa linia)] przycięte do zasięgu."""
+    ramka = QgsGeometry.fromRect(zasieg)
+    wynik = []
+
+    for tagi, geometria in _obiekty(sciezka, "lines", crs_siatki, kontekst, feedback):
+        klasa = klasy_osm.klasa_drogi(tagi)
+
+        if klasa is None or not geometria.boundingBoxIntersects(zasieg):
+            continue
+
+        # Droga, która tylko dotyka brzegu, daje punkt.
+        linia = geometria.intersection(ramka).simplify(UPROSZCZENIE_DROG_M)
+
+        if not linia.isEmpty() and linia.type() == Qgis.GeometryType.Line and linia.convertToMultiType():
+            wynik.append((klasa, tagi.get("name"), linia))
+
+    return wynik
 
 
 # ---------------------------------------------------------------------

@@ -531,6 +531,66 @@ def _():
             raise AssertionError("brak błędu")
 
 
+@test("OSM: drogi — klasy, przycięcie do obszaru, wczytanie w symulatorze; także razem z siatką")
+def _():
+    from unittest.mock import patch
+
+    from symulator_uhi.alg_drogi import StylDrog
+    from uhi.drogi import KLASY, wczytaj_drogi
+
+    probka = plik_osm("drogi", [
+        ({"landuse": "forest"}, ramka_osm(0, -1000, 1000, 0), True),
+        ({"highway": "primary", "name": "Główna"}, [(-500, -450), (2500, -450)], False),
+        ({"highway": "residential"}, [(250, -100), (250, -900)], False),
+        ({"railway": "rail"}, [(0, -1500), (2000, -1500)], False),
+        ({"railway": "rail", "service": "siding"}, [(0, -1510), (2000, -1510)], False),
+        ({"highway": "motorway", "tunnel": "yes"}, [(0, -420), (2000, -420)], False),
+        ({"highway": "service"}, [(0, -300), (100, -300)], False),
+        ({"highway": "footway"}, [(0, -310), (100, -310)], False),
+        ({"highway": "residential"}, [(3000, -100), (3000, -900)], False),
+    ])
+    same, z_siatka = os.path.join(TMP, "drogi.geojson"), os.path.join(TMP, "drogi_z_siatki.geojson")
+    plik_siatki = os.path.join(TMP, "siatka_do_drog.geojson")
+
+    with open(probka, "rb") as plik:
+        tresc = plik.read()
+
+    with patch.object(osm, "_zapytaj", return_value=tresc) as zapytaj, \
+            patch.object(osm.pobierz, "__defaults__", (None, os.path.join(TMP, "drogi"), osm.zapytanie_overpass)):
+        uruchom("symulatoruhi:drogi_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": same})
+        assert "building" not in zapytaj.call_args[0][1], zapytaj.call_args
+        uruchom("symulatoruhi:siatka_z_osm",
+                {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": plik_siatki, "DROGI": z_siatka})
+        assert "building" in zapytaj.call_args[0][1], zapytaj.call_args
+
+    m = Model()
+    with open(plik_siatki, encoding="utf-8") as plik:
+        m.importuj_z_qgis(plik.read(), plik_siatki, ziarno=1)
+
+    for sciezka in (same, z_siatka):
+        with open(sciezka, encoding="utf-8") as plik:
+            drogi = {d["klasa"]: d["punkty"] for d in wczytaj_drogi(plik.read(), m.georeferencja, m.n)}
+        assert set(drogi) == {"glowna", "lokalna", "kolej"}, drogi
+        # Sam algorytm dróg bierze zapas poza planszą, siatka przycina do planszy.
+        x = sorted(drogi["glowna"][::2])
+        assert (x[0] < 0 and x[1] > 20) if sciezka == same else x == [0, 20], drogi
+        assert drogi["glowna"][1::2] == [4.5, 4.5], drogi
+        assert sorted([drogi["lokalna"][:2], drogi["lokalna"][2:]]) == [[2.5, 1], [2.5, 9]], drogi
+
+    w = QgsVectorLayer(same, "drogi", "ogr")
+    StylDrog().postProcessLayer(w, None, None)
+    assert [k.value() for k in w.renderer().categories()] == list(KLASY)
+
+    for parametry, fragment in [({"UKLAD": "EPSG:4326"}, "metryczny"),
+                                ({"ZASIEG": f"{X0},{X0 + 50000},{Y0 - 100},{Y0} [{CRS}]"}, "najwyżej 10")]:
+        try:
+            uruchom("symulatoruhi:drogi_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": same, **parametry})
+        except Exception as blad:  # noqa: BLE001
+            assert fragment in str(blad), blad
+        else:
+            raise AssertionError("brak błędu")
+
+
 @test("zły wybór rastrów wysokości jest zgłaszany przed pobieraniem danych")
 def _():
     from unittest.mock import patch
@@ -620,10 +680,10 @@ def _():
     wtyczka.initGui()
 
     assert rejestr.algorithmById("symulatoruhi:siatka_z_warstw") is not None
-    assert iface.addPluginToMenu.call_count == 4
+    assert iface.addPluginToMenu.call_count == 5
 
     wtyczka.unload()
-    assert iface.removePluginMenu.call_count == 4
+    assert iface.removePluginMenu.call_count == 5
     assert rejestr.algorithmById("symulatoruhi:siatka_z_warstw") is None
 
 

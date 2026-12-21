@@ -4,6 +4,7 @@ import importlib.util
 import unittest
 
 from wspolne import PROJEKT
+from uhi.drogi import KLASY
 from uhi.teren import TYPY_TERENU
 
 _spec = importlib.util.spec_from_file_location("klasy_osm", PROJEKT / "qgis" / "symulator_uhi" / "klasy_osm.py")
@@ -71,6 +72,26 @@ class KlasyOsm(unittest.TestCase):
             with self.subTest(tagi=tagi):
                 wysokosc, dane = klasy.wysokosc_budynku(tagi, powierzchnia)
                 self.assertEqual((klasy.typ_budynku(tagi, wysokosc), dane), (typ, z_danych))
+
+
+class Drogi(unittest.TestCase):
+    def test_klasa_drogi_na_planszy(self):
+        for tagi, klasa in [
+            ({"highway": "motorway_link"}, "glowna"),
+            ({"highway": "tertiary"}, "zbiorcza"),
+            ({"highway": "residential"}, "lokalna"),
+            ({"railway": "rail"}, "kolej"),
+            ({"railway": "rail", "service": "yard"}, None),
+            ({"highway": "primary", "tunnel": "yes"}, None),
+            ({"highway": "service"}, None),
+            ({"highway": "footway"}, None),
+            ({"building": "yes"}, None),
+        ]:
+            self.assertEqual(klasy.klasa_drogi(tagi), klasa, tagi)
+
+    def test_symulator_zna_klasy_wtyczki(self):
+        self.assertEqual(tuple(klasy.KLASY_DROG), KLASY)
+        self.assertEqual(set(klasy.DROGI.values()), set(KLASY))
 
 
 if __name__ == "__main__":

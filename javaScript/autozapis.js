@@ -99,7 +99,7 @@ async function autozapisz() {
             tura: wynik.dane.tura,
             rozmiar: stan.rozmiar,
             nazwaMiasta: stan.nazwaMiasta,
-            dane: zPrzypieciami(wynik.dane),
+            dane: zDanymiStrony(wynik.dane),
             obszarBadany: stan.obszarBadany,
             warianty: stan.warianty
         }));

@@ -8,6 +8,7 @@ dzieli teren na pola 100 × 100 m i zapisuje plik, który otwierasz w symulatorz
 [Czego potrzebujesz](#czego-potrzebujesz) ·
 [Instalacja](#instalacja) ·
 [Szybki start](#szybki-start) ·
+[Drogi na planszy](#drogi-na-planszy) ·
 [Ustawienia formularza](#ustawienia-formularza) ·
 [Jak wtyczka rozpoznaje teren](#jak-wtyczka-rozpoznaje-teren) ·
 [Obszar poza Polską](#obszar-poza-polską) ·
@@ -91,6 +92,43 @@ Kliknij *🗺️ Import QGIS* albo *📂 Wczytaj* i wskaż zapisany plik. Pojawi
 komunikat „Zaimportowano siatkę z QGIS”. Obecna mapa zostanie zastąpiona, więc
 jeśli jest potrzebna, najpierw ją zapisz.
 
+## Drogi na planszy
+
+Ulice i tory narysowane na planszy ułatwiają rozpoznanie miejsc i dzielnic. Są
+tylko tłem: nie zmieniają pokrycia pól ani temperatur.
+
+**Dla miasta, które już masz:**
+
+1. W QGIS dodaj plik siatki tego miasta (`.geojson`), jeśli nie ma go na mapie.
+2. Wybierz *Wtyczki → Symulator UHI → Drogi z OpenStreetMap…*
+3. Przy polu *Obszar* kliknij małą strzałkę, wybierz *Oblicz z warstwy* i wskaż
+   siatkę. Jeśli nie masz już pliku siatki, narysuj prostokąt większy niż miasto:
+   symulator pokaże tylko drogi na planszy.
+4. Wybierz ten sam układ, w którym powstała siatka, i podaj plik wynikowy
+   `.geojson`, np. `C:\siatki\moje-miasto-drogi.geojson`. Kliknij *Uruchom*.
+5. W symulatorze wczytaj miasto, a potem kliknij *🛣️ Drogi → Wczytaj z pliku…*
+   nad mapą.
+
+**Dla nowego miasta:** formularz *Siatka z OpenStreetMap* ma na końcu pole *Drogi
+do nałożenia na planszę*. Podaj w nim drugi plik `.geojson`, a w symulatorze
+wczytaj najpierw siatkę, potem drogi.
+
+W menu *🛣️ Drogi* można je ukryć, pokazać albo usunąć. Są zapisywane razem z miastem
+i widać je na obrazie PNG mapy. Miasto musi pochodzić z siatki QGIS: miasto
+z generatora nie ma położenia w terenie.
+
+| Linia na planszy | W OpenStreetMap |
+|---|---|
+| najgrubsza | autostrady, drogi ekspresowe i główne (`motorway`, `trunk`, `primary`) |
+| średnia | `secondary`, `tertiary` |
+| cienka | ulice lokalne i deptaki |
+| przerywana | tory kolejowe |
+
+Drogi wewnętrzne, ścieżki, tunele i bocznice są pominięte. Symulator przyjmie też
+drogi z innego źródła, np. z BDOT10k: warstwę liniową zapisaną jako GeoJSON
+w układzie siatki. Grubość ustala tekstowe pole `klasa` (`glowna`, `zbiorcza`,
+`lokalna` albo `kolej`); bez niego wszystkie linie są cienkie.
+
 ## Ustawienia formularza
 
 | Pole | Co robi | Co zwykle wybrać |
@@ -102,6 +140,7 @@ jeśli jest potrzebna, najpierw ją zapisz.
 | nDSM, NMPT, NMT | raster z wysokościami, zamiast wysokości z OSM | zostaw puste |
 | Próg wysokości | pomija w rasterze obiekty niższe niż podana wartość | 2,5 m |
 | Siatka dla symulatora | plik wynikowy | `.geojson` |
+| Drogi do nałożenia na planszę | drugi plik, z ulicami i torami ([opis](#drogi-na-planszy)) | `.geojson` |
 
 *Oczko* to jedno pole 100 × 100 m.
 
@@ -227,6 +266,8 @@ Wszystkie ustawienia scenariusza opisuje
 | Symulator: „oczekiwano siatki 400, 1600, 3600 pól, w pliku jest 0” | Masz starszą wersję symulatora. Użyj przycisku *Import QGIS*. |
 | Symulator: „znane tylko …% pokrycia” | Utwórz siatkę ponownie i wybierz typ dla części bez klasy. |
 | Symulator: „ma bok … zamiast 100 m” | Plik zapisano w stopniach. Użyj pliku utworzonego przez wtyczkę, bez eksportowania go ponownie w WGS 84. |
+| Symulator: „drogi leżą poza planszą” | Wczytano inne miasto albo plik zapisano w stopniach. Użyj pliku utworzonego przez wtyczkę dla tego miasta. |
+| Symulator: „drogi są w układzie …” | Utwórz drogi ponownie i wybierz układ podany w komunikacie dla siatki. |
 | Na mapie widać stare dane OSM | Dane tego samego obszaru są pamiętane przez 24 godziny. |
 
 ## Ograniczenia

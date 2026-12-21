@@ -19,6 +19,7 @@ const ZAPAMIETANE_USTAWIENIA = {
     wykresyWidoczne: v => Array.isArray(v) && v.every(id => SERIE_MIASTA.some(s => s.id === id)),
     porownanieDelta: v => typeof v === "boolean",
     skladnikiPola: v => typeof v === "boolean",
+    drogiWidoczne: v => typeof v === "boolean",
     menuPrzyStarcie: v => typeof v === "boolean",
     liczbaTur: v => Number.isInteger(v) && v >= 1 && v <= CONFIG.MAKS_LICZBA_TUR
 };

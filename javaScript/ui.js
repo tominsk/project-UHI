@@ -536,6 +536,7 @@ function podlaczZdarzenia() {
     podlaczZdarzeniaZaznaczania();      // zaznaczanie.js
     podlaczZdarzeniaMapy();             // mapa.js
     podlaczZdarzeniaPrzypietych();      // przypiete.js
+    podlaczZdarzeniaDrog();             // drogi.js
     podlaczSchowek();                   // schowek.js
     podlaczPorownanie();                // porownanie.js
     podlaczUpuszczanie();
@@ -765,7 +766,7 @@ async function zapiszMiasto(zdarzenie) {
     if (wynik.ok) {
         stan.nazwaMiasta = nazwa;
         zaplanujAutozapis();             // nazwa jest też w autozapisie
-        pobierzPlik(nazwa + ".json", JSON.stringify(zPrzypieciami(wynik.dane)));
+        pobierzPlik(nazwa + ".json", JSON.stringify(zDanymiStrony(wynik.dane)));
         pokazKomunikat(t("saveDone", { nazwa: nazwa + ".json" }));
     }
 }
@@ -870,6 +871,7 @@ async function wczytajZapis(dane) {
     }
 
     stan.przypiete = odczytajPrzypiete(dane);
+    stan.drogi = odczytajDrogi(dane);
 
     wypelnijFormularzPokrycia();
     wypelnijFormularzParametrow();     // plik w wersji 5 ustawia też parametry
@@ -902,6 +904,11 @@ async function importujPlikQgis(zdarzenie) {
 }
 
 async function importujSiatke(tekst, nazwa) {
+    if (toPlikDrog(tekst)) {
+        await wczytajDrogi(tekst);       // drogi.js: nakładka na obecne miasto
+        return;
+    }
+
     if (!zgodaNaWczytanie(nazwa)) {
         return;
     }

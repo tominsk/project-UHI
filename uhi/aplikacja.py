@@ -9,6 +9,7 @@ from dataclasses import asdict
 
 from . import config, materialy, miasta, teren
 from .bledy import BladModelu
+from .drogi import wczytaj_drogi
 from .liczby import jest_calkowita
 from .losowanie import MAKS_ZIARNO
 from .model import Model
@@ -317,6 +318,7 @@ OPERACJE = {
 OPERACJE_BEZ_STANU = {
     "zapisz": _zapisz,
     "historiaPol": lambda m, pola: {"historia": _historia_pol(m, pola)},
+    "drogi": lambda m, tekst: {"drogi": wczytaj_drogi(tekst, m.georeferencja, m.n)},
     "podgladUdzialow": _podglad_udzialow,
     "sprawdzParametry": lambda m, zmiany: m.sprawdz_parametry(zmiany) and None,
     "turyDoRaportu": lambda m, ile, odObecnej=False: _tury_do_raportu(m, ile, odObecnej),

@@ -77,6 +77,26 @@ LINIE = {
     ("aeroway", "taxiway"): ("plaza", 15.0),
 }
 SZEROKOSC_PASA_M = 3.5
+
+# Drogi rysowane na planszy symulatora: klasa -> (nazwa, kolor i grubość [mm] linii w QGIS).
+# Klasy zna też symulator (uhi/drogi.py).
+KLASY_DROG = {
+    "glowna": ("Droga główna", "#7c2d12", 1.0),
+    "zbiorcza": ("Droga zbiorcza", "#9a3412", 0.7),
+    "lokalna": ("Ulica lokalna", "#1f2937", 0.35),
+    "kolej": ("Tory kolejowe", "#6d28d9", 0.35),
+}
+# (klucz, wartość) -> klasa. Drogi wewnętrzne (service) i ścieżki zasłoniłyby pola, więc ich nie ma.
+DROGI = {
+    ("highway", "motorway"): "glowna", ("highway", "motorway_link"): "glowna",
+    ("highway", "trunk"): "glowna", ("highway", "trunk_link"): "glowna",
+    ("highway", "primary"): "glowna", ("highway", "primary_link"): "glowna",
+    ("highway", "secondary"): "zbiorcza", ("highway", "secondary_link"): "zbiorcza",
+    ("highway", "tertiary"): "zbiorcza", ("highway", "tertiary_link"): "zbiorcza",
+    ("highway", "unclassified"): "lokalna", ("highway", "residential"): "lokalna",
+    ("highway", "living_street"): "lokalna", ("highway", "pedestrian"): "lokalna",
+    ("railway", "rail"): "kolej",
+}
 MAKS_SZEROKOSC_M = 100.0        # większe wartości width to błędy w danych
 
 # Budynki
@@ -151,6 +171,15 @@ def klasa_linii(tagi):
         return typ, szerokosc
 
     return None, 0.0
+
+
+def klasa_drogi(tagi):
+    """Klasa drogi na planszy (KLASY_DROG) albo None. Tunele i bocznice kolejowe są pomijane."""
+    if pod_ziemia(tagi) or (tagi.get("railway") == "rail" and tagi.get("service")):
+        return None
+
+    return next((DROGI[klucz, tagi[klucz]] for klucz in ("highway", "railway")
+                 if (klucz, tagi.get(klucz)) in DROGI), None)
 
 
 def wysokosc_budynku(tagi, powierzchnia):

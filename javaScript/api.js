@@ -66,6 +66,7 @@ async function wyslij(operacja, tresc) {
             stan.wynikWariantow = null;
             stan.nazwaMiasta = null;
             stan.przypiete = [];
+            stan.drogi = [];
         }
     }
 

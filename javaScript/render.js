@@ -713,6 +713,7 @@ function renderujMape() {
     });
 
     renderujDymekPola();                // mapa.js
+    renderujDrogi();                    // drogi.js
 
     el.terrainLegend.hidden = stan.widok !== "terrain";
     el.temperatureLegend.hidden = stan.widok !== "temperature";

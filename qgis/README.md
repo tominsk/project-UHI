@@ -30,6 +30,7 @@ Działają też w Model Designerze i w trybie wsadowym.
 | Algorytm | Wejście | Wynik |
 |---|---|---|
 | **Siatka z OpenStreetMap** | tylko obszar na mapie; dane pobiera wtyczka | siatka dla symulatora |
+| **Drogi z OpenStreetMap** | obszar siatki; dane pobiera wtyczka | linie ulic i torów z polem `klasa`, do narysowania na planszy symulatora |
 | **Siatka z warstw pokrycia** | po jednej warstwie na typ terenu (poligony; linie dostają szerokość) | siatka dla symulatora |
 | **Siatka z jednej warstwy z klasą** | jedna warstwa + pole klasy + przypisanie `kod=typ`; domyślnie kody **Urban Atlas 2018** | siatka dla symulatora |
 | **Wyniki symulacji na mapę** | `pola_koncowe.csv` z serii symulacji (`python -m uhi`) | oczka z ΔT średniej dobowej, dnia albo nocy (średnia, min, max po ziarnach), kolory jak w symulatorze |
@@ -57,6 +58,9 @@ Wysokość oczka (`wysokosc_mean`) to średnia z budynków ważona powierzchnią
 z tagu `height`, potem z liczby pięter × 3 m, a bez nich z szacunku (dom 6 m, hala
 8 m, inny budynek 12 m). Oczko bez budynków ma 0 m, także w lesie. Podany raster
 wysokości ma pierwszeństwo.
+
+Opcjonalny drugi wynik (`DROGI`) to ta sama warstwa dróg, którą tworzy osobny algorytm
+*Drogi z OpenStreetMap*. Symulator przelicza ją na pola planszy w `uhi/drogi.py`.
 
 Do zapytania trafia tylko prostokąt obszaru (serwery Overpass API). Mapy i wyniki
 z tych danych podpisuj „© autorzy OpenStreetMap” (licencja ODbL).
@@ -108,6 +112,7 @@ Zgodność typów terenu, wymiarów siatki i skali ΔT z symulatorem sprawdza te
 | `klasy_osm.py` | tagi OpenStreetMap → typ terenu, szerokość drogi, wysokość budynku (bez QGIS) |
 | `osm.py` | pobranie danych OSM (Overpass API) i geometrie według typu |
 | `alg_osm.py` | algorytm siatki z OSM, kolory typów terenu |
+| `alg_drogi.py` | algorytm dróg na planszę, grubości linii |
 | `alg_siatka.py` | algorytmy siatki (wspólna baza + dwa źródła pokrycia) |
 | `alg_wyniki.py` | algorytm wyników z kolorami ΔT |
 | `zgodnosc.py` | różnice API między QGIS 3.x i 4 |
