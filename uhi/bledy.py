@@ -71,6 +71,12 @@ KOMUNIKATY = {
     "importEmptyCell": "oczko #{nr} nie ma żadnego pokrycia (wszystkie udziały puste albo 0)",
     "importLowCoverage": "oczko #{nr} ma znane tylko {suma}% pokrycia (potrzeba co najmniej {min}%); "
                          "uzupełnij brakujące warstwy albo wypełnij część bez klasy wybranym typem",
+
+    "importRoadsNoGeoref": "ta mapa nie ma położenia w terenie; drogi można nałożyć tylko na miasto "
+                           "z siatki QGIS",
+    "importRoadsNoLines": "w pliku nie ma żadnych linii",
+    "importRoadsCrs": "drogi są w układzie {plik}, a siatka w {mapa}; utwórz warstwę dróg w układzie siatki",
+    "importRoadsOutside": "drogi leżą poza planszą — czy plik jest z tego miasta i w układzie siatki?",
 }
 
 

@@ -556,12 +556,39 @@ select {
     display: grid;
     grid-template-columns: repeat(var(--n), var(--cell-size));
     grid-auto-rows: var(--cell-size);
-    width: max-content;
-    margin: 0 auto;
     padding: 10px;
     background: var(--bg-bar);
     border-radius: 10px;
 }
+
+.board-frame {
+    position: relative;
+    width: max-content;
+    margin: 0 auto;
+}
+
+/* drogi (drogi.js) nad polami, dokładnie na siatce: 10px to padding planszy */
+#roadsLayer {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 12;
+    width: calc(100% - 20px);
+    height: calc(100% - 20px);
+    overflow: hidden;
+    fill: none;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+#roadsLayer.off { display: none; }
+
+#roadsMenu .menu-content {
+    left: 0;
+    right: auto;
+}
+
+#roadsMenu label { font-size: 14px; }
 
 .cell {
     position: relative;

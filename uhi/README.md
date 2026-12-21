@@ -87,7 +87,7 @@ except BladModelu as e:
 | `model.py` | klasa `Model`: temperatury, upływ czasu, statystyki |
 | `klimat.py`, `losowanie.py`, `liczby.py` | kalendarz, pogoda i anomalie; losowanie z ziarnem; zaokrąglanie |
 | `edycje.py`, `parametry.py` | edycja pól i dzielnic, cofanie; zmiana parametrów |
-| `zapis.py`, `importer.py` | plik mapy (z opisem wersji formatu), siatka z QGIS |
+| `zapis.py`, `importer.py`, `drogi.py` | plik mapy (z opisem wersji formatu), siatka z QGIS, drogi na planszę |
 | `serie.py` | serie symulacji ze scenariuszy |
 | `porownaj.py` | porównanie wyników serii dzielnica po dzielnicy |
 | `aplikacja.py` | operacje wywoływane ze strony i stan wysyłany do narysowania |

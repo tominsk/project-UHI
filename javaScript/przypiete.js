@@ -16,7 +16,12 @@ const nazwaPrzypiecia = p => p.nazwa || t("fieldNumber", { n: p.index });
 
 // --- zapis i odczyt ---
 
-const zPrzypieciami = dane => ({ ...dane, przypiete: stan.przypiete.map(({ index, nazwa }) => ({ index, nazwa })) });
+// Dane strony dopisywane do zapisu miasta: przypięcia i drogi (drogi.js).
+const zDanymiStrony = dane => ({
+    ...dane,
+    przypiete: stan.przypiete.map(({ index, nazwa }) => ({ index, nazwa })),
+    drogi: stan.drogi
+});
 
 // Plik mógł być zmieniony ręcznie: złe i powtórzone wpisy są pomijane.
 function odczytajPrzypiete(dane) {

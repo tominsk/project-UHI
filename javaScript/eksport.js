@@ -337,6 +337,8 @@ function mapaDoPng() {
         ctx.fillRect(margines + (i % n) * pole, gora + Math.floor(i / n) * pole, pole, pole);
     });
 
+    narysujDrogi(ctx, margines, gora, pole);
+
     ctx.strokeStyle = DRUK.drugi;
     ctx.lineWidth = 1;
     ctx.strokeRect(margines, gora, bok, bok);

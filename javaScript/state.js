@@ -64,6 +64,8 @@ const stan = {
     liczbaTur: 100,          // pole obok przycisku „Symuluj” (raport.js)
     menuPrzyStarcie: true,   // menu startowe po otwarciu strony (menu.js)
     przypiete: [],           // [{ index, nazwa, ukryte? }] — przypięte pola (przypiete.js); ukryte: bez linii na wykresie
+    drogi: [],               // [{ klasa, punkty }] — drogi z QGIS na planszy (drogi.js)
+    drogiWidoczne: true,
     nazwaMiasta: null,       // nazwa ostatniego zapisu albo wczytanego pliku, bez .json
     ostatniRzut: "-",
     rozmiarKomorki: CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[CONFIG.ROZMIAR_MIASTA]

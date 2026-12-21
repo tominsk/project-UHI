@@ -14,6 +14,7 @@ from qgis.core import (
 from qgis.PyQt.QtGui import QColor
 
 from . import osm, siatka
+from .alg_drogi import parametr_drog, zapisz_drogi
 from .alg_siatka import BazaSiatki
 from .typy import BOK_OCZKA_M, ID_TYPOW, KOLORY_TYPOW, NAZWY_TYPOW
 
@@ -49,6 +50,8 @@ class StylTerenu(QgsProcessingLayerPostProcessorInterface):
 class SiatkaZOsm(BazaSiatki):
     """Pokrycie terenu pobrane z OpenStreetMap."""
 
+    DROGI = "DROGI"
+
     def name(self):
         return "siatka_z_osm"
 
@@ -65,6 +68,8 @@ class SiatkaZOsm(BazaSiatki):
             "(siatka stanie na jego środku), a potem rozmiar siatki.\n"
             "2. Wynik zapisz do pliku .geojson.\n"
             "3. Wczytaj plik w symulatorze przyciskiem „Import QGIS”.\n\n"
+            "Drogi: druga, opcjonalna warstwa z ulicami i torami. Zapisz ją do osobnego pliku .geojson "
+            "i wczytaj w symulatorze po siatce (przycisk „Drogi” nad mapą).\n\n"
             "Teren mieszkaniowy i usługowy dostaje w każdym oczku typ od stojących tam "
             "budynków. Kolumna bez_klasy_pc pokazuje, ile oczka OSM nie opisuje; ta część "
             "dostaje typ z parametru (domyślnie łąka).\n\n"
@@ -78,6 +83,9 @@ class SiatkaZOsm(BazaSiatki):
     def initAlgorithm(self, config=None):
         self.dodaj_parametry_poczatkowe()
         self.dodaj_parametry_koncowe(linie=False, wypelnienie="meadow")
+        self.addParameter(parametr_drog(
+            self.DROGI, "Drogi do nałożenia na planszę (zapisz jako .geojson)", optional=True,
+        ))
 
     def geometrie_zrodlowe(self, parameters, context, crs, zasieg, szerokosc, feedback):
         oczka = siatka.oczka_siatki(
@@ -87,6 +95,7 @@ class SiatkaZOsm(BazaSiatki):
         try:
             sciezka = osm.pobierz(zasieg, crs, context, feedback)
             grupy, stat = osm.geometrie_osm(sciezka, crs, zasieg, oczka, context, feedback)
+            self._drogi = crs, osm.drogi_osm(sciezka, crs, zasieg, context, feedback)
         except osm.BladOsm as blad:
             raise QgsProcessingException(str(blad)) from blad
 
@@ -121,5 +130,11 @@ class SiatkaZOsm(BazaSiatki):
 
         if id_wyniku and context.willLoadLayerOnCompletion(id_wyniku):
             context.layerToLoadOnCompletionDetails(id_wyniku).setPostProcessor(StylTerenu.utworz())
+
+        if id_wyniku:
+            id_drog = zapisz_drogi(self, self.DROGI, parameters, context, *self._drogi, feedback)
+
+            if id_drog:
+                wynik[self.DROGI] = id_drog
 
         return wynik

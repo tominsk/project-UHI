@@ -39,6 +39,7 @@ const WYMAGANE_ELEMENTY = [
     "compareTitle", "compareEmpty", "compareContent", "compareDelta", "compareChart", "compareSeries", "compareCsv",
     "mapPng", "cityCsv",
     "pinMenu", "pinSummary", "pinList", "fieldPin", "fieldPinName", "fieldPinToggle",
+    "roadsMenu", "roadsShow", "roadsLoad", "roadsRemove", "roadsHint", "roadsInput", "roadsLayer",
     "selectMenu", "selectGroups", "clearSelection",
     "terrainLegend", "temperatureLegend", "districtsLegend", "toast",
     "analysisPanel", "fieldPanel", "chartsPanel", "expertPanel", "districtsPanel",

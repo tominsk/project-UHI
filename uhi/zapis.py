@@ -29,7 +29,8 @@ Wersje zapisu:
 Strona dopisuje do pliku "przypiete": [{ index, nazwa }] (javaScript/przypiete.js).
 To zakładki na mapie, a nie dane modelu, więc model pomija ten klucz. Dla tych pól
 plik ma też "historiaPol": { numer pola: [[tura, średnia, amplituda], ...] } — całą
-historię zamiast ostatnich tur (historia.py). Oba klucze są nieobowiązkowe.
+historię zamiast ostatnich tur (historia.py). "drogi": [{ klasa, punkty }] to drogi
+nałożone na planszę (drogi.py, javaScript/drogi.js). Wszystkie te klucze są nieobowiązkowe.
 """
 
 import json

@@ -457,6 +457,16 @@
                 <summary id="pinSummary" data-i18n-title="pinMenuTitle"></summary>
                 <div id="pinList" class="menu-content"></div>
             </details>
+            <!-- drogi z QGIS na planszy (drogi.js) -->
+            <details id="roadsMenu" class="menu">
+                <summary data-i18n="roadsMenu" data-i18n-title="roadsMenuTitle"></summary>
+                <div class="menu-content">
+                    <label><input type="checkbox" id="roadsShow"> <span data-i18n="roadsShow"></span></label>
+                    <button id="roadsLoad" type="button" data-i18n="roadsLoad"></button>
+                    <button id="roadsRemove" type="button" data-i18n="roadsRemove"></button>
+                    <p id="roadsHint" data-i18n="roadsHint"></p>
+                </div>
+            </details>
 
             <div id="paramsStatus" data-i18n-title="paramsStatusTitle" hidden></div>
         </div>
@@ -472,7 +482,10 @@
         <!-- mapa, a obok niej legenda widoku (tereny, ΔT albo dzielnice) -->
         <div class="map-row">
             <div id="mapViewport">
-                <div id="board"></div>
+                <div class="board-frame">
+                    <div id="board"></div>
+                    <svg id="roadsLayer" class="off" aria-hidden="true"></svg>
+                </div>
             </div>
             <div id="terrainLegend" class="map-legend"></div>
             <div id="temperatureLegend" class="map-legend" hidden></div>
@@ -820,6 +833,8 @@
 <input type="file" id="paramsInput" accept=".json,application/json" hidden>
 <input type="file" id="importInput" accept=".csv,.geojson,.json,text/csv,application/geo+json" hidden>
 
+<input type="file" id="roadsInput" accept=".geojson,.json,application/geo+json" hidden>
+
 <!-- Dane modelu z serwera w Pythonie (const DANE). Bez serwera strona nie działa. -->
 <script src="dane.js"></script>
 <script>
@@ -848,6 +863,7 @@
 <script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/mapa.js"></script>
 <script src="javaScript/przypiete.js"></script>
+<script src="javaScript/drogi.js"></script>
 <script src="javaScript/schowek.js"></script>
 <script src="javaScript/porownanie.js"></script>
 <script src="javaScript/eksport.js"></script>
