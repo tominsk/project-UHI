@@ -462,6 +462,8 @@ function renderujStatus() {
 
     el.selectedInfo.textContent = `${t("selectedFields")}: ${stan.zaznaczone.length}`;
     el.districtSelectedInfo.textContent = el.selectedInfo.textContent;
+    el.clearSelection.textContent = t("clearSelection", { n: stan.zaznaczone.length });
+    el.clearSelection.disabled = !stan.zaznaczone.length;
     el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;
 
     el.undoButton.disabled = !stan.moznaCofnac;
@@ -682,6 +684,9 @@ function renderujMape() {
     const obszar = new Set(stan.obszarBadany);
     const koloryDzielnic = new Map(stan.dzielnice.map(d => [d.id, d.kolor]));
     const komorki = el.board.children;
+
+    // Poświata wielu zaznaczonych pól zasłoniłaby mapę: zostaje sama ramka.
+    el.board.classList.toggle("many-selected", zaznaczone.size > CONFIG.MAKS_POL_Z_POSWIATA);
 
     stan.miasto.forEach((pole, index) => {
         const komorka = komorki[index];
