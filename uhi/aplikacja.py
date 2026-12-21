@@ -9,7 +9,7 @@ from dataclasses import asdict
 
 from . import config, materialy, miasta, teren
 from .bledy import BladModelu
-from .drogi import wczytaj_drogi
+from .drogi import drogi_z_siatki, wczytaj_drogi
 from .liczby import jest_calkowita
 from .losowanie import MAKS_ZIARNO
 from .model import Model
@@ -248,6 +248,7 @@ def _wczytaj(m, dane):
 
 def _importuj(m, tekst, nazwa=""):
     raport = m.importuj_z_qgis(tekst, nazwa)
+    raport["drogi"] = drogi_z_siatki(raport["drogi"], m.georeferencja, m.n)
     return {"raport": _klucze_js(raport)}
 
 

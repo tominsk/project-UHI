@@ -97,7 +97,12 @@ jeśli jest potrzebna, najpierw ją zapisz.
 Ulice i tory narysowane na planszy ułatwiają rozpoznanie miejsc i dzielnic. Są
 tylko tłem: nie zmieniają pokrycia pól ani temperatur.
 
-**Dla miasta, które już masz:**
+**Dla nowego miasta** nie trzeba nic robić: *Siatka z OpenStreetMap* zapisuje drogi
+w tym samym pliku co pola (kolumna `drogi`), a symulator rysuje je od razu po
+imporcie. W QGIS warstwa pokazuje tylko pola.
+
+**Dla siatki utworzonej wcześniej** najprościej utworzyć ją jeszcze raz. Jeśli masz
+już miasto ze zmianami, których nie chcesz stracić, dołóż do niego same drogi:
 
 1. W QGIS dodaj plik siatki tego miasta (`.geojson`), jeśli nie ma go na mapie.
 2. Wybierz *Wtyczki → Symulator UHI → Drogi z OpenStreetMap…*
@@ -108,10 +113,6 @@ tylko tłem: nie zmieniają pokrycia pól ani temperatur.
    `.geojson`, np. `C:\siatki\moje-miasto-drogi.geojson`. Kliknij *Uruchom*.
 5. W symulatorze wczytaj miasto, a potem kliknij *🛣️ Drogi → Wczytaj z pliku…*
    nad mapą.
-
-**Dla nowego miasta:** formularz *Siatka z OpenStreetMap* ma na końcu pole *Drogi
-do nałożenia na planszę*. Podaj w nim drugi plik `.geojson`, a w symulatorze
-wczytaj najpierw siatkę, potem drogi.
 
 W menu *🛣️ Drogi* można je ukryć, pokazać albo usunąć. Są zapisywane razem z miastem
 i widać je na obrazie PNG mapy. Miasto musi pochodzić z siatki QGIS: miasto
@@ -140,7 +141,6 @@ w układzie siatki. Grubość ustala tekstowe pole `klasa` (`glowna`, `zbiorcza`
 | nDSM, NMPT, NMT | raster z wysokościami, zamiast wysokości z OSM | zostaw puste |
 | Próg wysokości | pomija w rasterze obiekty niższe niż podana wartość | 2,5 m |
 | Siatka dla symulatora | plik wynikowy | `.geojson` |
-| Drogi do nałożenia na planszę | drugi plik, z ulicami i torami ([opis](#drogi-na-planszy)) | `.geojson` |
 
 *Oczko* to jedno pole 100 × 100 m.
 

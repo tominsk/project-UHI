@@ -219,6 +219,9 @@ class BazaSiatki(QgsProcessingAlgorithm):
         else:
             feedback.pushInfo("Bez danych o wysokości — symulator wylosuje wysokości z ziarna.")
         pola.append(pole("dominujacy", "string"))
+        drogi = self.drogi_w_oczkach(oczka)
+        if drogi is not None:
+            pola.append(pole("drogi", "string"))
 
         (ujscie, id_wyniku) = self.parameterAsSink(
             parameters, self.WYNIK, context, pola, Qgis.WkbType.Polygon, crs,
@@ -250,6 +253,7 @@ class BazaSiatki(QgsProcessingAlgorithm):
                 + [round(bez_klasy, 2)]
                 + ([] if wysokosci is None else [None if wysokosci[i] is None else round(wysokosci[i], 2)])
                 + [max(udzialy, key=udzialy.get) if udzialy else None]
+                + ([] if drogi is None else [drogi[i]])
             )
             ujscie.addFeature(obiekt)
 
@@ -264,6 +268,10 @@ class BazaSiatki(QgsProcessingAlgorithm):
         feedback.setProgress(100)
 
         return {self.WYNIK: id_wyniku}
+
+    def drogi_w_oczkach(self, oczka):
+        """Teksty kolumny „drogi” (osm.drogi_w_oczkach) albo None, gdy źródło nie ma dróg."""
+        return None
 
     def wysokosci(self, parameters, context, crs, zasieg, feedback):
         ndsm = self.parameterAsRasterLayer(parameters, self.NDSM, context)

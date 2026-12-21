@@ -1,7 +1,8 @@
 // =====================================================================
 // drogi.js — drogi z QGIS narysowane na planszy
 //
-// Plik z wtyczki QGIS („Drogi z OpenStreetMap”) wczytuje menu „Drogi” nad
+// Siatka z OpenStreetMap ma drogi w sobie i wczytują się razem z miastem.
+// Osobny plik z wtyczki QGIS („Drogi z OpenStreetMap”) wczytuje menu „Drogi” nad
 // mapą, a także „Import QGIS”, „Wczytaj” i upuszczenie pliku na stronie.
 // Współrzędne na pola planszy przelicza uhi/drogi.py.
 //

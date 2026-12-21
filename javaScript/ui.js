@@ -925,6 +925,12 @@ async function importujSiatke(tekst, nazwa) {
     const r = wynik.raport;
     const czesci = [t("importOk", { n: r.liczbaPol, ziarno: r.ziarno })];
 
+    stan.drogi = r.drogi;                // zapisane w siatce z OpenStreetMap
+
+    if (r.drogi.length) {
+        czesci.push(t("roadsLoaded"));
+    }
+
     if (r.przeskalowane) {
         const maks = fmt(r.maksOdchylenie, 1);
         czesci.push(t("importRescaled", {

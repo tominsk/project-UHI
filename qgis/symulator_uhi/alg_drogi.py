@@ -1,7 +1,7 @@
 """
 Algorytm „Drogi z OpenStreetMap”: linie ulic i torów, które symulator rysuje
 na planszy (uhi/drogi.py). Drogi są tylko tłem do czytania mapy, nie zmieniają
-pokrycia oczek. Tę samą warstwę tworzy przy okazji „Siatka z OpenStreetMap”.
+pokrycia oczek. „Siatka z OpenStreetMap” ma je już w sobie (kolumna drogi).
 """
 
 from qgis.core import (
@@ -57,10 +57,6 @@ class StylDrog(QgsProcessingLayerPostProcessorInterface):
         return StylDrog.instancja
 
 
-def parametr_drog(nazwa, opis, optional=False):
-    return QgsProcessingParameterFeatureSink(nazwa, opis, optional=optional)
-
-
 def zapisz_drogi(algorytm, nazwa, parameters, context, crs, drogi, feedback):
     """Zapisuje [(klasa, nazwa ulicy, geometria)] do ujścia; None, gdy użytkownik go nie chce."""
     pola = QgsFields()
@@ -109,6 +105,7 @@ class DrogiZOsm(QgsProcessingAlgorithm):
 
     def shortHelpString(self):
         return (
+            "Dla siatki, która powstała bez dróg. "
             "Pobiera z OpenStreetMap ulice i tory, które symulator narysuje na planszy. "
             "Siatka i temperatury się nie zmieniają.\n\n"
             "1. Przy polu „Obszar” kliknij małą strzałkę obok przycisku, wybierz „Oblicz z warstwy” "
@@ -129,7 +126,9 @@ class DrogiZOsm(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterCrs(
             self.UKLAD, "Układ siatki (metryczny)", defaultValue="EPSG:2180",
         ))
-        self.addParameter(parametr_drog(self.WYNIK, "Drogi dla symulatora (zapisz jako .geojson)"))
+        self.addParameter(QgsProcessingParameterFeatureSink(
+            self.WYNIK, "Drogi dla symulatora (zapisz jako .geojson)",
+        ))
 
     def processAlgorithm(self, parameters, context, feedback):
         crs = self.parameterAsCrs(parameters, self.UKLAD, context)

@@ -99,6 +99,7 @@ który wtyczka zapisuje.
 | `wiersz`, `kolumna` (albo `row`, `col`) | jedno z trzech | numer od 0; wiersz 0 = północ, kolumna 0 = zachód. Używane tylko, gdy nie ma geometrii ani `left/top/right/bottom` (wtedy mapa nie ma georeferencji) |
 | `<typ>` albo `<typ>_pc` | co najmniej jedna | udział typu terenu w oczku, % (albo ułamek 0–1 we wszystkich oczkach) |
 | `wysokosc`, `wysokosc_mean`, `height`, `height_mean`, `h_mean` | nie | wysokość, m |
+| `drogi` | nie | linie rysowane na planszy: `klasa x y x y …\|klasa …`, współrzędne w pełnych metrach w układzie siatki; zapisuje ją *Siatka z OpenStreetMap* |
 
 Nazwy kolumn nie zależą od wielkości liter. Inne kolumny są pomijane. Kolejność
 oczek w pliku nie ma znaczenia.

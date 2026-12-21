@@ -6,7 +6,8 @@ Jedno oczko siatki QGIS = jedno pole symulatora. Z każdego oczka importer bierz
   pokrycie  — kolumny nazwane jak typy terenu (park, block, ...) albo
               z końcówką _pc (QGIS: „Oblicz nakładanie się wektorów”), w %,
   wysokość  — kolumna wysokosc / wysokosc_mean / height / height_mean / h_mean;
-              bez tej kolumny wysokość jest losowana z ziarna.
+              bez tej kolumny wysokość jest losowana z ziarna,
+  drogi     — kolumna drogi (opcjonalna): linie do narysowania na planszy (drogi.py).
 
 Importer buduje zwykły zapis mapy i wczytuje go przez odtworz_stan() (zapis.py),
 więc błędny plik nie zmienia mapy. Instrukcja: docs/import-qgis.md.
@@ -271,6 +272,7 @@ class ImportMixin:
             "przeskalowane": przeskalowane,
             "maks_odchylenie": zaokraglij(maks_odchylenie, 2),
             "georeferencja": georeferencja,
+            "drogi": [a["drogi"] for a, _ in rekordy if isinstance(a.get("drogi"), str)],
         }
 
     def _ustal_polozenie(self, rekordy, nazwy, przecinek, n):

@@ -536,6 +536,7 @@ def _():
     from unittest.mock import patch
 
     from symulator_uhi.alg_drogi import StylDrog
+    from uhi.aplikacja import wykonaj
     from uhi.drogi import KLASY, wczytaj_drogi
 
     probka = plik_osm("drogi", [
@@ -549,8 +550,8 @@ def _():
         ({"highway": "footway"}, [(0, -310), (100, -310)], False),
         ({"highway": "residential"}, [(3000, -100), (3000, -900)], False),
     ])
-    same, z_siatka = os.path.join(TMP, "drogi.geojson"), os.path.join(TMP, "drogi_z_siatki.geojson")
-    plik_siatki = os.path.join(TMP, "siatka_do_drog.geojson")
+    same = os.path.join(TMP, "drogi.geojson")
+    pliki_siatki = [os.path.join(TMP, "siatka_do_drog" + k) for k in (".geojson", ".csv")]
 
     with open(probka, "rb") as plik:
         tresc = plik.read()
@@ -559,21 +560,27 @@ def _():
             patch.object(osm.pobierz, "__defaults__", (None, os.path.join(TMP, "drogi"), osm.zapytanie_overpass)):
         uruchom("symulatoruhi:drogi_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": same})
         assert "building" not in zapytaj.call_args[0][1], zapytaj.call_args
-        uruchom("symulatoruhi:siatka_z_osm",
-                {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": plik_siatki, "DROGI": z_siatka})
+        for plik_siatki in pliki_siatki:
+            uruchom("symulatoruhi:siatka_z_osm", {"ZASIEG": zasieg, "UKLAD": CRS, "WYNIK": plik_siatki})
         assert "building" in zapytaj.call_args[0][1], zapytaj.call_args
 
     m = Model()
-    with open(plik_siatki, encoding="utf-8") as plik:
-        m.importuj_z_qgis(plik.read(), plik_siatki, ziarno=1)
+    wyniki = []
 
-    for sciezka in (same, z_siatka):
-        with open(sciezka, encoding="utf-8") as plik:
-            drogi = {d["klasa"]: d["punkty"] for d in wczytaj_drogi(plik.read(), m.georeferencja, m.n)}
+    for plik_siatki in pliki_siatki:             # jeden plik: siatka i drogi
+        with open(plik_siatki, encoding="utf-8") as plik:
+            wyniki.append(wykonaj(m, "importuj", {"tekst": plik.read(), "nazwa": plik_siatki})["raport"]["drogi"])
+
+    with open(same, encoding="utf-8") as plik:
+        wyniki.append(wczytaj_drogi(plik.read(), m.georeferencja, m.n))
+
+    for nr, wynik in enumerate(wyniki):
+        assert len(wynik) == 3, wynik
+        drogi = {d["klasa"]: d["punkty"] for d in wynik}
         assert set(drogi) == {"glowna", "lokalna", "kolej"}, drogi
         # Sam algorytm dróg bierze zapas poza planszą, siatka przycina do planszy.
         x = sorted(drogi["glowna"][::2])
-        assert (x[0] < 0 and x[1] > 20) if sciezka == same else x == [0, 20], drogi
+        assert (x[0] < 0 and x[1] > 20) if nr == 2 else x == [0, 20], drogi
         assert drogi["glowna"][1::2] == [4.5, 4.5], drogi
         assert sorted([drogi["lokalna"][:2], drogi["lokalna"][2:]]) == [[2.5, 1], [2.5, 9]], drogi
 
