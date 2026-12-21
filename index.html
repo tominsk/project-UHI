@@ -60,6 +60,7 @@
             <button id="loadButton" data-i18n="load"></button>
             <button id="importButton" data-i18n="importQgis" data-i18n-title="importQgisTitle"></button>
             <button id="langButton"></button>
+            <button id="helpButton" data-i18n-title="helpTitle" aria-label="?">?</button>
         </div>
 
         <!-- praca zapisana przed odświeżeniem strony (autozapis.js) -->
@@ -114,6 +115,23 @@
                 <p id="coverageMessage" class="message" role="status"></p>
             </details>
 
+            <!-- właściwości skopiowane z zakładki „Pole” (schowek.js) -->
+            <details>
+                <summary data-i18n="pasteTitle"></summary>
+
+                <div id="pasteInfo" class="hint paste-info"></div>
+                <button id="pasteButton" data-i18n-title="pasteButtonTitle"></button>
+            </details>
+
+            <details>
+                <summary data-i18n="height"></summary>
+
+                <label for="heightInput" data-i18n="fieldHeightLabel"></label>
+                <input type="number" id="heightInput" min="0" step="any">
+                <button id="applyHeight" data-i18n="fieldHeightApply"></button>
+                <p id="heightMessage" class="message" role="status"></p>
+            </details>
+
             <details id="materialsSection">
                 <summary data-i18n="materialsTitle"></summary>
 
@@ -149,7 +167,7 @@
 
                 <input type="text" id="districtName" autocomplete="off">
 
-                <button id="createDistrict" data-i18n="createDistrict"></button>
+                <button id="createDistrict"></button>
             </details>
 
             <details>
@@ -158,6 +176,15 @@
                 <select id="districtSelect" data-i18n-title="districtAssignLabel"></select>
 
                 <button id="assignDistrict" data-i18n="assignDistrict"></button>
+
+                <!-- nazwa i kolor dzielnicy wybranej na liście -->
+                <div id="districtEdit" class="district-edit">
+                    <label for="districtRename" data-i18n="districtRenameLabel"></label>
+                    <input type="text" id="districtRename" autocomplete="off">
+                    <input type="color" id="districtColor" data-i18n-title="districtColor">
+                    <button id="districtRenameApply" data-i18n="districtRenameApply"></button>
+                </div>
+
                 <button id="deleteDistrict" class="danger" data-i18n="deleteDistrict"></button>
             </details>
 
@@ -344,8 +371,8 @@
                 </div>
             </details>
 
-            <details>
-                <summary data-i18n="variantsNewTitle"></summary>
+            <details id="variantForm">
+                <summary id="variantFormTitle"></summary>
 
                 <p class="hint" data-i18n="variantsNewHint"></p>
 
@@ -367,7 +394,8 @@
                 <label for="variantHeight" data-i18n="variantHeight"></label>
                 <input id="variantHeight" type="number" min="0" step="any">
 
-                <button id="variantAdd" data-i18n="variantAdd"></button>
+                <button id="variantAdd"></button>
+                <button id="variantCancel" data-i18n="variantCancel" hidden></button>
                 <p id="variantMessage" class="message" role="status"></p>
             </details>
 
@@ -545,6 +573,7 @@
             <div id="fieldPin" class="field-pin" hidden>
                 <input type="text" id="fieldPinName" autocomplete="off" data-i18n-title="pinNamePlaceholder">
                 <button id="fieldPinToggle" data-i18n-title="pinToggleTitle"></button>
+                <button id="fieldCopy" data-i18n="fieldCopy" data-i18n-title="fieldCopyTitle"></button>
             </div>
 
             <div id="fieldDetails"></div>
@@ -741,6 +770,15 @@
     </form>
 </dialog>
 
+<!-- skróty klawiszowe i mysz (skroty.js) -->
+<dialog id="helpDialog" aria-labelledby="helpDialogTitle">
+    <h2 id="helpDialogTitle" data-i18n="helpTitle"></h2>
+    <dl id="helpList" class="help-list"></dl>
+    <form method="dialog" class="dialog-buttons">
+        <button data-i18n="close"></button>
+    </form>
+</dialog>
+
 <input type="file" id="loadInput" accept=".json,.geojson,.csv,application/json,application/geo+json,text/csv" hidden>
 <input type="file" id="paramsInput" accept=".json,application/json" hidden>
 <input type="file" id="importInput" accept=".csv,.geojson,.json,text/csv,application/geo+json" hidden>
@@ -773,6 +811,7 @@
 <script src="javaScript/zaznaczanie.js"></script>
 <script src="javaScript/mapa.js"></script>
 <script src="javaScript/przypiete.js"></script>
+<script src="javaScript/schowek.js"></script>
 <script src="javaScript/porownanie.js"></script>
 <script src="javaScript/eksport.js"></script>
 <script src="javaScript/ui.js"></script>

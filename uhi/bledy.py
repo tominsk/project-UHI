@@ -21,6 +21,7 @@ KOMUNIKATY = {
     "fieldHeight": "wysokość musi być liczbą od 0 do {maks} m",
     "typDzielnicy": "nieznany typ dzielnicy „{typ}”",
     "dzielnica": "nie ma dzielnicy o id {id}",
+    "kolorDzielnicy": "kolor dzielnicy musi mieć postać #rrggbb",
     "pogoda": "nieznana pogoda: zachmurzenie „{zachmurzenie}”, wiatr „{wiatr}”",
 
     "wariantBrak": "podaj co najmniej jeden wariant",

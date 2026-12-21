@@ -51,10 +51,13 @@ function wybranaDzielnica() {
     return el.districtSelect.value === "" ? null : dzielnicaPoId(Number(el.districtSelect.value));
 }
 
+// Zaznaczone pola trafiają od razu do nowej dzielnicy; bez nich powstaje pusta.
 async function utworzDzielniceZFormularza() {
+    const liczbaPol = stan.zaznaczone.length;
     const wynik = await zapytaj("utworzDzielnice", {
         typ: el.districtTypeSelect.value,
-        nazwa: el.districtName.value
+        nazwa: el.districtName.value,
+        pola: stan.zaznaczone
     });
 
     if (!wynik.ok) {
@@ -62,12 +65,47 @@ async function utworzDzielniceZFormularza() {
     }
 
     const dzielnica = dzielnicaPoId(wynik.id);
+    const nazwa = etykietaDzielnicy(dzielnica);
 
     el.districtName.value = "";
+    wyczyscZaznaczenie();
     renderujWszystko();
     el.districtSelect.value = String(dzielnica.id);     // nowa dzielnica od razu wybrana do przypisania
+    renderujEdycjeDzielnicy();
 
-    pokazKomunikat(t("districtCreated", { nazwa: etykietaDzielnicy(dzielnica) }));
+    pokazKomunikat(liczbaPol
+        ? t("districtAssigned", { nazwa, n: liczbaPol })
+        : t("districtCreated", { nazwa }));
+}
+
+async function zmienWybranaDzielnice() {
+    const dzielnica = wybranaDzielnica();
+    const wynik = await zapytaj("zmienDzielnice", {
+        id: dzielnica.id, nazwa: el.districtRename.value, kolor: el.districtColor.value
+    });
+
+    if (!wynik.ok) {
+        pokazKomunikat(opisBledu(wynik), "error");
+        return;
+    }
+
+    renderujWszystko();
+    pokazKomunikat(t("districtChanged", { nazwa: etykietaDzielnicy(dzielnicaPoId(dzielnica.id)) }));
+}
+
+// Zakładka „Edycja”: jedna wysokość dla wszystkich zaznaczonych pól.
+async function zastosujWysokoscZaznaczonych() {
+    const tekst = el.heightInput.value.trim();
+    const liczbaPol = stan.zaznaczone.length;
+    const wynik = await zapytaj("wysokosc", { pola: stan.zaznaczone, wysokosc: tekst === "" ? null : Number(tekst) });
+
+    if (wynik.ok) {
+        renderujWszystko();
+    }
+
+    el.heightMessage.textContent = wynik.ok ? t("heightApplied", { n: liczbaPol })
+        : wynik.klucz === "brakZaznaczenia" ? t("noSelection") : opisBledu(wynik);
+    el.heightMessage.className = `message ${wynik.ok ? "ok" : "error"}`;
 }
 
 async function przypiszZaznaczoneDoDzielnicy() {
@@ -344,7 +382,22 @@ function podlaczZdarzenia() {
     el.assignDistrict.addEventListener("click", przypiszZaznaczoneDoDzielnicy);
     el.deleteDistrict.addEventListener("click", usunWybranaDzielnice);
 
+    el.districtSelect.addEventListener("change", renderujEdycjeDzielnicy);
+    el.districtRenameApply.addEventListener("click", zmienWybranaDzielnice);
+    el.districtRename.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Enter") {
+            zmienWybranaDzielnice();
+        }
+    });
+
     el.coverageRows.addEventListener("input", aktualizujSumePokrycia);
+
+    el.applyHeight.addEventListener("click", zastosujWysokoscZaznaczonych);
+    el.heightInput.addEventListener("keydown", (zdarzenie) => {
+        if (zdarzenie.key === "Enter") {
+            zastosujWysokoscZaznaczonych();
+        }
+    });
 
     // --- cofnij / ponów ---
 
@@ -483,7 +536,9 @@ function podlaczZdarzenia() {
     podlaczZdarzeniaZaznaczania();      // zaznaczanie.js
     podlaczZdarzeniaMapy();             // mapa.js
     podlaczZdarzeniaPrzypietych();      // przypiete.js
+    podlaczSchowek();                   // schowek.js
     podlaczPorownanie();                // porownanie.js
+    podlaczUpuszczanie();
     podlaczEksport();                   // eksport.js
 }
 
@@ -730,39 +785,74 @@ async function wczytajPlik(zdarzenie) {
     }
 
     try {
-        const tekst = await plik.text();
-
-        if (/\.csv$/i.test(plik.name)) {
-            await importujSiatke(tekst, plik.name);
-            return;
-        }
-
-        let dane;
-
-        try {
-            dane = JSON.parse(tekst);
-        } catch (blad) {
-            pokazBladWczytania({ klucz: "loadBadJson" });
-            return;
-        }
-
-        // Siatka z QGIS wybrana przyciskiem „Wczytaj” zamiast „Import QGIS”.
-        if (dane?.type === "FeatureCollection") {
-            await importujSiatke(tekst, plik.name);
-            return;
-        }
-
-        if (!zgodaNaWczytanie(plik.name)) {
-            return;
-        }
-
-        if (await wczytajZapis(dane)) {
-            stan.nazwaMiasta = nazwaPliku(plik.name) || null;
-            zmianaPoWczytaniu = numerZmiany;
-        }
+        await otworzPlik(plik);
     } finally {
         zdarzenie.target.value = "";
     }
+}
+
+// Zapisane miasto albo siatka z QGIS (CSV, GeoJSON): rozpoznawane po treści.
+async function otworzPlik(plik) {
+    const tekst = await plik.text();
+
+    if (/\.csv$/i.test(plik.name)) {
+        await importujSiatke(tekst, plik.name);
+        return;
+    }
+
+    let dane;
+
+    try {
+        dane = JSON.parse(tekst);
+    } catch (blad) {
+        pokazBladWczytania({ klucz: "loadBadJson" });
+        return;
+    }
+
+    if (dane?.type === "FeatureCollection") {
+        await importujSiatke(tekst, plik.name);
+        return;
+    }
+
+    if (!zgodaNaWczytanie(plik.name)) {
+        return;
+    }
+
+    if (await wczytajZapis(dane)) {
+        stan.nazwaMiasta = nazwaPliku(plik.name) || null;
+        zmianaPoWczytaniu = numerZmiany;
+    }
+}
+
+// Plik przeciągnięty z folderu i upuszczony gdziekolwiek na stronie.
+function podlaczUpuszczanie() {
+    const zPlikiem = zdarzenie => zdarzenie.dataTransfer?.types.includes("Files");
+    const podswietl = wlacz => document.body.classList.toggle("file-over", wlacz);
+
+    // Bez preventDefault przeglądarka otworzyłaby plik zamiast strony.
+    window.addEventListener("dragover", (zdarzenie) => {
+        if (zPlikiem(zdarzenie)) {
+            zdarzenie.preventDefault();
+            podswietl(!stronaZajeta());
+        }
+    });
+
+    window.addEventListener("dragleave", (zdarzenie) => {
+        if (!zdarzenie.relatedTarget) {       // kursor wyjechał z okna
+            podswietl(false);
+        }
+    });
+
+    window.addEventListener("drop", (zdarzenie) => {
+        if (zPlikiem(zdarzenie)) {
+            zdarzenie.preventDefault();
+            podswietl(false);
+
+            if (!stronaZajeta()) {
+                otworzPlik(zdarzenie.dataTransfer.files[0]);
+            }
+        }
+    });
 }
 
 // Zapisana mapa: z pliku albo z autozapisu (autozapis.js). Zwraca true, gdy się udało.

@@ -9,6 +9,7 @@
 
 const KOLORY_WARIANTOW = ["#e2e8f0", "#4ade80", "#60a5fa", "#f472b6", "#facc15", "#a78bfa",
                           "#fb923c", "#2dd4bf", "#f87171", "#a3e635", "#38bdf8"];
+const MAKS_NAZWA_WARIANTU = 40;
 const NAZWA_ODNIESIENIA = "odniesienie";          // jak w uhi/warianty.py
 
 // Przybliżony czas jednego przebiegu (wariant × ziarno), s: rozruch + tury.
@@ -101,7 +102,80 @@ function opisEdycji(edycja) {
     return czesci.join("; ");
 }
 
-function dodajWariant() {
+// Wariant wczytany do formularza przyciskiem ✎ (obiekt z stan.warianty) albo null.
+let edytowanyWariant = null;
+
+function wpiszDoFormularza(edycja = {}) {
+    for (const [id, pole] of Object.entries(el.wariantWejscia)) {
+        pole.value = edycja.pokrycie?.[id] ?? 0;
+    }
+
+    el.variantRoof.value = edycja.materialy?.dach ?? "";
+    el.variantPavement.value = edycja.materialy?.nawierzchnia ?? "";
+    el.variantFacade.value = edycja.materialy?.elewacja ?? "";
+    el.variantHeight.value = edycja.wysokosc ?? "";
+}
+
+function edytujWariant(wariant) {
+    edytowanyWariant = wariant;
+    el.variantName.value = wariant.nazwa;
+    wpiszDoFormularza(wariant.edycje[0]);
+    pokazKomunikatWariantu("");
+    renderujPanelWariantow();
+    el.variantForm.open = true;
+    el.variantName.focus();
+}
+
+function zakonczEdycjeWariantu() {
+    edytowanyWariant = null;
+    el.variantName.value = "";
+    wpiszDoFormularza();
+}
+
+// "Park" -> "Park (2)", a gdy taki już jest, "Park (3)"; mieści się w limicie długości.
+function nazwaKopii(nazwa) {
+    const podstawa = nazwa.replace(/ \(\d+\)$/, "");
+
+    for (let nr = 2; ; nr++) {
+        const koncowka = ` (${nr})`;
+        const kopia = podstawa.slice(0, MAKS_NAZWA_WARIANTU - koncowka.length) + koncowka;
+
+        if (!stan.warianty.some(w => w.nazwa === kopia)) {
+            return kopia;
+        }
+    }
+}
+
+function kopiujWariant(wariant) {
+    if (stan.warianty.length >= DANE.limityWariantow.warianty) {
+        pokazKomunikat(t("wariantZaDuzo", { maks: DANE.limityWariantow.warianty }), "error");
+        return;
+    }
+
+    const kopia = { nazwa: nazwaKopii(wariant.nazwa), edycje: structuredClone(wariant.edycje) };
+
+    stan.warianty.splice(stan.warianty.indexOf(wariant) + 1, 0, kopia);
+    zaplanujAutozapis();
+    edytujWariant(kopia);                // kopię robi się po to, żeby coś w niej zmienić
+}
+
+function usunWariant(wariant) {
+    if (wariant === edytowanyWariant) {
+        zakonczEdycjeWariantu();
+    }
+
+    stan.warianty = stan.warianty.filter(w => w !== wariant);
+    zaplanujAutozapis();
+    renderujPanelWariantow();
+}
+
+// „Dodaj wariant” albo, w trakcie edycji, „Zapisz zmiany”.
+function zatwierdzWariant() {
+    // Wczytane miasto albo przywrócona praca: edytowanego wariantu już nie ma.
+    if (edytowanyWariant && !stan.warianty.includes(edytowanyWariant)) {
+        edytowanyWariant = null;
+    }
+
     const nazwa = el.variantName.value.trim();
 
     if (!nazwa) {
@@ -109,12 +183,12 @@ function dodajWariant() {
         return;
     }
 
-    if (nazwa === NAZWA_ODNIESIENIA || stan.warianty.some(w => w.nazwa === nazwa)) {
+    if (nazwa === NAZWA_ODNIESIENIA || stan.warianty.some(w => w.nazwa === nazwa && w !== edytowanyWariant)) {
         pokazKomunikatWariantu(t("variantNameTaken", { nazwa }), "error");
         return;
     }
 
-    if (stan.warianty.length >= DANE.limityWariantow.warianty) {
+    if (!edytowanyWariant && stan.warianty.length >= DANE.limityWariantow.warianty) {
         pokazKomunikatWariantu(t("wariantZaDuzo", { maks: DANE.limityWariantow.warianty }), "error");
         return;
     }
@@ -126,10 +200,17 @@ function dodajWariant() {
         return;
     }
 
-    stan.warianty.push({ nazwa, edycje: [edycja] });
+    if (edytowanyWariant) {
+        Object.assign(edytowanyWariant, { nazwa, edycje: [edycja] });
+        zakonczEdycjeWariantu();
+        pokazKomunikatWariantu(t("variantSaved", { nazwa }), "ok");
+    } else {
+        stan.warianty.push({ nazwa, edycje: [edycja] });
+        el.variantName.value = "";
+        pokazKomunikatWariantu(t("variantAdded", { nazwa }), "ok");
+    }
+
     zaplanujAutozapis();
-    el.variantName.value = "";
-    pokazKomunikatWariantu(t("variantAdded", { nazwa }), "ok");
     renderujPanelWariantow();
 }
 
@@ -227,7 +308,11 @@ function renderujPanelWariantow() {
             ...Object.keys(MATERIALY[rodzaj]).map(id => ({ wartosc: id, etykieta: nazwaMaterialu(rodzaj, id) }))]);
     }
 
-    el.variantName.maxLength = 40;
+    const edycja = stan.warianty.includes(edytowanyWariant);
+    el.variantName.maxLength = MAKS_NAZWA_WARIANTU;
+    el.variantFormTitle.textContent = edycja ? t("variantEditTitle", { nazwa: edytowanyWariant.nazwa }) : t("variantsNewTitle");
+    el.variantAdd.textContent = t(edycja ? "variantSave" : "variantAdd");
+    el.variantCancel.hidden = !edycja;
     el.variantsTurns.max = String(DANE.limityWariantow.tury);
     aktualizujSumeWariantu();
 
@@ -235,20 +320,23 @@ function renderujPanelWariantow() {
     el.variantsListTitle.textContent = t("variantsListTitle", { n: stan.warianty.length });
     const wiersze = [nowyWezel("p", "variant-item reference", t("variantsReferenceLong"))];
 
-    stan.warianty.forEach((wariant, nr) => {
+    stan.warianty.forEach((wariant) => {
         const wiersz = nowyWezel("div", "variant-item");
         const opis = nowyWezel("div", "variant-text");
         opis.append(nowyWezel("strong", "", wariant.nazwa), nowyWezel("span", "", opisEdycji(wariant.edycje[0])));
 
-        const usun = nowyWezel("button", "variant-delete", "✕");
-        usun.title = t("variantDelete");
-        usun.addEventListener("click", () => {
-            stan.warianty.splice(nr, 1);
-            zaplanujAutozapis();
-            renderujPanelWariantow();
+        const przyciski = [["✎", "variantEdit", edytujWariant], ["⧉", "variantCopy", kopiujWariant],
+                           ["✕", "variantDelete", usunWariant]].map(([znak, klucz, dzialanie]) => {
+            const przycisk = nowyWezel("button", "variant-button", znak);
+            przycisk.type = "button";
+            przycisk.title = t(klucz);
+            przycisk.setAttribute("aria-label", `${t(klucz)}: ${wariant.nazwa}`);
+            przycisk.addEventListener("click", () => dzialanie(wariant));
+            return przycisk;
         });
 
-        wiersz.append(opis, usun);
+        wiersz.classList.toggle("edited", wariant === edytowanyWariant);
+        wiersz.append(opis, ...przyciski);
         wiersze.push(wiersz);
     });
 
@@ -369,7 +457,12 @@ function podlaczZdarzeniaWariantow() {
         renderujWszystko();
     });
 
-    el.variantAdd.addEventListener("click", dodajWariant);
+    el.variantAdd.addEventListener("click", zatwierdzWariant);
+    el.variantCancel.addEventListener("click", () => {
+        zakonczEdycjeWariantu();
+        pokazKomunikatWariantu("");
+        renderujPanelWariantow();
+    });
     el.variantCoverageRows.addEventListener("input", aktualizujSumeWariantu);
 
     el.variantsSeeds.addEventListener("input", renderujSzacunek);

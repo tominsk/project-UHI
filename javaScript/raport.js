@@ -82,18 +82,36 @@ async function symulujTury(przycisk, pole, zRaportem) {
     zaslona.className = "simulation-overlay";          // skroty.js: klawisze też czekają
     zaslona.style.cssText =
         "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);color:#fff;" +
-        "display:flex;align-items:center;justify-content:center;font-size:24px";
+        "display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-size:24px";
+    // Porcja tur jest krótka, więc przerwanie działa po chwili.
+    let przerwane = false;
+    const licznik = nowyWezel("div");
+    const przerwij = nowyWezel("button", "", t("simulationStop"));
+    const naEsc = (zdarzenie) => {
+        if (zdarzenie.key === "Escape") {
+            przerwij.click();
+        }
+    };
+
+    przerwij.type = "button";
+    przerwij.addEventListener("click", () => {
+        przerwane = true;
+        przerwij.disabled = true;
+    });
+    zaslona.append(licznik, przerwij);
+    document.addEventListener("keydown", naEsc);
     document.body.append(zaslona);
     przycisk.blur();
     pole.blur();        // żeby Enter nie uruchomił drugiej symulacji
+    przerwij.focus();
 
     const start = performance.now();
 
     try {
         const tury = [];
 
-        while (tury.length < liczbaTur) {
-            zaslona.textContent = `${tury.length} / ${liczbaTur}`;
+        while (tury.length < liczbaTur && !przerwane) {
+            licznik.textContent = `${tury.length} / ${liczbaTur}`;
 
             const wynik = await zapytaj("turyDoRaportu", {
                 ile: Math.min(TUR_NARAZ, liczbaTur - tury.length),
@@ -111,7 +129,8 @@ async function symulujTury(przycisk, pole, zRaportem) {
             return;
         }
 
-        if (zRaportem) {
+        // Przerwany raport nie byłby kompletny, więc plik nie powstaje.
+        if (zRaportem && !przerwane) {
             const bok = stan.rozmiar;
             pobierzCsv(
                 `raport_${bok}x${bok}_tury_${tury[0].ziarno}-${stan.tura}.csv`,
@@ -121,6 +140,11 @@ async function symulujTury(przycisk, pole, zRaportem) {
 
         renderujWszystko();
 
+        if (przerwane) {
+            pokazKomunikat(t("simulationStopped", { n: stan.tura }));
+            return;
+        }
+
         const sekundy = ((performance.now() - start) / 1000).toFixed(1);
         const tekst = stan.lang === "pl"
             ? (zRaportem ? "Raport gotowy" : "Symulacja gotowa")
@@ -128,6 +152,7 @@ async function symulujTury(przycisk, pole, zRaportem) {
         pokazKomunikat(`${tekst} (${sekundy} s)`);
     } finally {
         zaslona.remove();
+        document.removeEventListener("keydown", naEsc);
     }
 }
 

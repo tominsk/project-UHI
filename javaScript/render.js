@@ -167,7 +167,7 @@ function zastosujJezyk() {
         wezel.title = t(wezel.dataset.i18nTitle);
     });
 
-    [...el.coverageRows.querySelectorAll("label"), ...el.fieldCoverageRows.querySelectorAll("label"), ...el.generatorRows.querySelectorAll("label")].forEach((etykieta) => {
+    [...el.coverageRows.querySelectorAll("label"), ...el.fieldCoverageRows.querySelectorAll("label"), ...el.variantCoverageRows.querySelectorAll("label"), ...el.generatorRows.querySelectorAll("label")].forEach((etykieta) => {
         const teren = znajdzTeren(etykieta.dataset.terrain);
         etykieta.textContent = `${teren.ikona} ${nazwaTerenu(teren)}`;
     });
@@ -430,6 +430,26 @@ function renderujListeDzielnic() {
 
     wypelnijSelect(el.districtSelect, opcje);
     wypelnijSelect(el.fieldDistrict, [{ wartosc: "", etykieta: t("noDistrict") }, ...opcje.slice(1)]);
+    renderujEdycjeDzielnicy();
+}
+
+// Nazwa i kolor dzielnicy wybranej na liście. Formularz wypełnia się od nowa
+// tylko po zmianie dzielnicy albo jej danych: następna tura nie kasuje wpisanej nazwy.
+let wypelnionaDzielnica = "";
+
+function renderujEdycjeDzielnicy() {
+    const dzielnica = wybranaDzielnica();
+    const klucz = JSON.stringify(dzielnica);
+
+    el.districtEdit.hidden = !dzielnica;
+
+    if (dzielnica && klucz !== wypelnionaDzielnica) {
+        el.districtRename.value = dzielnica.nazwa;
+        el.districtColor.value = dzielnica.kolor;
+    }
+
+    el.districtRename.placeholder = t("districtNamePlaceholder");
+    wypelnionaDzielnica = klucz;
 }
 
 function wierszLegendy(kolor, opis) {
@@ -490,6 +510,9 @@ function renderujStatus() {
     el.districtSelectedInfo.textContent = el.selectedInfo.textContent;
     el.clearSelection.textContent = t("clearSelection", { n: stan.zaznaczone.length });
     el.clearSelection.disabled = !stan.zaznaczone.length;
+    el.createDistrict.textContent = stan.zaznaczone.length
+        ? t("createDistrictFromSelection", { n: stan.zaznaczone.length }) : t("createDistrict");
+    renderujSchowek();
     el.result.textContent = `${t("diceResult")}: ${stan.ostatniRzut}`;
 
     el.undoButton.disabled = !stan.moznaCofnac;

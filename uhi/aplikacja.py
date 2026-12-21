@@ -176,8 +176,19 @@ def _ponow(m):
     m.ponow()
 
 
-def _utworz_dzielnice(m, typ, nazwa=""):
-    return {"id": m.utworz_dzielnice(typ, nazwa).id}
+def _utworz_dzielnice(m, typ, nazwa="", pola=()):
+    return {"id": m.utworz_dzielnice(typ, nazwa, pola).id}
+
+
+def _zmien_dzielnice(m, id, nazwa, kolor):
+    m.zmien_dzielnice(id, nazwa, kolor)
+
+
+def _wklej(m, pola, wzor):
+    if not isinstance(wzor, dict) or set(wzor) != {"pokrycie", "materialy", "wysokosc"}:
+        raise ZleZapytanie("wzor: pokrycie, materialy, wysokosc")
+
+    m.wklej_pole(pola, **wzor)
 
 
 def _usun_dzielnice(m, id):
@@ -285,9 +296,11 @@ OPERACJE = {
     "pokrycie": lambda m, pola, pokrycie: m.zastosuj_pokrycie(pola, pokrycie),
     "materialy": lambda m, pola, zmiana: m.zmien_materialy(pola, zmiana),
     "wysokosc": lambda m, pola, wysokosc: m.zmien_wysokosc(pola, wysokosc),
+    "wklej": _wklej,
     "cofnij": _cofnij,
     "ponow": _ponow,
     "utworzDzielnice": _utworz_dzielnice,
+    "zmienDzielnice": _zmien_dzielnice,
     "usunDzielnice": _usun_dzielnice,
     "przypiszDzielnice": lambda m, pola, id: m.przypisz_dzielnice(pola, id),
     "pogoda": lambda m, zachmurzenie, wiatr: m.ustaw_klimat(zachmurzenie, wiatr),

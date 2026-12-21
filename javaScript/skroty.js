@@ -4,16 +4,19 @@
 //   Ctrl+Z              cofnij
 //   Ctrl+Y, Ctrl+Shift+Z  ponów
 //   Ctrl+S              zapisz miasto
+//   Ctrl+C, Ctrl+V      kopiuj pole z zakładki „Pole”, wklej do zaznaczonych
 //   N albo spacja       następna tura
 //   P                   przypnij albo odepnij pole z zakładki „Pole”
 //   1, 2, 3             widok: tereny, temperatura, dzielnice
+//   ?                   okienko z tą listą
 //   Esc                 wyczyść zaznaczenie (zaznaczanie.js)
 //
 // W polach formularza klawisze działają jak zwykle (poza Ctrl+S), a spacja
-// na przycisku naciska ten przycisk.
+// na przycisku naciska ten przycisk. Gdy na stronie jest zaznaczony tekst,
+// Ctrl+C kopiuje tekst. Nowy skrót dopisz też do POMOC (niżej).
 // =====================================================================
 
-const SKROTY_CTRL = { z: "undoButton", y: "redoButton", s: "saveButton" };
+const SKROTY_CTRL = { z: "undoButton", y: "redoButton", s: "saveButton", c: "fieldCopy", v: "pasteButton" };
 const SKROTY_WIDOKOW = { 1: "terrain", 2: "temperature", 3: "districts" };
 
 // Okienko albo trwająca symulacja: mapy nie można teraz zmieniać.
@@ -37,10 +40,19 @@ function obsluzSkrot(zdarzenie) {
             return;
         }
 
+        if (klawisz === "c" && String(window.getSelection())) {
+            return;
+        }
+
         zdarzenie.preventDefault();      // Ctrl+S: bez zapisywania strony przez przeglądarkę
 
         if (!zdarzenie.repeat && !stronaZajeta()) {
-            el[przycisk].click();
+            // Wyłączony przycisk „Wklej” milczy, a skrót mówi, czego brakuje.
+            if (klawisz === "v") {
+                wklejPole();
+            } else {
+                el[przycisk].click();
+            }
         }
 
         return;
@@ -56,6 +68,8 @@ function obsluzSkrot(zdarzenie) {
         if (!zdarzenie.repeat) {         // przytrzymany klawisz to jedna tura
             el.nextTurnButton.click();
         }
+    } else if (klawisz === "?") {
+        otworzPomoc();
     } else if (klawisz === "p" && !zdarzenie.repeat) {
         przelaczPrzypiecie();
     } else if (klawisz in SKROTY_WIDOKOW) {
@@ -63,6 +77,27 @@ function obsluzSkrot(zdarzenie) {
     }
 }
 
+// --- okienko „?” ---
+
+const POMOC = [                          // [klawisze albo mysz, klucz opisu]
+    ["Ctrl+Z", "undoTitle"], ["Ctrl+Y", "redoTitle"], ["Ctrl+S", "saveTitle"],
+    ["Ctrl+C", "fieldCopyTitle"], ["Ctrl+V", "pasteButtonTitle"],
+    ["N / helpSpace", "nextTurnTitle"], ["P", "pinToggleTitle"],
+    ["1", "viewTerrain"], ["2", "viewTemperature"], ["3", "viewDistricts"],
+    ["Esc", "clearSelectionTitle"], ["?", "helpTitle"],
+    ["helpLeft", "helpLeftText"], ["helpRight", "helpRightText"], ["helpWheel", "helpWheelText"], ["helpFile", "helpFileText"]
+];
+
+function otworzPomoc() {
+    // Opisy pochodzą z podpowiedzi przycisków, bez skrótu w nawiasie na końcu.
+    el.helpList.replaceChildren(...POMOC.flatMap(([klawisze, opis]) => [
+        nowyWezel("dt", "", klawisze.replace(/help\w+/, klucz => t(klucz))),
+        nowyWezel("dd", "", bezEmoji(t(opis)).replace(/ \([^()]*\)$/, ""))
+    ]));
+    el.helpDialog.showModal();
+}
+
 function podlaczSkroty() {
+    el.helpButton.addEventListener("click", otworzPomoc);
     document.addEventListener("keydown", obsluzSkrot);
 }
