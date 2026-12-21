@@ -58,10 +58,11 @@ const stan = {
     panel: "analysis",       // aktywna zakładka prawego panelu
     wykresyNalozone: false,  // zakładka "Wykresy": serie miasta na jednym wykresie
     wykresyWidoczne: ["srednia", "tlo", "max", "min"],   // serie na wykresie nałożonym
+    porownanieDelta: true,   // zakładka "Wykresy": przypięte pola jako ΔT, a nie temperatura
     skladnikiPola: false,    // zakładka "Panel ekspercki": składniki wybranego pola zamiast średniej miasta
     panelLewy: "edit",       // aktywna karta lewego panelu: "edit" | "districts" | "weather" | "generator" | "params"
     liczbaTur: 100,          // pole obok przycisku „Symuluj” (raport.js)
-    przypiete: [],           // [{ index, nazwa }] — przypięte pola (przypiete.js)
+    przypiete: [],           // [{ index, nazwa, ukryte? }] — przypięte pola (przypiete.js); ukryte: bez linii na wykresie
     nazwaMiasta: null,       // nazwa ostatniego zapisu albo wczytanego pliku, bez .json
     ostatniRzut: "-",
     rozmiarKomorki: CONFIG.DOMYSLNE_ROZMIARY_KOMORKI[CONFIG.ROZMIAR_MIASTA]

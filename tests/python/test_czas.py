@@ -150,9 +150,41 @@ class Czas(TestModelu):
         self.assertEqual([w["tura"] for w in m.historia_miasta], [0])
         self.assertEqual(len(m.miasto[0].historia), 1)
 
-        tury(m, 110)
-        self.assertEqual([w["tura"] for w in m.historia_miasta], list(range(11, 111)))
-        self.assertEqual([w["tura"] for w in m.miasto[0].historia], list(range(91, 111)))
+        m.config["MAKS_HISTORIA_MIASTA"] = 50
+        tury(m, 60)
+        self.assertEqual([w["tura"] for w in m.historia_miasta], list(range(11, 61)))
+        self.assertEqual([w["tura"] for w in m.miasto[0].historia], list(range(41, 61)))
+        self.assertEqual([w[0] for w in m.historia_pol.pole(0)], list(range(11, 61)))
+
+    def test_dluga_historia_pola(self):
+        m = model(314)
+        oczekiwane = []
+
+        for _ in range(30):
+            m.nastepna_tura()
+            p = m.miasto[7]
+            oczekiwane.append([m.tura, zaokraglij(p.temperatura, 2), zaokraglij(p.amplituda, 2)])
+
+        self.assertEqual(m.historia_pol.pole(7)[1:], oczekiwane)
+        m.resetuj_do_tury_zero()
+        self.assertEqual([w[0] for w in m.historia_pol.pole(7)], [0])
+
+    def test_dluga_historia_w_pliku_tylko_wybranych_pol(self):
+        m = model(314)
+        tury(m, 30)
+        plik = przez_plik(m)
+        plik["historiaPol"] = {"7": m.historia_pol.pole(7), "9999": [[1, 2, 3]], "x": 5, "8": [[1], "a", [-1, 2, 3]]}
+        b = odtworzony(plik)
+
+        self.assertEqual(b.historia_pol.pole(7), m.historia_pol.pole(7))
+        # Pozostałe pola: ostatnie tury z pliku, amplituda znana tylko dla bieżącej.
+        self.assertEqual([w[0] for w in b.historia_pol.pole(8)], list(range(11, 31)))
+        self.assertEqual([w[2] is None for w in b.historia_pol.pole(8)], [True] * 19 + [False])
+        self.assertEqual(przez_plik(b), przez_plik(m))
+
+        tury(m, 2)
+        tury(b, 2)
+        self.assertEqual(b.historia_pol.pole(7), m.historia_pol.pole(7))
 
     def test_historia_miasta_ma_min_srednia_max_i_tlo(self):
         m = model(314)

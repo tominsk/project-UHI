@@ -16,7 +16,7 @@ const nazwaPrzypiecia = p => p.nazwa || t("fieldNumber", { n: p.index });
 
 // --- zapis i odczyt ---
 
-const zPrzypieciami = dane => ({ ...dane, przypiete: stan.przypiete });
+const zPrzypieciami = dane => ({ ...dane, przypiete: stan.przypiete.map(({ index, nazwa }) => ({ index, nazwa })) });
 
 // Plik mógł być zmieniony ręcznie: złe i powtórzone wpisy są pomijane.
 function odczytajPrzypiete(dane) {
@@ -38,6 +38,7 @@ function poZmianiePrzypiec() {
     zaplanujAutozapis();
     renderujPrzypiete();
     renderujMape();
+    renderujPorownanie();
 }
 
 function odepnijPole(index) {

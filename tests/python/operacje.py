@@ -97,6 +97,7 @@ def _skrot(m):
 
 def wykonaj(przypadek, pelne=False):
     m = Model()
+    m.config["MAKS_HISTORIA_MIASTA"] = 100      # limit z czasu, gdy powstały wzorce
     kroki = [[_ocena(m, nazwa, argumenty), _skrot(m)] for nazwa, *argumenty in przypadek["operacje"]]
     zapis = m.serializuj_stan()
 

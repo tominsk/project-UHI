@@ -13,7 +13,11 @@ const WYKRES = {
     kolorLinii: "#4da6ff",
     kolorSiatki: "rgba(255,255,255,0.15)",
     kolorTekstu: "#cbd5e1",
-    liczbaPodzialek: 4
+    kolorOsi: "#ffffff",
+    czcionka: "10px sans-serif",
+    liczbaPodzialek: 4,
+    opisTury: tura => [String(tura)],    // wiersze podpisu osi X
+    liczba: tekst => tekst
 };
 
 // punkty: [{ tura, temperatura }] — jedna linia (historia pola).
@@ -30,7 +34,7 @@ function rysujWykres(canvas, punkty) {
 // (wykres wariantów liczy tury od własnego startu — tam bez daty).
 // Seria może mieć nazwę ("min", wariant) — pokazuje ją dymek.
 function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
-    canvas.punktyWykresu = [];          // dla dymka (podlaczDymkiWykresow)
+    canvas.wykres = { serie, znak, zDatami };       // dla eksportu (eksport.js)
 
     const dpr = window.devicePixelRatio || 1;
     const szer = canvas.clientWidth || 250;
@@ -42,6 +46,15 @@ function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
     const ctx = canvas.getContext("2d");
     ctx.scale(dpr, dpr);
 
+    // Punkty dla dymka (podlaczDymkiWykresow).
+    canvas.punktyWykresu = narysujWykres(ctx, szer, wys, serie, znak, WYKRES).map(p => ({ ...p, znak, zDatami }));
+    odswiezPrzyciskPng(canvas);
+}
+
+// Samo rysowanie, na ekran i do pliku. Zwraca położenia punktów:
+// [{ x, y, tura, wartosc, nazwa, kolor }]; [] = za mało danych. styl: jak WYKRES.
+function narysujWykres(ctx, szer, wys, serie, znak, styl) {
+    const punkty = [];
     const tury = [...new Set(serie.flatMap(s => s.punkty.map(p => p.tura)))].sort((a, b) => a - b);
 
     if (tury.length < 2) {
@@ -49,18 +62,18 @@ function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
         ctx.font = "12px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(t("chartNeedData"), szer / 2, wys / 2);
-        return;
+        return punkty;
     }
 
-    const m = WYKRES.margines;
+    const m = styl.margines;
     const lewo = m.lewy;
     const prawo = szer - m.prawy;
     const gora = m.gora;
     const dol = wys - m.dol;
 
     const wszystkie = serie.flatMap(s => s.punkty.map(p => p.wartosc));
-    let min = Math.min(...wszystkie);
-    let max = Math.max(...wszystkie);
+    let min = wszystkie.reduce((a, b) => Math.min(a, b));
+    let max = wszystkie.reduce((a, b) => Math.max(a, b));
 
     if (max - min < 1) {            // płaska linia: wyśrodkuj zamiast kleić do dołu
         const srodek = (max + min) / 2;
@@ -75,28 +88,28 @@ function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
 
     // --- siatka i podziałka osi Y (jednokrotnie) ---
 
-    ctx.font = "10px sans-serif";
+    ctx.font = styl.czcionka;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.lineWidth = 1;
 
-    for (let i = 0; i <= WYKRES.liczbaPodzialek; i++) {
-        const wartosc = max - ((max - min) * i) / WYKRES.liczbaPodzialek;
+    for (let i = 0; i <= styl.liczbaPodzialek; i++) {
+        const wartosc = max - ((max - min) * i) / styl.liczbaPodzialek;
         const py = y(wartosc);
 
-        ctx.strokeStyle = WYKRES.kolorSiatki;
+        ctx.strokeStyle = styl.kolorSiatki;
         ctx.beginPath();
         ctx.moveTo(lewo, py);
         ctx.lineTo(prawo, py);
         ctx.stroke();
 
-        ctx.fillStyle = WYKRES.kolorTekstu;
-        ctx.fillText((znak ? fmtZnak(wartosc) : fmt(wartosc)) + "°C", lewo - 6, py);
+        ctx.fillStyle = styl.kolorTekstu;
+        ctx.fillText(styl.liczba(znak ? fmtZnak(wartosc) : fmt(wartosc)) + "°C", lewo - 6, py);
     }
 
     // --- osie ---
 
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = styl.kolorOsi;
     ctx.beginPath();
     ctx.moveTo(lewo, gora);
     ctx.lineTo(lewo, dol);
@@ -110,30 +123,32 @@ function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
 
     const indeksyPodzialek = new Set();
 
-    for (let i = 0; i <= WYKRES.liczbaPodzialek; i++) {
-        indeksyPodzialek.add(Math.round((i * (tury.length - 1)) / WYKRES.liczbaPodzialek));
+    for (let i = 0; i <= styl.liczbaPodzialek; i++) {
+        indeksyPodzialek.add(Math.round((i * (tury.length - 1)) / styl.liczbaPodzialek));
     }
 
     for (const indeks of indeksyPodzialek) {
         const px = x(tury[indeks]);
 
-        ctx.strokeStyle = "#ffffff";
+        ctx.strokeStyle = styl.kolorOsi;
         ctx.beginPath();
         ctx.moveTo(px, dol);
         ctx.lineTo(px, dol + 4);
         ctx.stroke();
 
-        ctx.fillStyle = WYKRES.kolorTekstu;
-        ctx.fillText(String(tury[indeks]), px, dol + 6);
+        ctx.fillStyle = styl.kolorTekstu;
+        styl.opisTury(tury[indeks]).forEach((tekst, nr) => ctx.fillText(tekst, px, dol + 6 + nr * 17));
     }
 
     // --- linie i punkty pomiarowe ---
 
-    const promien = tury.length > 30 ? 2 : 3;
+    // Przy długiej historii kropki zlałyby się w grubą linię.
+    const promien = tury.length > 150 ? 0 : tury.length > 30 ? 2 : 3;
 
     for (const seria of serie) {
         ctx.strokeStyle = seria.kolor;
         ctx.lineWidth = 2;
+        ctx.lineJoin = "round";
         ctx.beginPath();
 
         seria.punkty.forEach((p, indeks) => {
@@ -148,16 +163,19 @@ function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
         ctx.fillStyle = seria.kolor;
 
         seria.punkty.forEach((p) => {
-            ctx.beginPath();
-            ctx.arc(x(p.tura), y(p.wartosc), promien, 0, Math.PI * 2);
-            ctx.fill();
+            const [px, py] = [x(p.tura), y(p.wartosc)];
 
-            canvas.punktyWykresu.push({
-                x: x(p.tura), y: y(p.wartosc), tura: p.tura, wartosc: p.wartosc,
-                nazwa: seria.nazwa, kolor: seria.kolor, znak, zDatami
-            });
+            if (promien) {
+                ctx.beginPath();
+                ctx.arc(px, py, promien, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            punkty.push({ x: px, y: py, tura: p.tura, wartosc: p.wartosc, nazwa: seria.nazwa, kolor: seria.kolor });
         });
     }
+
+    return punkty;
 }
 
 // ---------------------------------------------------------------------
@@ -263,12 +281,14 @@ const PROMIEN_TRAFIENIA = 8;     // px od środka kropki
 
 // Data tury miasta: tura 0 to data startowa, każda tura to jeden dzień
 // (uhi/klimat.py, kalendarz), więc liczymy wstecz od daty bieżącej tury.
-function dataTury(tura) {
+function dataTuryIso(tura) {
     const [r, m, d] = stan.kalendarz.data.split("-").map(Number);
     const dzien = new Date(Date.UTC(r, m - 1, d - (stan.tura - tura)));
 
-    return fmtData(dzien.toISOString().slice(0, 10), stan.lang);
+    return dzien.toISOString().slice(0, 10);
 }
+
+const dataTury = tura => fmtData(dataTuryIso(tura), stan.lang);
 
 function opisPunktu(p) {
     const wartosc = (p.znak ? fmtZnak(p.wartosc, 2) : fmt(p.wartosc, 2)) + "°C";

@@ -9,7 +9,7 @@ const TUR_NARAZ = 30;              // po tylu turach odświeża się licznik pos
 
 // Nazwa z tłumaczeń bez emoji (czytelniejsze dane w arkuszu / QGIS).
 function nazwaDoRaportu(klucz) {
-    return t(klucz).replace(/[\p{Extended_Pictographic}️‍]/gu, "").trim();
+    return bezEmoji(t(klucz));
 }
 
 // Liczba z przecinkiem dziesiętnym w wersji polskiej (polski Excel).
@@ -59,17 +59,8 @@ function zbudujCsv(wiersze) {
 }
 
 function pobierzCsv(nazwa, tekst) {
-    // BOM (﻿) — dzięki niemu Excel poprawnie czyta polskie znaki.
-    const url = URL.createObjectURL(new Blob(["﻿" + tekst], { type: "text/csv;charset=utf-8" }));
-    const odnosnik = document.createElement("a");
-
-    odnosnik.href = url;
-    odnosnik.download = nazwa;
-    document.body.append(odnosnik);
-    odnosnik.click();
-    odnosnik.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // BOM (\uFEFF): dzięki niemu Excel poprawnie czyta polskie znaki.
+    pobierzBlob(nazwa, new Blob(["\uFEFF" + tekst], { type: "text/csv;charset=utf-8" }));      // eksport.js
 }
 
 // Bez raportu: symulacja przesuwa się o tyle tur, ile wpisano (100 -> tura 100).

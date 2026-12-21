@@ -28,6 +28,7 @@ from . import config, losowanie, materialy, teren
 from .bledy import BladModelu
 from .edycje import EdycjeMixin, Pole
 from .importer import ImportMixin
+from .historia import HistoriaPol
 from .klimat import Klimat, KlimatMixin
 from .liczby import jest_calkowita, jest_liczba, zaokraglij
 from .losowanie import Strumien, nowe_ziarno, poprawne_ziarno
@@ -72,6 +73,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         self.temperatura_podmiejska = None   # °C; None = jeszcze nie policzona
         self.georeferencja = None            # tylko mapa z QGIS: {uklad, x0, y0, rozmiarPola}
         self.historia_miasta = []            # [{"tura", "temperatura", ...}], klucze: config.HISTORIA_MIASTA
+        self.historia_pol = HistoriaPol()    # długa historia każdego pola (historia.py)
         self.statystyki = None
         self.statystyki_dzielnic = None
         self.iteracje_rozruchu = 0
@@ -612,3 +614,8 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
             self.historia_miasta,
             {klucz: self.statystyki[pole] for klucz, pole in config.HISTORIA_MIASTA.items()},
             self.config["MAKS_HISTORIA_MIASTA"])
+
+        self._dopisz_historie_pol()
+
+    def _dopisz_historie_pol(self):
+        self.historia_pol.dopisz(self.tura, self.miasto, self.config["MAKS_HISTORIA_MIASTA"])

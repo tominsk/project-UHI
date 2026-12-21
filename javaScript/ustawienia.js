@@ -17,6 +17,7 @@ const ZAPAMIETANE_USTAWIENIA = {
     panelLewy: v => el.zakladkiLewe.some(p => p.dataset.leftPanel === v),
     wykresyNalozone: v => typeof v === "boolean",
     wykresyWidoczne: v => Array.isArray(v) && v.every(id => SERIE_MIASTA.some(s => s.id === id)),
+    porownanieDelta: v => typeof v === "boolean",
     skladnikiPola: v => typeof v === "boolean",
     liczbaTur: v => Number.isInteger(v) && v >= 1 && v <= CONFIG.MAKS_LICZBA_TUR
 };

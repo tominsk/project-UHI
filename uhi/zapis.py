@@ -27,7 +27,9 @@ Wersje zapisu:
   8        — jak 7 + pole.materialy.elewacja. Starsze pliki: "standard".
 
 Strona dopisuje do pliku "przypiete": [{ index, nazwa }] (javaScript/przypiete.js).
-To zakładki na mapie, a nie dane modelu, więc model pomija ten klucz.
+To zakładki na mapie, a nie dane modelu, więc model pomija ten klucz. Dla tych pól
+plik ma też "historiaPol": { numer pola: [[tura, średnia, amplituda], ...] } — całą
+historię zamiast ostatnich tur (historia.py). Oba klucze są nieobowiązkowe.
 """
 
 import json
@@ -320,6 +322,7 @@ class ZapisMixin:
         self.anomalie = anomalie
         self._nastepny_id_anomalii = len(anomalie) + 1
         self.historia_miasta = _poprawna_historia(dane.get("historiaMiasta"), [k for k in HISTORIA_MIASTA if k != "temperatura"])
+        self.historia_pol.wczytaj(miasto, dane.get("historiaPol"), self.config["MAKS_HISTORIA_MIASTA"])
         self._stos_cofnij = []
         self._stos_ponow = []
 
@@ -329,6 +332,7 @@ class ZapisMixin:
 
         if self.temperatura_podmiejska is not None and all(p.temperatura is not None for p in self.miasto):
             self.odswiez()
+            self._dopisz_historie_pol()
         else:
             for pole in self.miasto:
                 pole.temperatura = self.klimat_tla["srednia"]

@@ -72,7 +72,13 @@ async function wyslij(operacja, tresc) {
     return wynik;
 }
 
+// Rośnie z każdym nowym stanem modelu: dane pobierane osobno (porownanie.js)
+// wiedzą dzięki temu, że są nieaktualne.
+let numerStanu = 0;
+
 function przyjmijStan(nowy) {
+    numerStanu++;
+
     for (const pole of nowy.miasto) {
         pole.teren = znajdzTeren(pole.teren);
     }

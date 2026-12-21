@@ -54,3 +54,8 @@ function esc(tekst) {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
 }
+
+// "☀️ Dzień" -> "Dzień"
+function bezEmoji(tekst) {
+    return tekst.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").replace(/ +/g, " ").trim();
+}
