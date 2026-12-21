@@ -366,6 +366,8 @@ dobowej o maks. 0,35°C (normy miesięczne). Do zastąpienia krokiem godzinowym 
 
 **Wskaźniki:** pola z dniem upalnym (Tmax ≥ 30°C) i z nocą tropikalną
 (Tmin ≥ 20°C). „Przegrzane pola” nadal liczą się ze średniej dobowej.
+Zakładka „Wykresy” pokazuje przebieg średniej dobowej, dnia albo nocy
+(`historia_miasta`; mapy zapisane wcześniej mają w historii tylko średnią dobową).
 
 ## 5. Pokrycie terenu i klasy LCZ (C1–C2)
 

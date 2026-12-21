@@ -402,9 +402,9 @@
             <button id="temperatureViewButton" data-i18n="viewTemperature"></button>
             <button id="districtsViewButton" data-i18n="viewDistricts"></button>
             <div class="phase-controls" role="group" data-i18n-title="phaseTitle">
-                <button id="phaseMeanButton" data-i18n="phaseMean"></button>
-                <button id="phaseDayButton" data-i18n="phaseDay"></button>
-                <button id="phaseNightButton" data-i18n="phaseNight"></button>
+                <button data-pora="mean" data-i18n="phaseMean"></button>
+                <button data-pora="day" data-i18n="phaseDay"></button>
+                <button data-pora="night" data-i18n="phaseNight"></button>
             </div>
             <!-- zaznaczanie całych grup pól (zaznaczanie.js) -->
             <details id="selectMenu" class="menu">
@@ -603,6 +603,14 @@
 
             <h2 data-i18n="chartsTitle"></h2>
 
+            <!-- ta sama pora doby co na mapie (stan.poraDoby) -->
+            <div class="phase-switch" role="group" data-i18n-title="phaseTitle">
+                <button type="button" data-pora="mean" data-i18n="phaseMean"></button>
+                <button type="button" data-pora="day" data-i18n="phaseDay"></button>
+                <button type="button" data-pora="night" data-i18n="phaseNight"></button>
+            </div>
+            <p id="chartsPhaseHint" class="hint"></p>
+
             <label class="chart-toggle">
                 <input type="checkbox" id="chartsOverlay">
                 <span data-i18n="chartsOverlay"></span>
@@ -612,7 +620,7 @@
             <div id="cityCharts"></div>
 
             <div id="cityOverlay" hidden>
-                <h3 data-i18n="cityOverlayChart"></h3>
+                <h3 id="cityOverlayTitle"></h3>
                 <canvas id="cityOverlayChart"></canvas>
                 <div id="cityOverlaySeries" class="chart-series"></div>
             </div>

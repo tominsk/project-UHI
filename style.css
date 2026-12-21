@@ -345,8 +345,7 @@ select {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 12px 10px 0 70px;
-    flex-wrap: wrap;
+    padding: 12px 10px 0 88px;      /* miejsce na przyciski zoomu */
 }
 
 /* Średnia dobowa / dzień / noc: osobna grupa obok wyboru widoku */
@@ -622,6 +621,18 @@ canvas {
     margin-bottom: 12px;
 }
 
+.phase-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+}
+
+#chartsPhaseHint {
+    margin: 8px 0;
+    font-size: 13px;
+}
+
+.phase-switch button,
 .expert-switch button {
     padding: 6px 4px;
     font-size: 13px;

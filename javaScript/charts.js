@@ -163,21 +163,24 @@ function rysujWykresSerii(canvas, serie, znak = false, zDatami = true) {
 // ---------------------------------------------------------------------
 // Zakładka "Wykresy": cztery serie historii miasta (uhi/model.py,
 // _zapisz_historie). Osobno — każda na swoim wykresie i we własnej skali;
-// nałożone — na jednym wykresie, z wyborem serii.
+// nałożone — na jednym wykresie, z wyborem serii. Wszystkie pokazują średnią
+// dobową, dzień (maksimum dobowe) albo noc (minimum) — stan.poraDoby, jak mapa.
 // ---------------------------------------------------------------------
 
 const SERIE_MIASTA = [
-    { id: "srednia", pole: "temperatura", kolor: "#fbbf24", tytul: "cityTempChart", nazwa: "seriesAvg" },
-    { id: "tlo", pole: "tlo", kolor: "#4ade80", tytul: "cityBackgroundChart", nazwa: "seriesBackground" },
-    { id: "max", pole: "max", kolor: "#f87171", tytul: "cityMaxChart", nazwa: "seriesMax" },
-    { id: "min", pole: "min", kolor: "#38bdf8", tytul: "cityMinChart", nazwa: "seriesMin" }
+    { id: "srednia", pola: { mean: "temperatura", day: "dzien", night: "noc" }, kolor: "#fbbf24", tytul: "cityTempChart", nazwa: "seriesAvg" },
+    { id: "tlo", pola: { mean: "tlo", day: "dzienTlo", night: "nocTlo" }, kolor: "#4ade80", tytul: "cityBackgroundChart", nazwa: "seriesBackground" },
+    { id: "max", pola: { mean: "max", day: "dzienMax", night: "nocMax" }, kolor: "#f87171", tytul: "cityMaxChart", nazwa: "seriesMax" },
+    { id: "min", pola: { mean: "min", day: "dzienMin", night: "nocMin" }, kolor: "#38bdf8", tytul: "cityMinChart", nazwa: "seriesMin" }
 ];
 
 // Punkty serii z historii miasta; wpisy bez tej wartości (starszy zapis) pomija.
 function punktySeriiMiasta(seria) {
+    const pole = seria.pola[stan.poraDoby];
+
     return stan.historiaMiasta
-        .filter(w => typeof w[seria.pole] === "number")
-        .map(w => ({ tura: w.tura, wartosc: w[seria.pole] }));
+        .filter(w => typeof w[pole] === "number")
+        .map(w => ({ tura: w.tura, wartosc: w[pole] }));
 }
 
 // Buduje raz: nagłówek + canvas na serię (osobno) i pola wyboru serii (nałożone).
@@ -216,10 +219,14 @@ function renderujWykresyMiasta() {
     el.cityCharts.hidden = nalozone;
     el.cityOverlay.hidden = !nalozone;
 
+    const pora = t(TEKSTY_PORY[stan.poraDoby]);
+    el.chartsPhaseHint.textContent = t(TEKSTY_PORY[stan.poraDoby] + "Hint");
+    el.cityOverlayTitle.textContent = `${t("cityOverlayChart")} · ${pora}`;
+
     // Podpisy przy każdym renderze: zmiana języka nie buduje wykresów od nowa.
     el.cityCharts.querySelectorAll("h3").forEach((naglowek) => {
         const seria = SERIE_MIASTA.find(s => s.id === naglowek.dataset.seria);
-        naglowek.lastChild.textContent = t(seria.tytul);
+        naglowek.lastChild.textContent = `${t(seria.tytul)} · ${pora}`;
     });
 
     el.cityOverlaySeries.querySelectorAll("label").forEach((etykieta, nr) => {

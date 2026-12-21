@@ -71,7 +71,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
         self.anomalie = []                   # anomalie wywołane ręcznie
         self.temperatura_podmiejska = None   # °C; None = jeszcze nie policzona
         self.georeferencja = None            # tylko mapa z QGIS: {uklad, x0, y0, rozmiarPola}
-        self.historia_miasta = []            # [{"tura", "temperatura", "min", "max", "tlo"}]; temperatura = średnia
+        self.historia_miasta = []            # [{"tura", "temperatura", ...}], klucze: config.HISTORIA_MIASTA
         self.statystyki = None
         self.statystyki_dzielnic = None
         self.iteracje_rozruchu = 0
@@ -495,6 +495,10 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
             "tropikalne": tropikalne,                   # pola z nocą tropikalną
             "min": self.miasto[najchlodniejsze].temperatura,
             "max": self.miasto[najcieplejsze].temperatura,
+            "min_dnia": min(self.miasto[i].temperatura_dnia for i in indeksy),
+            "max_dnia": max(self.miasto[i].temperatura_dnia for i in indeksy),
+            "min_nocy": min(self.miasto[i].temperatura_nocy for i in indeksy),
+            "max_nocy": max(self.miasto[i].temperatura_nocy for i in indeksy),
             "min_indeks": najchlodniejsze,
             "max_indeks": najcieplejsze,
             "przegrzane": przegrzane,
@@ -604,10 +608,7 @@ class Model(KlimatMixin, EdycjeMixin, ParametryMixin, ZapisMixin, ImportMixin, M
             self._dodaj_do_historii(
                 pole.historia, {"temperatura": pole.temperatura}, self.config["MAKS_HISTORIA_POLA"])
 
-        # Miasto: średnia (temperatura), najzimniejsze i najcieplejsze pole,
-        # tło = teren podmiejski (temperatura odniesienia).
-        s = self.statystyki
         self._dodaj_do_historii(
             self.historia_miasta,
-            {"temperatura": s["srednia"], "min": s["min"], "max": s["max"], "tlo": s["odniesienie"]},
+            {klucz: self.statystyki[pole] for klucz, pole in config.HISTORIA_MIASTA.items()},
             self.config["MAKS_HISTORIA_MIASTA"])

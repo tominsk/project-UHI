@@ -33,6 +33,7 @@ from dataclasses import asdict
 
 from . import losowanie
 from .bledy import BladModelu
+from .config import HISTORIA_MIASTA
 from .edycje import Dzielnica, Pole, kolejny_numer, wybierz_kolor
 from .klimat import Klimat, poprawna_data, w_kalendarzu
 from .liczby import bez_ulamka, jest_calkowita, jest_liczba
@@ -315,7 +316,7 @@ class ZapisMixin:
         )
         self.anomalie = anomalie
         self._nastepny_id_anomalii = len(anomalie) + 1
-        self.historia_miasta = _poprawna_historia(dane.get("historiaMiasta"), ("min", "max", "tlo"))
+        self.historia_miasta = _poprawna_historia(dane.get("historiaMiasta"), [k for k in HISTORIA_MIASTA if k != "temperatura"])
         self._stos_cofnij = []
         self._stos_ponow = []
 

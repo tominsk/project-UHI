@@ -159,9 +159,13 @@ class Czas(TestModelu):
         tury(m, 3)
         s, wpis = m.statystyki, m.historia_miasta[-1]
 
-        self.assertEqual(wpis, {"tura": 3, "temperatura": zaokraglij(s["srednia"], 2),
-                                "min": zaokraglij(s["min"], 2), "max": zaokraglij(s["max"], 2),
-                                "tlo": zaokraglij(s["odniesienie"], 2)})
+        oczekiwane = {"temperatura": s["srednia"], "min": s["min"], "max": s["max"], "tlo": s["odniesienie"]}
+        dni, noce = ([getattr(p, pole) for p in m.miasto] for pole in ("temperatura_dnia", "temperatura_nocy"))
+        oczekiwane.update({"dzien": s["srednia_dnia"], "dzienMin": min(dni), "dzienMax": max(dni),
+                           "dzienTlo": s["odniesienie_dnia"], "noc": s["srednia_nocy"], "nocMin": min(noce),
+                           "nocMax": max(noce), "nocTlo": s["odniesienie_nocy"]})
+
+        self.assertEqual(wpis, {"tura": 3, **{k: zaokraglij(v, 2) for k, v in oczekiwane.items()}})
         self.assertEqual(odtworzony(przez_plik(m)).historia_miasta, m.historia_miasta)
 
         # Starszy zapis: tylko tura i temperatura — wczytuje się bez min/max/tła.

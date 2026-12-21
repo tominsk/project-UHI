@@ -54,7 +54,7 @@ const stan = {
     wynikWariantow: null,    // odpowiedź operacji "warianty" + { ziarna, tury, obszar }
     aktywnePole: null,       // ostatnio kliknięte pole (pokazywane w panelu "Pole")
     widok: "terrain",        // "terrain" | "temperature" | "districts"
-    poraDoby: "mean",        // temperatura na mapie: "mean" | "day" | "night"
+    poraDoby: "mean",        // temperatura na mapie i wykresach miasta: "mean" | "day" | "night"
     panel: "analysis",       // aktywna zakładka prawego panelu
     wykresyNalozone: false,  // zakładka "Wykresy": serie miasta na jednym wykresie
     wykresyWidoczne: ["srednia", "tlo", "max", "min"],   // serie na wykresie nałożonym

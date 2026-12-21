@@ -401,13 +401,14 @@ function podlaczZdarzenia() {
         renderujMape();
     });
 
-    for (const [przycisk, pora] of [[el.phaseMeanButton, "mean"], [el.phaseDayButton, "day"], [el.phaseNightButton, "night"]]) {
+    el.przyciskiPory.forEach((przycisk) => {
         przycisk.addEventListener("click", () => {
-            stan.poraDoby = pora;
+            stan.poraDoby = przycisk.dataset.pora;
             renderujStatus();
             renderujMape();
+            renderujWykresyMiasta();
         });
-    }
+    });
 
     el.zoomIn.addEventListener("click", () => zmienZoom(1));
     el.zoomOut.addEventListener("click", () => zmienZoom(-1));
