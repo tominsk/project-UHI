@@ -157,10 +157,10 @@ function rysujWykresSerii(canvas, serie, znak = false) {
 // ---------------------------------------------------------------------
 
 const SERIE_MIASTA = [
-    { id: "min", pole: "min", kolor: "#38bdf8", tytul: "cityMinChart", nazwa: "seriesMin" },
     { id: "srednia", pole: "temperatura", kolor: "#fbbf24", tytul: "cityTempChart", nazwa: "seriesAvg" },
+    { id: "tlo", pole: "tlo", kolor: "#4ade80", tytul: "cityBackgroundChart", nazwa: "seriesBackground" },
     { id: "max", pole: "max", kolor: "#f87171", tytul: "cityMaxChart", nazwa: "seriesMax" },
-    { id: "tlo", pole: "tlo", kolor: "#4ade80", tytul: "cityBackgroundChart", nazwa: "seriesBackground" }
+    { id: "min", pole: "min", kolor: "#38bdf8", tytul: "cityMinChart", nazwa: "seriesMin" }
 ];
 
 // Punkty serii z historii miasta; wpisy bez tej wartości (starszy zapis) pomija.
