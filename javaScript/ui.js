@@ -760,27 +760,34 @@ async function wczytajPlik(zdarzenie) {
             return;
         }
 
-        const wynik = await zapytaj("wczytaj", { dane });
-
-        if (!wynik.ok) {
-            pokazBladWczytania(wynik);
-            return;
-        }
-
-        wypelnijFormularzPokrycia();
-        wypelnijFormularzParametrow();     // plik w wersji 5 ustawia też parametry
-        renderujListeMaterialow();
-        renderujLegende();
-        renderujWszystko();
-
-        pokazKomunikat(
-            wynik.naprawione
-                ? t("loadFixed", { n: stan.tura, fixed: wynik.naprawione })
-                : t("loadOk", { n: stan.tura })
-        );
+        await wczytajZapis(dane);
     } finally {
         zdarzenie.target.value = "";
     }
+}
+
+// Zapisana mapa: z pliku albo z autozapisu (autozapis.js). Zwraca true, gdy się udało.
+async function wczytajZapis(dane) {
+    const wynik = await zapytaj("wczytaj", { dane });
+
+    if (!wynik.ok) {
+        pokazBladWczytania(wynik);
+        return false;
+    }
+
+    wypelnijFormularzPokrycia();
+    wypelnijFormularzParametrow();     // plik w wersji 5 ustawia też parametry
+    renderujListeMaterialow();
+    renderujLegende();
+    renderujWszystko();
+
+    pokazKomunikat(
+        wynik.naprawione
+            ? t("loadFixed", { n: stan.tura, fixed: wynik.naprawione })
+            : t("loadOk", { n: stan.tura })
+    );
+
+    return true;
 }
 
 // Siatka z QGIS (CSV / GeoJSON) -> nowa mapa w turze 0 (uhi/importer.py).

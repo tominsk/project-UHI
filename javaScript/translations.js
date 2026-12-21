@@ -443,11 +443,17 @@ const texts = {
         manualWeather: "(ręcznie)",
 
         // zapis / odczyt
+        restoreInfo: "Masz niedokończoną pracę z {czas}: mapa {n} × {n}, tura {tura}.",
+        restoreButton: "Przywróć",
+        discardButton: "Odrzuć",
+        confirmRestore: "Przywrócić zapisaną pracę?\nZastąpi obecną mapę, historię i listę wariantów.",
+        confirmDiscard: "Usunąć tę zapisaną pracę?\nTej operacji nie można cofnąć.",
+        autosaveError: "Autozapis nie działa. Zapisz pracę do pliku przyciskiem „Zapisz”.",
         loadOk: "Wczytano mapę (tura {n}).",
         loadFixed: "Wczytano mapę (tura {n}). Naprawiono pola o niepoprawnym pokryciu: {fixed}.",
         // połączenie z modelem (api.js, uhi/serwer.py)
         serwerBrak: "Brak połączenia z modelem. Sprawdź, czy okno programu w Pythonie jest otwarte.",
-        serwerSesja: "Program w Pythonie został uruchomiony ponownie. Odśwież stronę, żeby zacząć nową symulację.",
+        serwerSesja: "Program w Pythonie został uruchomiony ponownie. Odśwież stronę, a potem kliknij „Przywróć” u góry, żeby wrócić do swojej pracy.",
         serwerBlad: "Błąd programu: {komunikat}",
 
         loadErrorPrefix: "Nie udało się wczytać pliku",
@@ -950,10 +956,16 @@ const texts = {
         randomClimateTitle: "Restore random weather (from the simulation seed)",
         manualWeather: "(manual)",
 
+        restoreInfo: "You have unfinished work from {czas}: map {n} × {n}, turn {tura}.",
+        restoreButton: "Restore",
+        discardButton: "Discard",
+        confirmRestore: "Restore the saved work?\nIt will replace the current map, history and variant list.",
+        confirmDiscard: "Delete this saved work?\nThis cannot be undone.",
+        autosaveError: "Autosave is not working. Save your work to a file with the Save button.",
         loadOk: "Map loaded (turn {n}).",
         loadFixed: "Map loaded (turn {n}). Fixed fields with invalid coverage: {fixed}.",
         serwerBrak: "No connection to the model. Check that the Python program window is open.",
-        serwerSesja: "The Python program was restarted. Refresh the page to start a new simulation.",
+        serwerSesja: "The Python program was restarted. Refresh the page, then click Restore at the top to return to your work.",
         serwerBlad: "Program error: {komunikat}",
 
         loadErrorPrefix: "Could not load the file",

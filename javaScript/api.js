@@ -52,6 +52,10 @@ async function wyslij(operacja, tresc) {
         return wynik;
     }
 
+    if (wynik.stan || operacja === "turyDoRaportu") {
+        zaplanujAutozapis();                 // autozapis.js
+    }
+
     if (wynik.stan) {
         przyjmijStan(wynik.stan);
 

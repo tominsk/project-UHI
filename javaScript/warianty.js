@@ -127,6 +127,7 @@ function dodajWariant() {
     }
 
     stan.warianty.push({ nazwa, edycje: [edycja] });
+    zaplanujAutozapis();
     el.variantName.value = "";
     pokazKomunikatWariantu(t("variantAdded", { nazwa }), "ok");
     renderujPanelWariantow();
@@ -139,6 +140,7 @@ function ustawObszarZZaznaczenia() {
     }
 
     stan.obszarBadany = [...stan.zaznaczone].sort((a, b) => a - b);
+    zaplanujAutozapis();
     wyczyscZaznaczenie();               // obrys obszaru widać dopiero bez zaznaczenia
     renderujWszystko();
     pokazKomunikat(t("variantsAreaSet", { n: stan.obszarBadany.length }));
@@ -242,6 +244,7 @@ function renderujPanelWariantow() {
         usun.title = t("variantDelete");
         usun.addEventListener("click", () => {
             stan.warianty.splice(nr, 1);
+            zaplanujAutozapis();
             renderujPanelWariantow();
         });
 
@@ -362,6 +365,7 @@ function podlaczZdarzeniaWariantow() {
     el.variantsSetArea.addEventListener("click", ustawObszarZZaznaczenia);
     el.variantsClearArea.addEventListener("click", () => {
         stan.obszarBadany = [];
+        zaplanujAutozapis();
         renderujWszystko();
     });
 

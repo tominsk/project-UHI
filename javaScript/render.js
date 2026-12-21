@@ -1087,5 +1087,6 @@ function odswiezJezyk() {
     pokazKomunikatGeneratora("");
     renderujStanParametrow();
     renderujPaneleLewe();
+    renderujPasekPrzywracania();
     renderujWszystko();
 }
