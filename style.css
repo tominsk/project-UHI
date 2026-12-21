@@ -386,6 +386,15 @@ body.file-over::after {
     color: var(--text-muted);
 }
 
+#seriesMenu .menu-content { width: 270px; }
+#seriesMenu label { font-size: 13px; }
+
+#seriesMenu input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#seriesMessage:empty { display: none; }
 
 /* ---------- przyciski i pola formularzy ---------- */
 

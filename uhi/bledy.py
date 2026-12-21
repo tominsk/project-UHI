@@ -24,6 +24,8 @@ KOMUNIKATY = {
     "kolorDzielnicy": "kolor dzielnicy musi mieć postać #rrggbb",
     "pogoda": "nieznana pogoda: zachmurzenie „{zachmurzenie}”, wiatr „{wiatr}”",
 
+    "seriaDni": "liczba dni: całkowita od 1 do {maks}, w kalendarzu od {data} (jest {dni})",
+
     "wariantBrak": "podaj co najmniej jeden wariant",
     "wariantZaDuzo": "najwyżej {maks} wariantów",
     "wariantZiarna": "podaj od 1 do {maks} ziaren",

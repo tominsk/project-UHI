@@ -90,6 +90,7 @@ except BladModelu as e:
 | `zapis.py`, `importer.py`, `drogi.py` | plik mapy (z opisem wersji formatu), siatka z QGIS, drogi na planszę |
 | `serie.py` | serie symulacji ze scenariuszy |
 | `porownaj.py` | porównanie wyników serii dzielnica po dzielnicy |
+| `arkusz.py` | zapis pliku Excela (.xlsx) bez dodatkowych bibliotek |
 | `aplikacja.py` | operacje wywoływane ze strony i stan wysyłany do narysowania |
 | `serwer.py` | lokalny serwer HTTP, dostępny tylko z tego komputera |
 
