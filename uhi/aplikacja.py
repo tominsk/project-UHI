@@ -5,19 +5,25 @@ z OPERACJE, a odpowiedzią jest stan do narysowania (stan_dla_strony). Przesyła
 zajmuje się serwer.py; ten plik nic nie wie o HTTP, więc da się go testować wprost.
 """
 
+from base64 import b64encode
 from dataclasses import asdict
 
 from . import config, materialy, miasta, teren
+from .arkusz import FORMATY, skoroszyt
 from .bledy import BladModelu
 from .drogi import drogi_z_siatki, wczytaj_drogi
-from .liczby import jest_calkowita
-from .losowanie import MAKS_ZIARNO
+from .klimat import w_kalendarzu
+from .liczby import jest_calkowita, jest_liczba
+from .losowanie import MAKS_ZIARNO, nowe_ziarno
 from .model import Model
 from .warianty import MAKS_TUR as MAKS_TUR_WARIANTOW, MAKS_WARIANTOW, MAKS_ZIAREN, uruchom_warianty
 
 # Najwięcej tur w jednej operacji turyDoRaportu. Dłuższe raporty strona liczy
 # porcjami, dzięki czemu może pokazywać postęp.
 MAKS_TUR_NARAZ = 500
+
+# Seria na wielu ziarnach: najwięcej dni jednego przebiegu (rok przestępny).
+MAKS_DNI_SERII = 366
 
 
 class ZleZapytanie(ValueError):
@@ -64,6 +70,7 @@ def dane_stale():
         "wzorceAnomalii": config.WZORCE_ANOMALII,
         "losoweAnomalie": list(config.LOSOWE_ANOMALIE),
         "limityAnomalii": config.LIMITY_ANOMALII,
+        "limitySerii": {"dni": MAKS_DNI_SERII, "ziarna": MAKS_ZIAREN},
         "limityWariantow": {"tury": MAKS_TUR_WARIANTOW, "ziarna": MAKS_ZIAREN, "warianty": MAKS_WARIANTOW},
         "udzialyPoRowno": udzialy_po_rowno([t["id"] for t in m.typy_terenu if teren.moze_byc_polem(t)]),
         "legendaPlanu": miasta.LEGENDA_PLANU,
@@ -265,6 +272,55 @@ def _tury_do_raportu(m, ile, od_obecnej=False):
     return {"wiersze": wiersze}
 
 
+def _przebieg_ziarna(m, dni, ziarno=None):
+    """Jeden przebieg serii: to samo miasto od tury 0 z pogodą z podanego (albo
+    nowego losowego) ziarna. Liczy na kopii, więc model strony się nie zmienia.
+    Pogoda jest zawsze losowa: ustawiona ręcznie byłaby taka sama w każdym
+    ziarnie. Wywołane anomalie (fale upałów i mrozów) zostają."""
+    if not jest_calkowita(dni) or not 1 <= dni <= MAKS_DNI_SERII or not w_kalendarzu(m.data_startowa, dni - 1):
+        raise BladModelu("seriaDni", dni=dni, maks=MAKS_DNI_SERII, data=m.data_startowa)
+
+    kopia = Model()
+    kopia.odtworz_stan(m.serializuj_stan())
+    kopia.ustaw_ziarno(nowe_ziarno() if ziarno is None else ziarno)
+    kopia.klimat.reczny = False
+    kopia.resetuj_do_tury_zero()
+
+    return {"wiersze": _tury_do_raportu(kopia, int(dni), od_obecnej=True)["wiersze"]}
+
+
+def _srednia_dzienna(m, przebiegi):
+    """Średnia z ziaren osobno dla każdego dnia. przebiegi — lista odpowiedzi
+    przebiegZiarna; wiersze o tym samym numerze to ten sam dzień. Pogody, wiatru
+    i numeru ziarna nie da się uśrednić, więc nie ma ich w wyniku."""
+    if not przebiegi or len({len(p) for p in przebiegi}) != 1:
+        raise ZleZapytanie("przebiegi: niepusta lista przebiegów o tej samej długości")
+
+    wiersze = []
+
+    for dzien in zip(*przebiegi):
+        if len({w["data"] for w in dzien}) != 1:
+            raise ZleZapytanie("przebiegi: różne daty w tym samym wierszu")
+
+        wiersz = {klucz: dzien[0][klucz] for klucz in ("tura", "data", "pora", "faza")}
+
+        for klucz, wartosc in dzien[0].items():
+            if klucz not in wiersz and klucz != "ziarno" and jest_liczba(wartosc):
+                wiersz[klucz] = sum(w[klucz] for w in dzien) / len(dzien)
+
+        wiersze.append(wiersz)
+
+    return {"wiersze": wiersze}
+
+
+def _skoroszyt(m, arkusze):
+    """Plik Excela (arkusz.py) w base64, bo odpowiedzi serwera to JSON."""
+    if not arkusze or any(k["format"] not in FORMATY for a in arkusze for k in a["kolumny"]):
+        raise ZleZapytanie(f"arkusze: niepusta lista, formaty kolumn: {', '.join(FORMATY)}")
+
+    return {"plik": b64encode(skoroszyt(arkusze)).decode("ascii")}
+
+
 def _warianty(m, obszar, warianty, ziarna, tury):
     """Warianty obszaru (warianty.py) liczone od miasta takiego, jak jest teraz.
     Model strony się nie zmienia. Oprócz tabel: średnia ΔT obszaru z ziaren
@@ -324,6 +380,9 @@ OPERACJE_BEZ_STANU = {
     "sprawdzParametry": lambda m, zmiany: m.sprawdz_parametry(zmiany) and None,
     "turyDoRaportu": lambda m, ile, odObecnej=False: _tury_do_raportu(m, ile, odObecnej),
     "warianty": _warianty,
+    "przebiegZiarna": _przebieg_ziarna,
+    "sredniaDzienna": _srednia_dzienna,
+    "skoroszyt": _skoroszyt,
 }
 
 

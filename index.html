@@ -44,6 +44,22 @@
         <div class="time-controls">
             <button id="nextTurnButton" data-i18n="nextTurn" data-i18n-title="nextTurnTitle"></button>
 
+            <!-- to samo miasto na kilku ziarnach, raport w Excelu (seria.js) -->
+            <details id="seriesMenu" class="menu">
+                <summary data-i18n="seriesMenu" data-i18n-title="seriesMenuTitle"></summary>
+                <div class="menu-content">
+                    <p data-i18n="seriesIntro"></p>
+                    <label for="seriesCount" data-i18n="seriesCount"></label>
+                    <input id="seriesCount" type="number" min="1" step="1" value="5">
+                    <label for="seriesDays" data-i18n="seriesDays"></label>
+                    <input id="seriesDays" type="number" min="1" step="1" value="30">
+                    <label for="seriesSeeds" data-i18n="seriesSeeds"></label>
+                    <input id="seriesSeeds" type="text" autocomplete="off">
+                    <button id="seriesRun" type="button" data-i18n="seriesRun"></button>
+                    <p id="seriesMessage" class="message" role="status"></p>
+                </div>
+            </details>
+
             <details id="timeMenu" class="menu">
                 <summary data-i18n="timeMenu"></summary>
                 <div class="menu-content">
@@ -883,6 +899,7 @@
 <script src="javaScript/menu.js"></script>
 <script src="javaScript/main.js"></script>
 <script src="javaScript/raport.js"></script>
+<script src="javaScript/seria.js"></script>
 
 </body>
 </html>

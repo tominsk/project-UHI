@@ -18,42 +18,49 @@ function liczbaDoRaportu(liczba, miejsca = 2) {
     return stan.lang === "pl" ? tekst.replace(".", ",") : tekst;
 }
 
+// Kolumny raportu: [klucz wiersza z modelu, nazwa pl, nazwa en, format, miejsca po przecinku].
+// Format to format kolumny w Excelu (uhi/arkusz.py); "nazwa:grupa" to tekst z tłumaczeń.
+const KOLUMNY_RAPORTU = [
+    ["ziarno", "ziarno", "seed", "calkowita"],
+    ["tura", "tura", "turn", "calkowita"],
+    ["data", "data", "date", "data"],
+    ["pora", "pora_roku", "season", "nazwa:seasons"],
+    ["faza", "czesc_pory", "season_part", "nazwa:phases"],
+    ["zachmurzenie", "pogoda", "weather", "nazwa:clouds"],
+    ["wiatr", "wiatr", "wind", "nazwa:winds"],
+    ["tlo", "tlo_C", "background_C", "liczba"],
+    ["odniesienie", "odniesienie_C", "reference_C", "liczba"],
+    ["srednia", "srednia_C", "average_C", "liczba"],
+    ["deltaSrednia", "deltaT_C", "deltaT_C", "liczba"],
+    ["min", "minimum_C", "minimum_C", "liczba"],
+    ["max", "maksimum_C", "maximum_C", "liczba"],
+    ["przegrzane", "przegrzane_pola", "overheated_fields", "calkowita"],
+    ["procentPrzegrzanych", "przegrzane_procent", "overheated_percent", "liczba", 1],
+    ["sredniaDnia", "dzien_C", "day_C", "liczba"],
+    ["deltaDnia", "deltaT_dzien_C", "deltaT_day_C", "liczba"],
+    ["sredniaNocy", "noc_C", "night_C", "liczba"],
+    ["deltaNocy", "deltaT_noc_C", "deltaT_night_C", "liczba"],
+    ["upalne", "upalne_pola", "hot_day_fields", "calkowita"],
+    ["tropikalne", "tropikalne_pola", "tropical_night_fields", "calkowita"]
+];
+
+const nazwaKolumnyRaportu = ([, pl, en]) => stan.lang === "pl" ? pl : en;
+
+// Wartość kolumny: liczba bez zmian, nazwa (pora roku, pogoda) w języku strony.
+function wartoscRaportu(wiersz, [klucz, , , format]) {
+    return format.startsWith("nazwa:") ? nazwaDoRaportu(`${format.slice(6)}.${wiersz[klucz]}`) : wiersz[klucz];
+}
+
 function wierszRaportu(w) {
-    return [
-        w.ziarno,
-        w.tura,
-        w.data,
-        nazwaDoRaportu("seasons." + w.pora),
-        nazwaDoRaportu("phases." + w.faza),
-        nazwaDoRaportu("clouds." + w.zachmurzenie),
-        nazwaDoRaportu("winds." + w.wiatr),
-        liczbaDoRaportu(w.tlo),
-        liczbaDoRaportu(w.odniesienie),
-        liczbaDoRaportu(w.srednia),
-        liczbaDoRaportu(w.deltaSrednia),
-        liczbaDoRaportu(w.min),
-        liczbaDoRaportu(w.max),
-        w.przegrzane,
-        liczbaDoRaportu(w.procentPrzegrzanych, 1),
-        liczbaDoRaportu(w.sredniaDnia),
-        liczbaDoRaportu(w.deltaDnia),
-        liczbaDoRaportu(w.sredniaNocy),
-        liczbaDoRaportu(w.deltaNocy),
-        w.upalne,
-        w.tropikalne
-    ];
+    return KOLUMNY_RAPORTU.map((kolumna) => {
+        const [, , , format, miejsca] = kolumna;
+        const wartosc = wartoscRaportu(w, kolumna);
+        return format === "liczba" ? liczbaDoRaportu(wartosc, miejsca) : wartosc;
+    });
 }
 
 function zbudujCsv(wiersze) {
-    const naglowek = stan.lang === "pl"
-        ? ["ziarno", "tura", "data", "pora_roku", "czesc_pory", "pogoda", "wiatr", "tlo_C", "odniesienie_C", "srednia_C", "deltaT_C",
-           "minimum_C", "maksimum_C", "przegrzane_pola", "przegrzane_procent",
-           "dzien_C", "deltaT_dzien_C", "noc_C", "deltaT_noc_C", "upalne_pola", "tropikalne_pola"]
-        : ["seed", "turn", "date", "season", "season_part", "weather", "wind", "background_C", "reference_C", "average_C", "deltaT_C",
-           "minimum_C", "maximum_C", "overheated_fields", "overheated_percent",
-           "day_C", "deltaT_day_C", "night_C", "deltaT_night_C", "hot_day_fields", "tropical_night_fields"];
-
-    return [naglowek, ...wiersze]
+    return [KOLUMNY_RAPORTU.map(nazwaKolumnyRaportu), ...wiersze]
         .map(wiersz => wiersz.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"))
         .join("\r\n");
 }
@@ -61,6 +68,42 @@ function zbudujCsv(wiersze) {
 function pobierzCsv(nazwa, tekst) {
     // BOM (\uFEFF): dzięki niemu Excel poprawnie czyta polskie znaki.
     pobierzBlob(nazwa, new Blob(["\uFEFF" + tekst], { type: "text/csv;charset=utf-8" }));      // eksport.js
+}
+
+// Zasłona z postępem i przyciskiem „Przerwij”. Blokuje klikanie w trakcie
+// liczenia (edycja mapy zmieniłaby wyniki). Przerwanie działa po bieżącej porcji.
+function pokazPostep() {
+    const zaslona = nowyWezel("div", "simulation-overlay");          // skroty.js: klawisze też czekają
+    const licznik = nowyWezel("div");
+    const przerwij = nowyWezel("button", "", t("simulationStop"));
+    const naEsc = (zdarzenie) => {
+        if (zdarzenie.key === "Escape") {
+            przerwij.click();
+        }
+    };
+    const postep = {
+        przerwane: false,
+        pokaz: (tekst) => { licznik.textContent = tekst; },
+        zamknij: () => {
+            zaslona.remove();
+            document.removeEventListener("keydown", naEsc);
+        }
+    };
+
+    zaslona.style.cssText =
+        "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);color:#fff;" +
+        "display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-size:24px";
+    przerwij.type = "button";
+    przerwij.addEventListener("click", () => {
+        postep.przerwane = true;
+        przerwij.disabled = true;
+    });
+    zaslona.append(licznik, przerwij);
+    document.addEventListener("keydown", naEsc);
+    document.body.append(zaslona);
+    przerwij.focus();
+
+    return postep;
 }
 
 // Bez raportu: symulacja przesuwa się o tyle tur, ile wpisano (100 -> tura 100).
@@ -77,41 +120,17 @@ async function symulujTury(przycisk, pole, zRaportem) {
         return;
     }
 
-    // Zasłona blokuje klikanie w trakcie (edycja mapy zmieniłaby wyniki).
-    const zaslona = document.createElement("div");
-    zaslona.className = "simulation-overlay";          // skroty.js: klawisze też czekają
-    zaslona.style.cssText =
-        "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);color:#fff;" +
-        "display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-size:24px";
-    // Porcja tur jest krótka, więc przerwanie działa po chwili.
-    let przerwane = false;
-    const licznik = nowyWezel("div");
-    const przerwij = nowyWezel("button", "", t("simulationStop"));
-    const naEsc = (zdarzenie) => {
-        if (zdarzenie.key === "Escape") {
-            przerwij.click();
-        }
-    };
-
-    przerwij.type = "button";
-    przerwij.addEventListener("click", () => {
-        przerwane = true;
-        przerwij.disabled = true;
-    });
-    zaslona.append(licznik, przerwij);
-    document.addEventListener("keydown", naEsc);
-    document.body.append(zaslona);
+    const postep = pokazPostep();
     przycisk.blur();
     pole.blur();        // żeby Enter nie uruchomił drugiej symulacji
-    przerwij.focus();
 
     const start = performance.now();
 
     try {
         const tury = [];
 
-        while (tury.length < liczbaTur && !przerwane) {
-            licznik.textContent = `${tury.length} / ${liczbaTur}`;
+        while (tury.length < liczbaTur && !postep.przerwane) {
+            postep.pokaz(`${tury.length} / ${liczbaTur}`);
 
             const wynik = await zapytaj("turyDoRaportu", {
                 ile: Math.min(TUR_NARAZ, liczbaTur - tury.length),
@@ -130,7 +149,7 @@ async function symulujTury(przycisk, pole, zRaportem) {
         }
 
         // Przerwany raport nie byłby kompletny, więc plik nie powstaje.
-        if (zRaportem && !przerwane) {
+        if (zRaportem && !postep.przerwane) {
             const bok = stan.rozmiar;
             pobierzCsv(
                 `raport_${bok}x${bok}_tury_${tury[0].ziarno}-${stan.tura}.csv`,
@@ -140,7 +159,7 @@ async function symulujTury(przycisk, pole, zRaportem) {
 
         renderujWszystko();
 
-        if (przerwane) {
+        if (postep.przerwane) {
             pokazKomunikat(t("simulationStopped", { n: stan.tura }));
             return;
         }
@@ -151,8 +170,7 @@ async function symulujTury(przycisk, pole, zRaportem) {
             : (zRaportem ? "Report ready" : "Simulation ready");
         pokazKomunikat(`${tekst} (${sekundy} s)`);
     } finally {
-        zaslona.remove();
-        document.removeEventListener("keydown", naEsc);
+        postep.zamknij();
     }
 }
 

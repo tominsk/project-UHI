@@ -1,5 +1,6 @@
 """Operacje strony (uhi/aplikacja.py), serwer (uhi/serwer.py) i zgodność plików strony z modelem."""
 
+import base64
 import contextlib
 import http.client
 import io
@@ -7,6 +8,8 @@ import json
 import re
 import threading
 import unittest
+import zipfile
+from xml.etree import ElementTree
 
 from uhi import Model
 from uhi.aplikacja import OPERACJE, OPERACJE_BEZ_STANU, ZleZapytanie, dane_stale, udzialy_po_rowno, wykonaj
@@ -106,6 +109,69 @@ class Operacje(TestModelu):
 
         raporty = [wykonaj(m, "turyDoRaportu", {"ile": 20, "odObecnej": True})["wiersze"] for m in (a, b)]
         self.assertEqual(raporty[0], raporty[1])
+
+    def test_przebieg_ziarna_jak_zwykla_symulacja_i_bez_zmiany_modelu(self):
+        m = model(1, data="2026-07-01")
+        tury(m, 3)
+        m.ustaw_klimat("lowClouds", "noWind")                   # ręczna pogoda nie obowiązuje w serii
+        przed = przez_plik(m)
+        wiersze = wykonaj(m, "przebiegZiarna", {"ziarno": 7, "dni": 5})["wiersze"]
+        self.assertEqual(przez_plik(m), przed)
+
+        wzor = model(1, data="2026-07-01")
+        wzor.ustaw_ziarno(7)
+        wzor.resetuj_do_tury_zero()
+        self.assertEqual(wiersze, wykonaj(wzor, "turyDoRaportu", {"ile": 5, "odObecnej": True})["wiersze"])
+        self.assertEqual((wiersze[0]["tura"], wiersze[0]["data"], wiersze[4]["data"]), (0, "2026-07-01", "2026-07-05"))
+
+        losowe = [wykonaj(m, "przebiegZiarna", {"dni": 1})["wiersze"][0]["ziarno"] for _ in range(3)]
+        self.assertEqual(len(set(losowe)), 3)
+
+        for dni in (0, 367, 2.5, None):
+            self.assertEqual(wykonaj(m, "przebiegZiarna", {"ziarno": 1, "dni": dni})["klucz"], "seriaDni")
+
+        self.assertEqual(wykonaj(m, "przebiegZiarna", {"ziarno": -1, "dni": 1})["klucz"], "ziarno")
+
+    def test_srednia_dzienna_z_ziaren(self):
+        m = model(1)
+        przebiegi = [wykonaj(m, "przebiegZiarna", {"ziarno": z, "dni": 4})["wiersze"] for z in (1, 2, 3)]
+        srednia = wykonaj(m, "sredniaDzienna", {"przebiegi": przebiegi})["wiersze"]
+
+        self.assertEqual([w["tura"] for w in srednia], [0, 1, 2, 3])
+        self.assertFalse({"ziarno", "zachmurzenie", "wiatr"} & set(srednia[0]))
+
+        for nr, wiersz in enumerate(srednia):
+            self.assertEqual(wiersz["data"], przebiegi[0][nr]["data"])
+
+            for klucz in ("srednia", "deltaSrednia", "przegrzane", "sredniaNocy"):
+                self.assertAlmostEqual(wiersz[klucz], sum(p[nr][klucz] for p in przebiegi) / 3, 9)
+
+        self.assertRaises(ZleZapytanie, wykonaj, m, "sredniaDzienna", {"przebiegi": [przebiegi[0], przebiegi[1][:2]]})
+        self.assertRaises(ZleZapytanie, wykonaj, m, "sredniaDzienna", {"przebiegi": []})
+
+    def test_skoroszyt_excela(self):
+        kolumny = [{"nazwa": n, "format": f} for n, f in
+                   [("data", "data"), ("T", "liczba"), ("pola", "calkowita"), ("opis", "tekst")]]
+        arkusze = [{"nazwa": "Średnia", "kolumny": kolumny, "wiersze": [["2026-07-01", 21.5, 3, "a < b & \x01c"]]},
+                   {"nazwa": "a/b" + "x" * 40, "kolumny": kolumny, "wiersze": [["1850-01-01", -1, None, ""]]},
+                   {"nazwa": "a/b" + "x" * 40, "kolumny": kolumny, "wiersze": []}]
+        plik = zipfile.ZipFile(io.BytesIO(base64.b64decode(wykonaj(Model(), "skoroszyt", {"arkusze": arkusze})["plik"])))
+        drzewa = {n: ElementTree.fromstring(plik.read(n)) for n in plik.namelist()}      # każdy plik to poprawny XML
+        ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+
+        nazwy = [a.get("name") for a in drzewa["xl/workbook.xml"].iterfind(".//x:sheet", ns)]
+        self.assertEqual(nazwy[0], "Średnia")
+        self.assertEqual(len(set(nazwy)), 3)
+        self.assertTrue(all(len(n) <= 31 and "/" not in n for n in nazwy))
+
+        def wiersz(nr_arkusza, nr):
+            komorki = drzewa[f"xl/worksheets/sheet{nr_arkusza}.xml"].iterfind(f".//x:row[@r='{nr}']/x:c", ns)
+            return {k.get("r"): "".join(k.itertext()) for k in komorki}
+
+        self.assertEqual(wiersz(1, 1), {"A1": "data", "B1": "T", "C1": "pola", "D1": "opis"})
+        self.assertEqual(wiersz(1, 2), {"A2": "46204", "B2": "21.5", "C2": "3", "D2": "a < b & c"})     # 46204 = 2026-07-01
+        self.assertEqual(wiersz(2, 2), {"A2": "1850-01-01", "B2": "-1", "D2": ""})
+        self.assertRaises(ZleZapytanie, wykonaj, Model(), "skoroszyt", {"arkusze": []})
 
     def test_zapis_i_odczyt(self):
         a, b = model(8), Model()
@@ -242,7 +308,7 @@ class PlikiStrony(unittest.TestCase):
 
     def test_bledy_pokazywane_na_stronie_maja_tlumaczenia(self):
         for klucz, wzor in KOMUNIKATY.items():
-            if re.match(r"(param|load|import|anomaly|field|wariant)[A-Z]", klucz):
+            if re.match(r"(param|load|import|anomaly|field|wariant|seria)[A-Z]", klucz):
                 teksty = self.tlumaczenia(klucz)
                 self.assertEqual(len(teksty), 2, klucz)
                 pola = set(re.findall(r"(?<!\{)\{(\w+)\}", wzor))

@@ -57,7 +57,8 @@ const WYMAGANE_ELEMENTY = [
     "variantRoof", "variantPavement", "variantFacade", "variantHeight", "variantAdd", "variantMessage",
     "variantsListTitle", "variantsList", "variantsSeeds", "variantsCurrentSeed", "variantsTurns", "variantsEstimate",
     "variantsRun", "variantsRunMessage", "variantsResultsInfo", "variantsTable", "variantsChart", "variantsChartLegend",
-    "variantsCsv", "variantsCsvSummary"
+    "variantsCsv", "variantsCsvSummary",
+    "seriesMenu", "seriesCount", "seriesDays", "seriesSeeds", "seriesRun", "seriesMessage"
 ];
 
 function zbudujDom() {
